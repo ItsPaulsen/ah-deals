@@ -224,17 +224,17 @@ function rowHtml(d) {
 }
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
-// call reads as the job, in the text colour as Flip's "Buy 70" (not listed is no job: muted). When it's a good price, the
+// call reads as the job, in the text colour as Flip's "Buy 70". When it's a good price, the
 // price it's good at; and the mats for a crafter when
 // the recipe is known: also in the text colour when crafting is cheaper, as that's the thing
 // to do. Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
+// Things nobody has listed (the Natural flasks before they're out) aren't shown, as on Watch
 const CALL = {
   buy: () => 'Buy now',
   // Over its good price, but climbing all week: buying now beats buying higher later
   soon: () => 'Buy now, rising',
   wait: (d) => `Wait for ${silver(d.good)}`,
-  none: () => 'Not listed yet',
 };
 function kitRow(d) {
   const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
@@ -248,7 +248,7 @@ function kitRow(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}>${d.call === 'none' ? CALL.none() : `<span class="row__do">${CALL[d.call](d)}</span>`}${good}${craft}</div>
+      <div class="row__sub"${title}><span class="row__do">${CALL[d.call](d)}</span>${good}${craft}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">
@@ -278,7 +278,7 @@ function render() {
   $('note').innerHTML = NOTES[tab](data.rules);
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
-    : tab === 'kit' ? rows.map(kitRow).join('')
+    : tab === 'kit' ? rows.filter((d) => d.now).map(kitRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
