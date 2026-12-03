@@ -29,6 +29,8 @@ export const WATCH = [
   { id: 8846, note: 'Flask herb' },
   { id: 13457, note: 'Onyxia fire resistance' },
   { id: 7068, note: 'Fire potions' },
+  { id: 7070, note: 'Crafting mat', name: 'Elemental Water' },
+  { id: 7069, note: 'Crafting mat', name: 'Elemental Air' },
   { id: 7078, note: 'Fire mat' },
   { id: 13452, note: 'Raid elixir' },
   { id: 13454, note: 'Raid elixir' },
