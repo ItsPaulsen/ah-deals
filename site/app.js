@@ -169,7 +169,7 @@ function watchRow(d) {
     </div>
     ${sparkline(d)}
     <div class="row__money">
-      <div class="row__now">${d.now ? money(d.now) : '–'}</div>
+      <div class="row__now">${d.now ? money(d.now) : ''}</div>
       ${ticker(d)}
     </div>
   </div></li>`;
@@ -250,7 +250,7 @@ function kitRow(d) {
     </div>
     ${sparkline(d)}
     <div class="row__money">
-      <div class="row__now">${d.now ? money(d.now) : '–'}</div>
+      <div class="row__now">${d.now ? money(d.now) : ''}</div>
       ${ticker(d)}
     </div>
   </div></li>`;
