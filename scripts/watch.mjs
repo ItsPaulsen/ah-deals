@@ -73,6 +73,8 @@ export const WATCH = [
   { id: 13467, note: 'Mana potion herb' },
   { id: 8845, note: 'Shadow Power herb' },
   { id: 8831, note: 'Oil and elixir herb' },
+  { id: 8836, note: 'Raid consumable herb', name: "Arthas' Tears" },
+  { id: 8839, note: 'Raid consumable herb', name: 'Blindweed' },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
