@@ -111,10 +111,10 @@ function watchIntro() {
 }
 
 // The ticker under the price: how far today is from the week's usual (its middle day), with
-// an arrow, as on a stock list. Coloured by the call, like the line
+// an arrow that follows the line: right and down when under, right and up when over. Coloured by the call, like the line
 const median = (xs) => { const v = [...xs].sort((x, y) => x - y); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const ARROW = {
-  down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M9 3L3 9M3 4v5h5"/></svg>',
+  down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 4v5H4"/></svg>',
   up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
 };
 function ticker(d) {
