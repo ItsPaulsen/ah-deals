@@ -160,7 +160,10 @@ function watchRow(d) {
 
 // Groups fold shut from their header and stay as left, on this browser
 const FOLDED = 'ah-folded';
-const folded = new Set((() => { try { return JSON.parse(localStorage.getItem(FOLDED)) || []; } catch { return []; } })());
+// Usual price starts folded: a long list with nothing to do. Once a group is opened or folded,
+// that's kept instead
+const FOLDED_FIRST = ['normal'];
+const folded = new Set((() => { try { return JSON.parse(localStorage.getItem(FOLDED)) || FOLDED_FIRST; } catch { return FOLDED_FIRST; } })());
 // One chevron, pointing down when open; turned a quarter to the right when shut
 const CHEVRON = '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>';
 
