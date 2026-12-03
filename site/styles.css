@@ -29,6 +29,8 @@
   --bar: #f8b700;
   --focus: var(--bar);
   --caret: color-mix(in srgb, var(--bar), #fff 25%);
+  --glass: rgb(14 15 17 / 0.6);
+  --level: #ffd100;
   --q-poor: #9d9d9d;
   --q-common: #ffffff;
   --q-uncommon: #1eff00;
@@ -306,9 +308,9 @@ h1, p { margin: 0; }
   cursor: pointer;
 }
 /* A step over the medium of everything else, so the headers read as headers */
-.group__title { flex: 1; font-size: 13px; line-height: 18px; font-weight: 600; }
-/* The count: a size smaller, muted, as on the chips */
-.group__count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.group__title { flex: 1; font-size: 14px; line-height: 18px; font-weight: 600; }
+/* The count: the title's size, muted; it stands on its own by the chevron, not beside the words */
+.group__count { color: var(--muted); font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
 .group__chevron { width: 16px; height: 16px; margin-right: -4px; /* its stroke sits 4px in: 12px from the count, flush with the amounts */ fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .group__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .q-poor { color: var(--q-poor); }
@@ -334,6 +336,62 @@ h1, p { margin: 0; }
 .coin--g { --coin-light: #fff2a8; --coin: #f2c230; --coin-dark: #9a6f05; }
 .coin--s { --coin-light: #ffffff; --coin: #c9ccd4; --coin-dark: #7b7f8a; }
 .coin--c { --coin-light: #f3c39c; --coin: #c98b5e; --coin-dark: #7c4a28; }
+
+/* ── Item tooltip (item-tips.mjs), as Selskap's ───────────────────────────
+   A Popover panel in the top layer beside the icon: Wowhead's tooltip width, frosted glass,
+   its border in the item's quality at 50% (common keeps the panel's line: white says nothing
+   and is the loudest on the dark panel). The pointer passes through it. Opens with a fade and
+   a small rise; closes at once */
+.popover {
+  position: fixed;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  margin: 0;
+  border: 1px solid var(--line);
+  color: var(--bone);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.popover:popover-open { opacity: 1; transform: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
+@starting-style { .popover:popover-open { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .popover:popover-open { transition: none; } }
+.item-pop {
+  width: 320px;
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  pointer-events: none;
+}
+.item-pop[data-quality="poor"] { border-color: color-mix(in srgb, var(--q-poor) 50%, transparent); }
+.item-pop[data-quality="uncommon"] { border-color: color-mix(in srgb, var(--q-uncommon) 50%, transparent); }
+.item-pop[data-quality="rare"] { border-color: color-mix(in srgb, var(--q-rare) 50%, transparent); }
+.item-pop[data-quality="epic"] { border-color: color-mix(in srgb, var(--q-epic) 50%, transparent); }
+.item-pop[data-quality="legendary"] { border-color: color-mix(in srgb, var(--q-legendary) 50%, transparent); }
+.item-pop__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.item-pop__name { display: block; font-size: 15px; line-height: 19px; font-weight: 500; }
+.item-pop__tag { flex: none; font-size: 13px; line-height: 19px; color: var(--q-poor); }
+/* Wowhead's tooltip in the site's type and Wowhead's colours (q = their yellow), as tight as theirs */
+.item-tip { font-size: 13px; line-height: 17px; }
+.item-tip table { width: 100%; border-collapse: collapse; }
+.item-tip td, .item-tip th { padding: 0; vertical-align: top; }
+.item-tip th { font-weight: 400; text-align: right; }
+.item-tip .q { color: var(--level); }
+.item-tip .q0 { color: var(--q-poor); }
+.item-tip .q1 { color: var(--q-common); }
+.item-tip .q2 { color: var(--q-uncommon); }
+.item-tip .q3 { color: var(--q-rare); }
+.item-tip .q4 { color: var(--q-epic); }
+.item-tip .q5 { color: var(--q-legendary); }
+.item-tip .indent { padding-left: 12px; }
+.item-tip__gap { display: block; height: 8px; }
+.item-tip__error { margin: 0; color: var(--muted); }
+/* The icon takes focus for its tooltip: the site's focus ring, on its corners */
+.item-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .empty {
   padding: 32px var(--inset);

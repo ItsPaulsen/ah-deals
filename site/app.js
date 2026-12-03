@@ -2,6 +2,8 @@
 // the deals. The login is remembered in this browser for 30 days: the password as a key that
 // can't be read back, kept in IndexedDB.
 
+import { itemTips, itemTooltip, tooltipBody } from './item-tips.mjs';
+
 const DATA = 'data/deals.enc.json';
 const MARKET = { label: 'PvP Horde EU' };
 const REMEMBER_DAYS = 30;
@@ -78,7 +80,8 @@ const plain = (copper) => money(copper).match(/aria-label="([^"]*)"/)[1];
 const iconUrl = (icon) => (/^\d+$/.test(icon)
   ? `https://render.worldofwarcraft.com/eu/icons/56/${icon}.jpg`
   : `https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`);
-const iconHtml = (d) => `<span class="item-icon qb-${esc(d.quality)}"${d.icon ? ` style="background-image:url('${iconUrl(esc(d.icon))}')"` : ''} aria-hidden="true"></span>`;
+// Focusable, so the keyboard reaches its tooltip too; named for screen readers
+const iconHtml = (d) => `<span class="item-icon qb-${esc(d.quality)}" tabindex="0" role="img" aria-label="${esc(d.name)}" data-item="${esc(d.id)}" data-quality="${esc(d.quality)}"${d.icon ? ` style="background-image:url('${iconUrl(esc(d.icon))}')"` : ''}></span>`;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -250,6 +253,22 @@ $('list').addEventListener('click', (e) => {
   group.querySelector('.group__body').inert = shut;
   if (shut) folded.add(toggle.dataset.group); else folded.delete(toggle.dataset.group);
   try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
+});
+
+// An item's tooltip on its icon, to the icon's right (the name is under it then, as on Selskap)
+itemTips({
+  root: $('list'),
+  pop: $('item-pop'),
+  target: (e) => e.target.closest?.('.item-icon'),
+  content: (icon) => {
+    const { item, quality } = icon.dataset;
+    const name = icon.getAttribute('aria-label');
+    return itemTooltip(item).then(
+      (t) => ({ quality, name, ...tooltipBody(t.tooltip) }),
+      () => ({ quality, name, html: '<p class="item-tip__error">Couldn’t load the details.</p>' }),
+    );
+  },
+  side: () => 'right',
 });
 
 for (const chip of document.querySelectorAll('.chip')) {
