@@ -186,8 +186,8 @@ h1, p { margin: 0; }
 }
 .list > li:last-child { border-bottom: 0; border-radius: 0 0 31px 31px; }
 /* Between two items the line keeps to the content, from the icon's edge to the amounts' edge.
-   The line after a group's last item, and under the intro, stays full: those end a section.
-   Group headers have none: the header belongs to the items under it */
+   The line under the intro and under each group (open or folded) stays full: those end a
+   section. Group headers have none: the header belongs to the items under it */
 .list > li { position: relative; }
 .list > li:has(> .row):has(+ li > .row) { border-bottom: 0; }
 .list > li:has(> .row):has(+ li > .row)::after {
@@ -199,9 +199,28 @@ h1, p { margin: 0; }
   height: 1px;
   background: var(--line);
 }
-.list > li.group { border-bottom: 0; }
-/* A folded group is just its header: it ends its section like a last item does */
-.list > li.group:has(+ li.group) { border-bottom: 1px solid var(--line); }
+.group__rows { list-style: none; margin: 0; padding: 0; }
+.group__rows > li { position: relative; }
+.group__rows > li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--inset);
+  left: var(--inset);
+  height: 1px;
+  background: var(--line);
+}
+/* Folding, as the design system's accordion: the rows' height and opacity ease together,
+   150ms on the system's curve; the chevron turns with them. Rows to 0fr keeps it in CSS
+   with no measuring */
+.group__body { display: grid; grid-template-rows: 1fr; }
+.group__rows { min-height: 0; overflow: hidden; }
+.is-shut .group__body { grid-template-rows: 0fr; opacity: 0; }
+.is-shut .group__chevron { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .group__body { transition: grid-template-rows 150ms var(--ease), opacity 150ms var(--ease); }
+  .group__chevron { transition: transform 150ms var(--ease); }
+}
 .row {
   display: grid;
   /* Icon, name and line under it, amounts */
@@ -272,11 +291,13 @@ h1, p { margin: 0; }
   min-height: 40px;
   padding: 8px var(--inset);
   border: 0;
-  border-radius: inherit;
   background: none;
   text-align: left;
   cursor: pointer;
+  transition: background 150ms var(--ease);
 }
+/* Folded at the bottom of the card, the header's hover keeps to the card's corners */
+.list > li.group.is-shut:last-child .group__toggle { border-radius: 0 0 31px 31px; }
 /* A step over the medium of everything else, so the headers read as headers */
 .group__title { flex: 1; font-size: 13px; line-height: 18px; font-weight: 600; }
 /* The count: a size smaller, muted, as on the chips */
@@ -328,7 +349,7 @@ h1, p { margin: 0; }
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
   /* Only the group headers do something; rows are read, not clicked */
-  .list > li.group:hover { background: var(--panel); }
+  .group__toggle:hover { background: var(--panel); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }

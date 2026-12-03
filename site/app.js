@@ -162,21 +162,20 @@ function watchRow(d) {
 // Groups fold shut from their header and stay as left, on this browser
 const FOLDED = 'ah-folded';
 const folded = new Set((() => { try { return JSON.parse(localStorage.getItem(FOLDED)) || []; } catch { return []; } })());
-const CHEVRON = {
-  open: '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>',
-  shut: '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>',
-};
+// One chevron, pointing down when open; turned a quarter to the right when shut
+const CHEVRON = '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>';
 
+// Each group holds its own rows, so folding it is a change of class (animated), not a redraw
 function watchHtml(rows) {
   let html = `<li class="intro"><p>${watchIntro()}</p></li>`;
   for (const g of GROUPS) {
     const items = rows.filter((d) => d.label === g.label);
     if (!items.length) continue;
     const open = !folded.has(g.label);
-    html += `<li class="group"><button class="group__toggle" type="button" data-group="${g.label}" aria-expanded="${open}">`
-      + `<span class="group__title">${g.title}</span>`
-      + `<span class="group__count">${items.length}</span>${CHEVRON[open ? 'open' : 'shut']}</button></li>`;
-    if (open) html += items.map(watchRow).join('');
+    html += `<li class="group${open ? '' : ' is-shut'}">`
+      + `<button class="group__toggle" type="button" data-group="${g.label}" aria-expanded="${open}" aria-controls="group-${g.label}">`
+      + `<span class="group__title">${g.title}</span><span class="group__count">${items.length}</span>${CHEVRON}</button>`
+      + `<div class="group__body" id="group-${g.label}"${open ? '' : ' inert'}><ul class="group__rows">${items.map(watchRow).join('')}</ul></div></li>`;
   }
   return html;
 }
@@ -240,15 +239,16 @@ function show(page) {
   render();
 }
 
-// Fold a group from its header. Once, on the list: its rows are redrawn on every change
+// Fold a group from its header. Once, on the list, which outlives its redrawn rows
 $('list').addEventListener('click', (e) => {
-const toggle = e.target.closest('.group__toggle');
-if (!toggle) return;
-const g = toggle.dataset.group;
-if (folded.has(g)) folded.delete(g); else folded.add(g);
-try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
-render();
-document.querySelector(`.group__toggle[data-group="${g}"]`)?.focus();
+  const toggle = e.target.closest('.group__toggle');
+  if (!toggle) return;
+  const group = toggle.closest('.group');
+  const shut = group.classList.toggle('is-shut');
+  toggle.setAttribute('aria-expanded', String(!shut));
+  group.querySelector('.group__body').inert = shut;
+  if (shut) folded.add(toggle.dataset.group); else folded.delete(toggle.dataset.group);
+  try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
 });
 
 for (const chip of document.querySelectorAll('.chip')) {
