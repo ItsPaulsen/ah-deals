@@ -205,6 +205,11 @@ h1, p { margin: 0; }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
+/* Watch rows: the price now carries the line like a profit does, without its colour */
+.row__now { font-weight: 500; }
+.row__label { font-size: 13px; line-height: 18px; color: var(--muted); }
+.row__label--cheap { color: var(--good); }
+.row__label--high { color: var(--warn); }
 .q-poor { color: var(--q-poor); }
 .q-common { color: var(--q-common); }
 .q-uncommon { color: var(--q-uncommon); }
@@ -229,6 +234,7 @@ h1, p { margin: 0; }
   font-size: 13px;
   line-height: 18px;
 }
+.note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 @media (hover: hover) and (pointer: fine) {
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }

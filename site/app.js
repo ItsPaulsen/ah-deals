@@ -80,7 +80,26 @@ function ago(ts) {
 let data = null;
 let tab = 'flips';
 
+const LABELS = { cheap: 'Cheap', normal: 'Normal', high: 'High', none: 'None listed' };
+
+// Watch rows: the item against its own week. Right column: the price now, and what that is
+function watchHtml(d) {
+  const week = d.weekLow ? `week ${money(d.weekLow)}–${money(d.weekHigh)}` : 'no week yet';
+  const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed` : '';
+  return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
+    <div>
+      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
+      <div class="row__sub">${esc(d.note)} · ${week}${listed}</div>
+    </div>
+    <div class="row__money">
+      <div class="row__now">${d.now ? money(d.now) : '–'}</div>
+      <div class="row__label row__label--${esc(d.label)}">${LABELS[d.label] || ''}</div>
+    </div>
+  </a></li>`;
+}
+
 function rowHtml(d) {
+  if (tab === 'watch') return watchHtml(d);
   const usual = tab === 'flips' ? `usual ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
   return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
     <div>
@@ -97,14 +116,26 @@ function rowHtml(d) {
 function emptyText() {
   const r = data.rules;
   if (tab === 'vendor') return 'Nothing is listed under its vendor price right now.';
+  if (tab === 'watch') return 'Forever AH couldn’t be reached this hour. The watch list comes back next hour.';
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
   }
   return `Nothing is priced under ${Math.round(r.below * 100)}% of its usual price right now.`;
 }
 
+const NOTES = {
+  flips: (r) => `Profit is after the ${Math.round(r.cut * 100)}% auction cut, reselling at the usual price: `
+    + `the median lowest price over the last 14 days. How fast an item sells isn't known, so check slow items before buying many. `
+    + `Rows open the item on Undermine Exchange.`,
+  vendor: () => 'Buy them and sell them to any vendor. Rows open the item on Undermine Exchange.',
+  watch: () => 'Raid and Tier 0.5 items against their own week. Cheap: under every day’s median this week. '
+    + 'High: at or over the week’s highest. Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> '
+    + 'and Blizzard’s Battle.net API.',
+};
+
 function render() {
-  const rows = data[tab];
+  const rows = data[tab] || [];
+  $('note').innerHTML = NOTES[tab](data.rules);
   $('list').innerHTML = rows.length ? rows.map(rowHtml).join('') : `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`;
   for (const chip of document.querySelectorAll('.chip')) {
     chip.setAttribute('aria-selected', String(chip.dataset.tab === tab));
@@ -113,15 +144,13 @@ function render() {
 
 function show(page) {
   data = page;
-  const r = page.rules;
   $('meta').textContent = `${MARKET.label} · Updated ${ago(page.snapshot)}`;
+  // Each chip counts what there is to act on: flips, vendor deals, cheap watched items
   for (const el of document.querySelectorAll('[data-count]')) {
-    const n = page[el.dataset.count].length;
+    const list = page[el.dataset.count] || [];
+    const n = el.dataset.count === 'watch' ? list.filter((d) => d.label === 'cheap').length : list.length;
     el.textContent = n ? String(n) : '';
   }
-  $('note').textContent = `Profit is after the ${Math.round(r.cut * 100)}% auction cut, reselling at the usual price: `
-    + `the median lowest price over the last 14 days. How fast an item sells isn't known, so check slow items before buying many. `
-    + `Rows open the item on Undermine Exchange.`;
   root.classList.add('is-unlocked');
   render();
 }

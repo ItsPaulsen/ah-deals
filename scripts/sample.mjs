@@ -23,12 +23,23 @@ const vendor = [
   row(14047, 'Runecloth', 'common', 120, 300, 36000, 400, 12000),
 ];
 
+const w = (id, name, quality, note, now, listed, weekLow, weekHigh, value60, label) => ({ id, name, quality, note, now, listed, weekLow, weekHigh, value60, label });
+const watch = [
+  w(7076, 'Essence of Earth', 'uncommon', 'Crafting mat', 24000, 610, 33000, 47000, 41000, 'cheap'),
+  w(12360, 'Arcanite Bar', 'uncommon', 'Crafting mat', 349000, 270, 370000, 401000, 454000, 'cheap'),
+  w(7078, 'Essence of Fire', 'uncommon', 'Fire mat', 15165, 839, 14000, 19000, 13865, 'normal'),
+  w(15407, 'Cured Rugged Hide', 'common', 'Tier 0.5', 239888, 322, 239000, 281000, 295868, 'normal'),
+  w(248823, 'Marefoil', 'common', 'Hyjal flask herb', 0, 0, 0, 0, 0, 'none'),
+  w(13510, 'Flask of the Titans', 'common', 'Raid flask', 369998, 274, 211000, 384000, 282440, 'high'),
+];
+
 const page = {
   snapshot: Math.floor(Date.now() / 1000) - 1500,
   hours: mode === 'early' ? 5 : 168,
   rules: RULES,
   flips: mode ? [] : flips,
   vendor: mode === 'empty' ? [] : vendor,
+  watch: mode === 'empty' ? null : watch,
 };
 await fs.mkdir(new URL('../site/data/', import.meta.url), { recursive: true });
 await fs.writeFile(new URL('../site/data/deals.enc.json', import.meta.url), JSON.stringify(await encrypt('sample', page)));

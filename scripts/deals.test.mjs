@@ -60,3 +60,16 @@ test('history keeps 14 days and drops items no longer seen', () => {
   assert.deepEqual(h.hours, [15 * 86400]);
   assert.deepEqual(Object.keys(h.items), ['1']);
 });
+
+import { label } from './watch.mjs';
+
+test('watch labels: cheap under the week, high at its top', () => {
+  const week = [100, 120, 110, 130, 105];
+  assert.equal(label(90, week), 'cheap');
+  assert.equal(label(100, week), 'normal');
+  assert.equal(label(129, week), 'normal');
+  assert.equal(label(130, week), 'high');
+  assert.equal(label(90, [100, 120]), 'normal'); // too few days to say
+  assert.equal(label(90, week, 80), 'normal');   // under its week, but over its 60 days
+  assert.equal(label(90, week, 95), 'cheap');
+});

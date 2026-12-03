@@ -4,6 +4,7 @@
 //   data/history.json.gz   lowest price per item per hour, 14 days (kept in the Actions cache,
 //                          not in git: it's big and changes every hour)
 //   data/items.json        item names, quality and vendor price, looked up once per item
+//   data/watch-days.json   the watch list's week of daily prices (scripts/watch.mjs)
 //   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
 //
 // Settings come from the environment (.env locally, secrets in the Action).
@@ -13,6 +14,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
+import { fetchWatch } from './watch.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -98,16 +100,19 @@ const fingerprint = `${auctions.length}:${auctions.reduce((max, a) => Math.max(m
 const repeat = saved.fingerprint === fingerprint && saved.hours.length > 0;
 const history = repeat ? dropLastHour(saved) : saved;
 const { flips, vendor } = findDeals(listings, history, items);
+await fs.mkdir(file('data/'), { recursive: true });
+const watch = await fetchWatch(file('data/watch-days.json'));
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
   hours: history.hours.length,
   rules: RULES,
   flips,
   vendor,
+  watch,
 };
 await fs.mkdir(file('site/data/'), { recursive: true });
 await fs.writeFile(file('site/data/deals.enc.json'), JSON.stringify(await encrypt(password, page)));
-console.log(`${flips.length} flips, ${vendor.length} vendor deals (history: ${history.hours.length} hours)`);
+console.log(`${flips.length} flips, ${vendor.length} vendor deals, ${watch ? watch.length : 'no'} watched items (history: ${history.hours.length} hours)`);
 
 // ── Save ──────────────────────────────────────────────────────────────────
 await fs.mkdir(file('data/'), { recursive: true });
