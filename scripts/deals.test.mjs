@@ -80,7 +80,9 @@ test('raid kit: buy at a good price, soon when climbing, else wait', () => {
 
 test('raid kit: mats cost only when every mat is listed', () => {
   const row = (id, now) => ({ id, name: `I${id}`, now, week: [], value60: 0 });
-  const rows = [row(13452, 500), row(13465, 100), row(13466, 50), row(8925, 10)];
-  assert.equal(kitRows(rows).find((r) => r.id === 13452).mats.cost, 2 * 100 + 2 * 50 + 10);
-  assert.equal(kitRows(rows.slice(0, 3)).find((r) => r.id === 13452).mats.cost, 0);
+  const rows = [row(13452, 500), row(13465, 100), row(13466, 50)];
+  const mongoose = kitRows(rows).find((r) => r.id === 13452).mats;
+  assert.equal(mongoose.cost, 2 * 100 + 2 * 50); // the vial is from a vendor: named, not priced
+  assert.deepEqual(mongoose.vendor, [['Crystal Vial', 1]]);
+  assert.equal(kitRows(rows.slice(0, 2)).find((r) => r.id === 13452).mats.cost, 0);
 });

@@ -232,9 +232,11 @@ const CALL = {
 function kitRow(d) {
   const good = d.call === 'buy' || d.call === 'soon' ? ` · good under ${money(d.good)}` : '';
   const mats = !d.mats || !d.now ? ''
-    : d.mats.cost ? ` · mats ${money(d.mats.cost)}${d.mats.cost < d.now ? ', cheaper' : ''}`
+    : d.mats.cost ? ` · mats ${money(d.mats.cost)}${d.mats.vendor?.length ? ' + vial' : ''}${d.mats.cost < d.now ? ', cheaper' : ''}`
     : ' · mats not all listed';
-  const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
+  // The mats one by one on pointing at the line; vials from a vendor said so
+  const list = d.mats && [...d.mats.parts.map(([n, c]) => `${c} ${n}`), ...(d.mats.vendor || []).map(([n, c]) => `${c} ${n} (vendor)`)];
+  const title = list ? ` title="${esc(list.join(', '))}"` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">

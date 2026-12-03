@@ -78,9 +78,9 @@ export const WATCH = [
   { id: 8831, note: 'Oil and elixir herb' },
   { id: 8836, note: 'Raid consumable herb', name: "Arthas' Tears" },
   { id: 8839, note: 'Raid consumable herb', name: 'Blindweed' },
+  { id: 20747, note: 'Weapon oil', name: 'Lesser Mana Oil' },
   // Priced for the raid kit's mats only, not shown on the Watch tab
-  { id: 8925, note: 'Vial', name: 'Crystal Vial', hidden: true },
-  { id: 18256, note: 'Vial', name: 'Imbued Vial', hidden: true },
+  { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -111,7 +111,8 @@ export function label(now, week, value60 = 0) {
 const ORDER = { cheap: 0, normal: 1, high: 2 };
 
 // The raid kit: what the user brings as a hunter, each with what it's made from when known
-// (vanilla recipes; ask before adding one nobody has checked). mats: [item id, count]
+// (vanilla recipes, or the user's word; ask before adding one nobody has checked).
+// mats: [item id, count]
 export const KIT = [
   { id: 250943 },
   { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
@@ -122,7 +123,8 @@ export const KIT = [
   { id: 274276 },
   { id: 13452, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
   { id: 250341 },
-  { id: 20748 },
+  { id: 20748, mats: [[14344, 2], [8831, 3], [18256, 1]] }, // Brilliant Mana Oil: Large Brilliant Shard, Purple Lotus, Imbued Vial (from the user)
+  { id: 20747 }, // Lesser Mana Oil: Brilliant isn't made yet
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -142,15 +144,23 @@ export function kitCall(now, week, value60 = 0) {
 const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
-// is known, the mats bought now (cost 0 when one of them isn't listed)
+// is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
+// vendor for little, so they're left out of the cost and named instead (vendor)
+const VENDOR = { 8925: 'Crystal Vial', 18256: 'Imbued Vial' };
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return KIT.map(({ id, mats }) => {
     const r = byId.get(id);
     if (!r) return null;
-    const parts = mats?.map(([mid, n]) => ({ id: mid, n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
-    const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
-    return { ...r, ...kitCall(r.now, r.week, r.value60), mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null };
+    const bought = mats?.filter(([mid]) => !VENDOR[mid])
+      .map(([mid, n]) => ({ n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
+    const cost = bought && bought.every((m) => m.price) ? bought.reduce((t, m) => t + m.n * m.price, 0) : 0;
+    const vendor = mats?.filter(([mid]) => VENDOR[mid]).map(([mid, n]) => [VENDOR[mid], n]) || [];
+    return {
+      ...r,
+      ...kitCall(r.now, r.week, r.value60),
+      mats: bought ? { cost, parts: bought.map(({ name, n }) => [name, n]), vendor } : null,
+    };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
 }
 
