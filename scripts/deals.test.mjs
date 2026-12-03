@@ -82,7 +82,7 @@ test('raid kit: mats cost only when every mat is listed', () => {
   const row = (id, now) => ({ id, name: `I${id}`, now, week: [], value60: 0 });
   const rows = [row(13452, 500), row(13465, 100), row(13466, 50)];
   const mongoose = kitRows(rows).find((r) => r.id === 13452).mats;
-  assert.equal(mongoose.cost, 2 * 100 + 2 * 50 + 2500); // the vial at the vendor's price
+  assert.equal(mongoose.cost, 2 * 100 + 2 * 50 + 450); // the vial at the vendor's price
   assert.equal(kitRows(rows.slice(0, 2)).find((r) => r.id === 13452).mats.cost, 0);
 });
 

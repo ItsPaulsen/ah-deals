@@ -175,8 +175,8 @@ const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
-// vendor, at its price (classicdb's vanilla prices: check in game if they look off)
-const VENDOR = { 8925: ['Crystal Vial', 2500], 18256: ['Imbued Vial', 30000] };
+// vendor, at the user's price there (2026-12-03, sold 5 at a time: 22s 50c and 2g 70s for 5)
+const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400] };
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return KIT.map(({ id, mats }) => {
