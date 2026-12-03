@@ -97,3 +97,20 @@ test('craft flips: salt and a Rugged Hide cure into 2 hides, after the cut', () 
   assert.equal(craftFlips([row(15407, 50000), row(15409, 50000), row(8171, 40000)], rules).length, 0);
   assert.equal(craftFlips([row(15407, 200000), row(8171, 40000)], rules).length, 0);
 });
+
+import { updateFloods, backInDays } from './floods.mjs';
+
+test('floods: start at double the listings and a lower price, end when the price is back', () => {
+  const week = [200, 210, 220, 200, 215];
+  const hour = (now, listed) => [{ id: 1, now, listed, listedUsual: 400, week }];
+  let log = updateFloods({ open: {}, done: [] }, hour(110, 1400), 0);
+  assert.ok(log.open[1]);
+  log = updateFloods(log, hour(150, 900), 86400);
+  assert.ok(log.open[1]); // still down
+  log = updateFloods(log, hour(195, 450), 3 * 86400);
+  assert.deepEqual(log.done, [{ id: 1, start: 0, days: 3, back: true }]);
+  assert.equal(backInDays(log), null); // one isn't enough to say
+  log.done.push({ id: 2, days: 2, back: true }, { id: 3, days: 5, back: true });
+  assert.equal(backInDays(log), 3);
+  assert.deepEqual(updateFloods({ open: {}, done: [] }, hour(190, 1400), 0).open, {}); // price held
+});

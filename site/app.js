@@ -157,13 +157,17 @@ function supply(d) {
   return off > 4 / 3 || off < 2 / 3 ? `, usually ${d.listedUsual.toLocaleString('en-GB')}` : '';
 }
 
+// Flooded (far more listed than usual, the price down): said in place of why it's watched,
+// with how long floods take to clear once enough have (scripts/floods.mjs)
+const flooded = (f) => (f.days ? `Flooded, usually back in ${f.days} day${f.days === 1 ? '' : 's'}` : 'Flooded');
+
 function watchRow(d) {
   const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed${supply(d)}` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">${esc(d.note)}${listed}</div>
+      <div class="row__sub">${d.flood ? flooded(d.flood) : esc(d.note)}${listed}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">

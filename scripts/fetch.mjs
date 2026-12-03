@@ -15,6 +15,7 @@ import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips } from './watch.mjs';
+import { updateFloods, backInDays } from './floods.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -102,6 +103,18 @@ const history = repeat ? dropLastHour(saved) : saved;
 const { flips } = findDeals(listings, history, items);
 await fs.mkdir(file('data/'), { recursive: true });
 const watch = await fetchWatch(file('data/watch-days.json'));
+
+// Floods (scripts/floods.mjs): noted each hour; a flooded row says so, and once enough have
+// cleared, how long they usually take
+if (watch) {
+  let floods = { open: {}, done: [] };
+  try { floods = JSON.parse(await fs.readFile(file('log/floods.json'), 'utf8')); } catch { /* none yet */ }
+  floods = updateFloods(floods, watch, now);
+  await fs.mkdir(file('log/'), { recursive: true });
+  await fs.writeFile(file('log/floods.json'), `${JSON.stringify(floods, null, 1)}\n`);
+  const days = backInDays(floods);
+  for (const r of watch) if (floods.open[r.id]) r.flood = { days };
+}
 
 // Icons, only for the items the page shows, looked up once each (as Selskap does): Blizzard's
 // media data, Forever's first, then Classic Era's. Forever names icons by file number, which
