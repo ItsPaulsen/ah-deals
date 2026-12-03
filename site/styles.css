@@ -209,7 +209,8 @@ h1, p { margin: 0; }
   background: var(--field) center / 108% no-repeat;
 }
 .qb-poor { border-color: var(--q-poor); }
-.qb-common { border-color: var(--q-common); }
+/* Common items: white at half strength, so a plain item's ring doesn't out-shout coloured ones */
+.qb-common { border-color: rgb(255 255 255 / 0.5); }
 .qb-uncommon { border-color: var(--q-uncommon); }
 .qb-rare { border-color: var(--q-rare); }
 .qb-epic { border-color: var(--q-epic); }
