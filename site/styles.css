@@ -362,19 +362,19 @@ h1, p { margin: 0; }
   align-items: center;
   gap: 8px;
   width: 100%;
-  /* shadcn's rhythm, 16px steps: 16 from the line above to the title, 16 from the title to the
-     first item's text (4 here + the row's own 12), 16 from the last item to the next line.
-     Folded, 16 under the title too, easing with the fold */
-  padding: 16px var(--inset) 4px;
+  /* On the 8 scale with the rows' 64: folded, 16 + a 24 line + 16 = 56. Open, the title's
+     line sits straight on the first row (its 12 and the line's own room make the 16 to the
+     first item's text), easing with the fold */
+  padding: 16px var(--inset) 0;
   border: 0;
   background: none;
   text-align: left;
   cursor: pointer;
 }
 /* A step over the medium of everything else, so the headers read as headers */
-.group__title { flex: 1; font-size: 14px; line-height: 18px; font-weight: 600; }
+.group__title { flex: 1; font-size: 14px; line-height: 24px; font-weight: 600; }
 /* The count: the title's size, muted; it stands on its own by the chevron, not beside the words */
-.group__count { color: var(--muted); font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.group__count { color: var(--muted); font-size: 14px; line-height: 24px; font-variant-numeric: tabular-nums; }
 .group__chevron { width: 16px; height: 16px; margin-right: -4px; /* its stroke sits 4px in: 12px from the count, flush with the amounts */ fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Keyboard focus rings the whole group, header and rows, as the design system's accordion
    rings its whole item; drawn inside, so it follows the card's corner on the last group */
