@@ -221,9 +221,12 @@ h1, p { margin: 0; }
 .group__rows { min-height: 0; overflow: hidden; }
 .is-shut .group__body { grid-template-rows: 0fr; opacity: 0; }
 .is-shut .group__chevron { transform: rotate(-90deg); }
+.is-shut .group__toggle { padding-bottom: 16px; }
+.group__rows > li:last-child .row { min-height: 68px; padding-bottom: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .group__body { transition: grid-template-rows 150ms var(--ease), opacity 150ms var(--ease); }
   .group__chevron { transition: transform 150ms var(--ease); }
+  .group__toggle { transition: padding-bottom 150ms var(--ease); }
 }
 .row {
   display: grid;
@@ -292,8 +295,10 @@ h1, p { margin: 0; }
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 40px;
-  padding: 8px var(--inset);
+  /* shadcn's rhythm, 16px steps: 16 from the line above to the title, 16 from the title to the
+     first item's text (4 here + the row's own 12), 16 from the last item to the next line.
+     Folded, 16 under the title too, easing with the fold */
+  padding: 16px var(--inset) 4px;
   border: 0;
   background: none;
   text-align: left;
@@ -340,6 +345,7 @@ h1, p { margin: 0; }
 
 .note {
   padding: 0 calc(var(--inset) + 1px);
+  text-align: center;
   color: var(--muted);
   font-size: 13px;
   line-height: 18px;

@@ -206,12 +206,10 @@ function emptyText() {
 }
 
 const NOTES = {
-  flips: (r) => `Profit is after the ${Math.round(r.cut * 100)}% auction cut, reselling at the usual price: `
-    + `the median lowest price over the last 14 days. How fast an item sells isn't known, so go easy on many of a rare item.`,
-  vendor: () => 'Buy them and sell them to any vendor.',
-  watch: () => 'Cheap: under every day’s median this week, and not above its 60-day value. High: at or over the week’s highest. '
-    + 'Prices from '
-    + '<a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard’s Battle.net API.',
+  flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.`,
+  vendor: () => 'Sell them to any vendor.',
+  watch: () => 'Cheap: under its whole week. High: at its week’s top. '
+    + 'Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.',
 };
 
 function render() {
