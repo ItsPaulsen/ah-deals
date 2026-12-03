@@ -52,14 +52,15 @@ jobs:
           key: history-${{ github.run_id }}
 
       # Only the small encrypted deals file is committed; Vercel deploys it.
-      # The bot's address must not belong to any GitHub account: Vercel's free plan refuses to
-      # deploy a private repo's commits by someone outside the team, and "ah-bot" is a real
-      # GitHub user. An address on our own domain can't be claimed by anyone else.
+      # Signed as Selskap's bot is: a GitHub noreply address with no account behind it. Vercel's
+      # free plan refuses a private repo's commits by anyone outside the team, which blocked both
+      # "ah-bot" (a real GitHub user) and an address on our own domain; Selskap's
+      # roster-bot@users.noreply.github.com deploys fine.
       # Code pushed during the run would reject the push, so rebase onto it first.
       - name: Commit deals
         run: |
-          git config user.name "AH Deals bot"
-          git config user.email "bot@ah.kristianpaulsen.com"
+          git config user.name "ah-deals-bot"
+          git config user.email "ah-deals-bot@users.noreply.github.com"
           git add site/data/deals.enc.json
           git diff --staged --quiet && exit 0
           git commit -m "Update deals"
