@@ -95,7 +95,9 @@ function ago(ts) {
 
 // ── Rendering ───────────────────────────────────────────────────────────────
 let data = null;
-let tab = 'flips';
+// The tab last shown, kept across reloads on this browser
+const TAB = 'ah-tab';
+let tab = (() => { try { return localStorage.getItem(TAB) === 'watch' ? 'watch' : 'flips'; } catch { return 'flips'; } })();
 
 // The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
 // aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
@@ -227,16 +229,15 @@ function render() {
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
     : rows.map(rowHtml).join('');
-
-for (const chip of document.querySelectorAll('.chip')) {
-    chip.setAttribute('aria-selected', String(chip.dataset.tab === tab));
+  for (const seg of document.querySelectorAll('.segment')) {
+    seg.setAttribute('aria-selected', String(seg.dataset.tab === tab));
   }
 }
 
 function show(page) {
   data = page;
   $('meta').textContent = `Updated ${ago(page.snapshot)}`;
-  // Flip's chip counts the deals. Watch has none: its groups count themselves, right under it
+  // Flip's tab counts the deals. Watch has none: its groups count themselves, right under it
   for (const el of document.querySelectorAll('[data-count]')) {
     const list = page[el.dataset.count] || [];
     el.textContent = list.length ? String(list.length) : '';
@@ -279,8 +280,12 @@ itemTips({
   side: () => 'right',
 });
 
-for (const chip of document.querySelectorAll('.chip')) {
-  chip.addEventListener('click', () => { tab = chip.dataset.tab; render(); });
+for (const seg of document.querySelectorAll('.segment')) {
+  seg.addEventListener('click', () => {
+    tab = seg.dataset.tab;
+    try { localStorage.setItem(TAB, tab); } catch { /* storage blocked */ }
+    render();
+  });
 }
 
 // ── Login ───────────────────────────────────────────────────────────────────

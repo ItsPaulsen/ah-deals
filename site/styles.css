@@ -176,7 +176,7 @@ h1, p { margin: 0; }
   cursor: pointer;
   transition: background 150ms var(--ease);
 }
-.login button:focus-visible, .lock-btn:focus-visible, .chip:focus-visible, .row:focus-visible {
+.login button:focus-visible, .lock-btn:focus-visible, .segment:focus-visible, .row:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -212,31 +212,41 @@ h1, p { margin: 0; }
 /* ── Card (Selskap's boxed section) ────────────────────────────────────── */
 .card {
   margin: 32px 0 16px;
-  /* 16 over the chips (see .controls), the rows' inset at the sides */
-  padding: 16px var(--inset) 0;
+  /* 12 over the tabs (see .controls), the rows' inset at the sides */
+  padding: 12px var(--inset) 0;
   border: 1px solid var(--line);
   border-radius: 32px;
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
-/* Chips, 16 from the card's edge all round: concentric with its corner (32 - 16 = the chips'
-   16 radius), and a row of 16 + 32 + 16 = 64 like the items. Then a divider edge to edge */
+/* The tabs: the design system's pill Toggle Group, 12 from the card's edge all round. Every
+   corner concentric: card 32 - 12 = the track's 20, track 20 - 4 = the tabs' 16; and a row of
+   12 + 40 + 12 = 64 like the items. Then a divider edge to edge */
 .controls {
-  display: flex;
-  gap: 8px;
   margin: 0 calc(-1 * var(--inset));
-  padding: 0 16px 16px;
+  padding: 0 12px 12px;
   border-bottom: 1px solid var(--line);
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
+/* The track: a field tint over the card, the tabs at one width each (the wider's) */
+.segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
   border-radius: 999px;
   background: var(--field);
+}
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
   color: var(--muted);
   font-size: 14px;
   line-height: 18px;
@@ -244,10 +254,11 @@ h1, p { margin: 0; }
   cursor: pointer;
   transition: background 150ms var(--ease), color 150ms var(--ease);
 }
-.chip[aria-selected="true"] { background: var(--active); color: var(--bone); }
+/* The chosen one cut out of the track in the card's own colour, as the design system's */
+.segment[aria-selected="true"] { background: var(--surface); color: var(--bone); }
 /* The count beside the label: a size smaller, in even-width digits */
-.chip__count { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.7; }
-.chip__count:empty { display: none; }
+.segment__count { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.segment__count:empty { display: none; }
 
 /* ── Rows ──────────────────────────────────────────────────────────────── */
 .list { list-style: none; margin: 0; padding: 0; animation: fade-in 160ms ease-out; }
@@ -487,7 +498,7 @@ h1, p { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .login button:hover { background: var(--field-hover); }
   .lock-btn:hover { color: var(--bone); background: var(--field); }
-  .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
+  .segment[aria-selected="false"]:hover { color: var(--bone); }
   /* Only the group headers do something; rows are read, not clicked. As shadcn's accordion:
      no band, the title underlines (offset as the note's link) */
   .group__toggle:hover .group__title { text-decoration: underline; text-underline-offset: 2px; }
