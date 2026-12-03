@@ -221,19 +221,20 @@ function rowHtml(d) {
 }
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
-// call reads as the job, in the text colour as Flip's "Buy 70"; the line and arrow say why
-// (rising), so the words don't. Then the price it's good at, and the mats for a crafter when
+// call reads as the job, in the text colour as Flip's "Buy 70". When it's a good price, the
+// price it's good at; and the mats for a crafter when
 // the recipe is known: also in the text colour when crafting is cheaper, as that's the thing
 // to do. Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
 const CALL = {
   buy: () => 'Buy now',
-  soon: () => 'Buy soon',
+  // Over its good price, but climbing all week: buying now beats buying higher later
+  soon: () => 'Buy now, rising',
   wait: (d) => `Wait for ${silver(d.good)}`,
   none: () => 'Not listed yet',
 };
 function kitRow(d) {
-  const good = d.call === 'buy' || d.call === 'soon' ? ` · good under ${silver(d.good)}` : '';
+  const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
   const cheaper = d.mats?.cost && d.mats.cost < d.now;
   const craft = !d.mats || !d.now ? ''
     : d.mats.cost ? ` · <span${cheaper ? ' class="row__do"' : ''}>craft ${silver(d.mats.cost)}${d.mats.vendor?.length ? ' + vial' : ''}${cheaper ? '<span class="sr-only">, cheaper</span>' : ''}</span>`

@@ -130,7 +130,7 @@ export const KIT = [
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 // When to buy: at or under a good price (the lower of the week's usual and the 60-day value),
-// soon when it's been climbing all week (the last 3 days 5% over the first 3), else wait.
+// now too when it's been climbing all week ("Buy now, rising": waiting costs more) (the last 3 days 5% over the first 3), else wait.
 // Not listed yet: none
 export function kitCall(now, week, value60 = 0) {
   if (!now) return { call: 'none', good: 0 };
