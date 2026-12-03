@@ -81,6 +81,7 @@ export const WATCH = [
   { id: 20747, note: 'Weapon oil', name: 'Lesser Mana Oil' },
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
+  { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
   // Priced for craft flips only (CRAFTS)
   { id: 15409, note: 'Leatherworking', name: 'Refined Deeprock Salt', hidden: true },
   { id: 8171, note: 'Leatherworking', name: 'Rugged Hide', hidden: true },
@@ -114,12 +115,13 @@ export function label(now, week, value60 = 0) {
 const ORDER = { cheap: 0, normal: 1, high: 2 };
 
 // The raid kit: what the user brings as a hunter, each with what it's made from when known
-// (vanilla recipes, or the user's word; ask before adding one nobody has checked).
+// (checked against Wowhead's Forever recipe tooltips, nether.wowhead.com/forever/tooltip/spell/{id};
+// ask before adding one nobody has checked).
 // mats: [item id, count]
 export const KIT = [
   { id: 250943 },
   { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
-  { id: 13511, mats: [[13463, 30], [13467, 10], [13468, 1], [18256, 1]] }, // Flask of Distilled Wisdom: Dreamfoil, Icecap, Black Lotus, Imbued Vial
+  { id: 13511, mats: [[13463, 30], [13467, 10], [13468, 1], [8925, 1]] }, // Flask of Distilled Wisdom: Dreamfoil, Icecap, Black Lotus, Crystal Vial
   // The Natural flasks, once they're out: which one a hunter takes isn't settled, so all four
   { id: 274273 },
   { id: 274274 },
@@ -128,7 +130,7 @@ export const KIT = [
   { id: 13452, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
   { id: 250341 },
   { id: 20748, mats: [[14344, 2], [8831, 3], [18256, 1]] }, // Brilliant Mana Oil: Large Brilliant Shard, Purple Lotus, Imbued Vial (from the user)
-  { id: 20747 }, // Lesser Mana Oil: Brilliant isn't made yet
+  { id: 20747, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil (Brilliant isn't made yet): Dream Dust, Purple Lotus, Crystal Vial
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
