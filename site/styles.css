@@ -125,7 +125,8 @@ h1, p { margin: 0; }
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 48px 24px 64px;
+  /* 32 above the title, as Selskap's page */
+  padding: 32px 24px 64px;
 }
 
 /* ── Login, and the remembered state ───────────────────────────────────── */
@@ -175,37 +176,38 @@ h1, p { margin: 0; }
   cursor: pointer;
   transition: background 150ms var(--ease);
 }
-.login button:focus-visible, .icon-btn:focus-visible, .chip:focus-visible, .row:focus-visible {
+.login button:focus-visible, .lock-btn:focus-visible, .chip:focus-visible, .row:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* ── Header ────────────────────────────────────────────────────────────── */
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  /* Text in line with the card's content below it, the button with its amounts (the card's
-     1px border included) */
-  padding: 0 calc(var(--inset) + 1px);
-}
-.head h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
-.head__meta { color: var(--muted); font-size: 14px; line-height: 18px; }
-.icon-btn {
-  flex: none;
+/* ── Header, as Selskap's ──────────────────────────────────────────────── */
+/* The name centred, 48 (38 on phones), and when it was updated under it, a step quieter */
+.top { text-align: center; }
+.top h1 { margin: 0; font: 500 48px/1 var(--sans); letter-spacing: -0.01em; }
+.top__meta { margin: 8px 0 0; color: color-mix(in srgb, var(--bone) 50%, transparent); font-size: 14px; line-height: 18px; }
+/* Log out: Selskap's officer button, 8 from the page's top right corner. Muted and bare,
+   a field behind it on hover; 40 to touch around the 32 you see */
+.lock-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--field);
+  border-radius: 999px;
+  background: none;
   color: var(--muted);
   cursor: pointer;
-  transition: background 150ms var(--ease);
+  transition: color 150ms var(--ease), background 150ms var(--ease);
 }
-.icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lock-btn::after { content: ''; position: absolute; inset: -4px; border-radius: 999px; }
+.lock-btn:active { color: var(--bone); background: var(--field); }
+.lock-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── Card (Selskap's boxed section) ────────────────────────────────────── */
 .card {
@@ -482,7 +484,8 @@ h1, p { margin: 0; }
 .note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .login button:hover, .icon-btn:hover { background: var(--field-hover); }
+  .login button:hover { background: var(--field-hover); }
+  .lock-btn:hover { color: var(--bone); background: var(--field); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
   /* Only the group headers do something; rows are read, not clicked. As shadcn's accordion:
      no band, the title underlines (offset as the note's link) */
@@ -497,7 +500,7 @@ h1, p { margin: 0; }
   :root { --inset: 16px; }
   .page { padding: 24px 16px 48px; }
   .card { margin-top: 24px; }
-  .head h1 { font-size: 20px; line-height: 28px; }
+  .top h1 { font-size: 38px; }
 }
 /* Narrow phones: no room for the line beside a name; the dot's colour is in the words */
 @media (max-width: 479px) {

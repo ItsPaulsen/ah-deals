@@ -232,7 +232,7 @@ for (const chip of document.querySelectorAll('.chip')) {
 
 function show(page) {
   data = page;
-  $('meta').textContent = `${MARKET.label} · Updated ${ago(page.snapshot)}`;
+  $('meta').textContent = `Updated ${ago(page.snapshot)}`;
   // Each chip counts what there is to act on: flips, vendor deals, cheap watched items
   for (const el of document.querySelectorAll('[data-count]')) {
     const list = page[el.dataset.count] || [];
