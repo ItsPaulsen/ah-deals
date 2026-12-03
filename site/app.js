@@ -255,6 +255,12 @@ $('list').addEventListener('click', (e) => {
   try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
 });
 
+// CSS animations keep their clock running in a background tab; pause the fog there
+const fog = document.querySelector('.fog');
+const syncFog = () => fog?.classList.toggle('is-paused', document.hidden);
+document.addEventListener('visibilitychange', syncFog);
+syncFog();
+
 // An item's tooltip on its icon, to the icon's right (the name is under it then, as on Selskap)
 itemTips({
   root: $('list'),
