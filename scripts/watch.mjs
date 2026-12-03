@@ -116,7 +116,8 @@ const ORDER = { cheap: 0, normal: 1, high: 2 };
 export const KIT = [
   { id: 250943 },
   { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
-  // The Natural flasks: which one a hunter takes isn't settled, so all four
+  { id: 13511, mats: [[13463, 30], [13467, 10], [13468, 1], [18256, 1]] }, // Flask of Distilled Wisdom: Dreamfoil, Icecap, Black Lotus, Imbued Vial
+  // The Natural flasks, once they're out: which one a hunter takes isn't settled, so all four
   { id: 274273 },
   { id: 274274 },
   { id: 274275 },
