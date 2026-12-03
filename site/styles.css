@@ -212,18 +212,20 @@ h1, p { margin: 0; }
 /* ── Card (Selskap's boxed section) ────────────────────────────────────── */
 .card {
   margin: 32px 0 16px;
-  padding: var(--inset) var(--inset) 0;
+  /* 16 over the chips (see .controls), the rows' inset at the sides */
+  padding: 16px var(--inset) 0;
   border: 1px solid var(--line);
   border-radius: 32px;
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
-/* Chips, then a divider edge to edge in the card, as far under them as the card's padding is above */
+/* Chips, 16 from the card's edge all round: concentric with its corner (32 - 16 = the chips'
+   16 radius), and a row of 16 + 32 + 16 = 64 like the items. Then a divider edge to edge */
 .controls {
   display: flex;
   gap: 8px;
   margin: 0 calc(-1 * var(--inset));
-  padding: 0 var(--inset) var(--inset);
+  padding: 0 16px 16px;
   border-bottom: 1px solid var(--line);
 }
 .chip {
