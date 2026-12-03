@@ -82,7 +82,18 @@ test('raid kit: mats cost only when every mat is listed', () => {
   const row = (id, now) => ({ id, name: `I${id}`, now, week: [], value60: 0 });
   const rows = [row(13452, 500), row(13465, 100), row(13466, 50)];
   const mongoose = kitRows(rows).find((r) => r.id === 13452).mats;
-  assert.equal(mongoose.cost, 2 * 100 + 2 * 50); // the vial is from a vendor: named, not priced
-  assert.deepEqual(mongoose.vendor, [['Crystal Vial', 1]]);
+  assert.equal(mongoose.cost, 2 * 100 + 2 * 50 + 2500); // the vial at the vendor's price
   assert.equal(kitRows(rows.slice(0, 2)).find((r) => r.id === 13452).mats.cost, 0);
+});
+
+import { craftFlips } from './watch.mjs';
+
+test('craft flips: salt and a Rugged Hide cure into 2 hides, after the cut', () => {
+  const row = (id, now) => ({ id, name: `I${id}`, now, quality: 'common', icon: '' });
+  const rules = { cut: 0.05, minProfit: 10000 };
+  const [f] = craftFlips([row(15407, 200000), row(15409, 50000), row(8171, 40000)], rules);
+  assert.equal(f.cost, 90000);
+  assert.equal(f.profit, 2 * 200000 * 0.95 - 90000);
+  assert.equal(craftFlips([row(15407, 50000), row(15409, 50000), row(8171, 40000)], rules).length, 0);
+  assert.equal(craftFlips([row(15407, 200000), row(8171, 40000)], rules).length, 0);
 });

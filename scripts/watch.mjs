@@ -81,6 +81,9 @@ export const WATCH = [
   { id: 20747, note: 'Weapon oil', name: 'Lesser Mana Oil' },
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
+  // Priced for craft flips only (CRAFTS)
+  { id: 15409, note: 'Leatherworking', name: 'Refined Deeprock Salt', hidden: true },
+  { id: 8171, note: 'Leatherworking', name: 'Rugged Hide', hidden: true },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -142,25 +145,51 @@ export function kitCall(now, week, value60 = 0) {
   return { call: rising ? 'soon' : 'wait', good };
 }
 
+// Craft flips: things the user can make and sell for more than their mats. From the user:
+// a Refined Deeprock Salt and a Rugged Hide cure into 2 Cured Rugged Hides.
+// mats: [item id, count, short name for the row]
+export const CRAFTS = [
+  { id: 15407, makes: 2, mats: [[15409, 1, 'salt'], [8171, 1, 'Rugged Hide']] },
+];
+
+// The craft flips worth one craft's trip: mats at the price to buy a few, sold at the
+// product's, after the auction cut. None while a mat or the product isn't listed
+export function craftFlips(rows, { cut, minProfit }) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return CRAFTS.flatMap(({ id, makes, mats }) => {
+    const out = byId.get(id);
+    const parts = mats.map(([mid, n, short]) => ({ n, short, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
+    if (!out?.now || parts.some((m) => !m.price)) return [];
+    const cost = parts.reduce((t, m) => t + m.n * m.price, 0);
+    const profit = Math.round(makes * out.now * (1 - cut) - cost);
+    if (profit < minProfit) return [];
+    return [{
+      id, name: out.name, quality: out.quality, icon: out.icon, craft: true,
+      units: makes, usual: out.now, cost, profit,
+      mats: parts.map(({ n, short, name }) => [n, short, name]),
+    }];
+  });
+}
+
 const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
-// vendor for little, so they're left out of the cost and named instead (vendor)
-const VENDOR = { 8925: 'Crystal Vial', 18256: 'Imbued Vial' };
+// vendor, at its price (classicdb's vanilla prices: check in game if they look off)
+const VENDOR = { 8925: ['Crystal Vial', 2500], 18256: ['Imbued Vial', 30000] };
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return KIT.map(({ id, mats }) => {
     const r = byId.get(id);
     if (!r) return null;
-    const bought = mats?.filter(([mid]) => !VENDOR[mid])
-      .map(([mid, n]) => ({ n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
-    const cost = bought && bought.every((m) => m.price) ? bought.reduce((t, m) => t + m.n * m.price, 0) : 0;
-    const vendor = mats?.filter(([mid]) => VENDOR[mid]).map(([mid, n]) => [VENDOR[mid], n]) || [];
+    const parts = mats?.map(([mid, n]) => (VENDOR[mid]
+      ? { n, name: `${VENDOR[mid][0]} (vendor)`, price: VENDOR[mid][1] }
+      : { n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
+    const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
     return {
       ...r,
       ...kitCall(r.now, r.week, r.value60),
-      mats: bought ? { cost, parts: bought.map(({ name, n }) => [name, n]), vendor } : null,
+      mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
 }

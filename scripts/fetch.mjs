@@ -14,7 +14,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows } from './watch.mjs';
+import { fetchWatch, kitRows, craftFlips } from './watch.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -124,6 +124,9 @@ if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
 for (const d of shown) d.icon = items[d.id]?.icon || '';
 // The raid kit, from the watch rows (icons and all)
 const kit = watch && kitRows(watch);
+// Craft flips go with the flips, the best first
+if (watch) flips.push(...craftFlips(watch, RULES));
+flips.sort((a, b) => b.profit - a.profit);
 
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,

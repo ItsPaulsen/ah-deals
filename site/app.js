@@ -206,12 +206,15 @@ function watchHtml(rows) {
 // Flip rows read as the job: buy this many, paying at most this each, then sell at the
 // usual price. The count is the thing to act on, so it's in the text colour. Right: profit, and the
 // total to pay for it
+// A craft flip reads the same way: make this many, from these mats (their full names on
+// pointing at it), then sell
+const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
 function rowHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"><span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each · sell at ${money(d.usual)}</div>
+      <div class="row__sub">${d.craft ? craftSub(d) : `<span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each`} · sell at ${money(d.usual)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>
@@ -237,11 +240,10 @@ function kitRow(d) {
   const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
   const cheaper = d.mats?.cost && d.mats.cost < d.now;
   const craft = !d.mats || !d.now ? ''
-    : d.mats.cost ? ` · <span${cheaper ? ' class="row__do"' : ''}>craft ${silver(d.mats.cost)}${d.mats.vendor?.length ? ' + vial' : ''}${cheaper ? '<span class="sr-only">, cheaper</span>' : ''}</span>`
+    : d.mats.cost ? ` · <span${cheaper ? ' class="row__do"' : ''}>craft ${silver(d.mats.cost)}${cheaper ? '<span class="sr-only">, cheaper</span>' : ''}</span>`
     : '';
-  // The mats one by one on pointing at the line; vials from a vendor said so
-  const list = d.mats && [...d.mats.parts.map(([n, c]) => `${c} ${n}`), ...(d.mats.vendor || []).map(([n, c]) => `${c} ${n} (vendor)`)];
-  const title = list ? ` title="${esc(list.join(', '))}"` : '';
+  // The mats one by one on pointing at the line (vials say they're from a vendor)
+  const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
