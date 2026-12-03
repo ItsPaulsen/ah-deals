@@ -236,11 +236,10 @@ for (const chip of document.querySelectorAll('.chip')) {
 function show(page) {
   data = page;
   $('meta').textContent = `Updated ${ago(page.snapshot)}`;
-  // Each chip counts what there is to act on: flips, cheap watched items
+  // Flip's chip counts the deals. Watch has none: its groups count themselves, right under it
   for (const el of document.querySelectorAll('[data-count]')) {
     const list = page[el.dataset.count] || [];
-    const n = el.dataset.count === 'watch' ? list.filter((d) => d.label === 'cheap').length : list.length;
-    el.textContent = n ? String(n) : '';
+    el.textContent = list.length ? String(list.length) : '';
   }
   root.classList.add('is-unlocked');
   render();
