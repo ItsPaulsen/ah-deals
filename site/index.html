@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#121316">
+  <title>AH Deals</title>
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // A remembered login: show the page's frame (not the login) from the first paint
+    try { if (Number(localStorage.getItem('ah-remembered')) > Date.now()) document.documentElement.classList.add('is-unlocked'); } catch {}
+  </script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <form class="login" id="login" autocomplete="on">
+      <h1>AH Deals</h1>
+      <p>Enter the password to see the deals.</p>
+      <input type="text" name="username" value="ah-deals" autocomplete="username" hidden>
+      <input type="password" name="password" autocomplete="current-password" aria-label="Password" required>
+      <p class="login__error" hidden>Wrong password.</p>
+      <button type="submit">Open</button>
+    </form>
+
+    <div class="deals" id="deals">
+      <header class="head">
+        <div>
+          <h1>AH Deals</h1>
+          <p class="head__meta" id="meta">&nbsp;</p>
+        </div>
+        <button class="icon-btn" id="logout" type="button" aria-label="Log out" title="Log out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+        </button>
+      </header>
+
+      <section class="card">
+        <div class="controls" role="tablist" aria-label="Deal type">
+          <button class="chip" role="tab" data-tab="flips" aria-selected="true">Flip <span class="chip__count" data-count="flips"></span></button>
+          <button class="chip" role="tab" data-tab="vendor" aria-selected="false">Vendor <span class="chip__count" data-count="vendor"></span></button>
+        </div>
+        <ul class="list" id="list"></ul>
+      </section>
+
+      <p class="note" id="note"></p>
+    </div>
+  </main>
+</body>
+</html>

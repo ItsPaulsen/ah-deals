@@ -1,0 +1,13 @@
+{
+  "name": "ah-deals",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "probe": "node --env-file-if-exists=.env scripts/probe.mjs",
+    "fetch": "node --env-file-if-exists=.env scripts/fetch.mjs",
+    "sample": "node scripts/sample.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  }
+}

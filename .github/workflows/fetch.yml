@@ -1,0 +1,64 @@
+name: Fetch auctions
+
+on:
+  schedule:
+    - cron: '23 * * * *'   # every hour, at 23 past (GitHub's runners are busiest at :00)
+  workflow_dispatch:        # run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+# One run at a time, so two never write the history at once
+concurrency:
+  group: fetch-auctions
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # The price history and item names live in the Actions cache, not in git: the history
+      # is megabytes and changes every hour. Each run restores the newest and saves a new one.
+      # If the cache is ever lost, flips come back after 12 hourly runs.
+      - name: Restore history
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: history-${{ github.run_id }}
+          restore-keys: history-
+
+      - name: Fetch and rank
+        run: node scripts/fetch.mjs
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          AH_PASSWORD: ${{ secrets.AH_PASSWORD }}
+          AH_REGION: ${{ vars.AH_REGION }}
+          AH_NAMESPACE: ${{ vars.AH_NAMESPACE }}
+          AH_RULESET: ${{ vars.AH_RULESET }}
+          AH_HOUSE: ${{ vars.AH_HOUSE }}
+
+      - name: Save history
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: history-${{ github.run_id }}
+
+      # Only the small encrypted deals file is committed; Vercel deploys it.
+      # Code pushed during the run would reject the push, so rebase onto it first.
+      - name: Commit deals
+        run: |
+          git config user.name "ah-bot"
+          git config user.email "ah-bot@users.noreply.github.com"
+          git add site/data/deals.enc.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Update deals"
+          git pull --rebase
+          git push

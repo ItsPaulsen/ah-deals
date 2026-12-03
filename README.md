@@ -1,0 +1,54 @@
+# AH Deals
+
+What's smart to buy on the PvP Horde EU auction house (WoW Forever), at
+[ah.kristianpaulsen.com](https://ah.kristianpaulsen.com). Private: the page asks for a password.
+
+Static site, no build step, no packages. A GitHub Action fetches the auction house from
+Blizzard's API every hour, ranks the deals and commits them encrypted with the password.
+Vercel serves `site/`, and the page decrypts the deals in the browser.
+
+## What it lists
+
+- **Flip:** items at 70% or less of their usual price. Usual is the median lowest price over
+  the last 14 days. Each row shows how many to buy, up to what price, the cost, and the profit
+  after the 5% auction cut if you resell at the usual price. Flips show up after 12 hours of
+  history.
+- **Vendor:** items listed for less than a vendor pays for them.
+
+Rows link to the item on Undermine Exchange, to check its price chart before buying.
+How fast an item sells isn't in the data, so check slow-moving gear before buying a lot of it.
+
+## Where things are
+
+| | |
+|---|---|
+| `site/` | The page, served as it is |
+| `site/data/deals.enc.json` | The deals, encrypted; written by the hourly run |
+| `scripts/fetch.mjs` | The hourly run |
+| `scripts/deals.mjs` | The ranking rules |
+| `scripts/probe.mjs` | Lists Forever's rulesets and auction houses in the API |
+| `.github/workflows/fetch.yml` | Runs the fetch every hour |
+
+The price history (`data/`) lives in the Actions cache, not in git. If it's ever lost,
+flips come back after 12 hourly runs.
+
+## Run locally
+
+Copy `.env.example` to `.env` and fill in the secrets. The settings are already right for
+PvP Horde EU: Forever has one auction house per ruleset and faction for the whole region, and
+PvP Horde is house 113. `npm run probe` lists the others.
+
+```bash
+npm run fetch
+```
+
+```bash
+npm run serve
+```
+
+`npm run sample` writes made-up deals (password `sample`) to work on the page without the
+API; `npm run sample -- early` and `-- empty` show the empty states. Don't commit a sample file.
+
+```bash
+npm test
+```

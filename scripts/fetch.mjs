@@ -1,0 +1,129 @@
+// The hourly run: fetch the auction house, rank the deals, write them encrypted for the page,
+// and add this hour to the price history.
+//
+//   data/history.json.gz   lowest price per item per hour, 14 days (kept in the Actions cache,
+//                          not in git: it's big and changes every hour)
+//   data/items.json        item names, quality and vendor price, looked up once per item
+//   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
+//
+// Settings come from the environment (.env locally, secrets in the Action).
+
+import fs from 'node:fs/promises';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
+import { findDeals, addHour, RULES } from './deals.mjs';
+import { encrypt } from './box.mjs';
+
+const root = new URL('..', import.meta.url);
+const file = (path) => new URL(path, root);
+const ITEM_LOOKUPS_PER_RUN = 3000;
+
+const namespace = env('AH_NAMESPACE');
+const ruleset = env('AH_RULESET');
+const house = env('AH_HOUSE');
+const password = env('AH_PASSWORD');
+
+async function readJson(path, fallback, gz = false) {
+  try {
+    const raw = await fs.readFile(file(path));
+    return JSON.parse(gz ? gunzipSync(raw) : raw);
+  } catch (err) {
+    if (err.code === 'ENOENT') return fallback;
+    throw err;
+  }
+}
+
+// ── Listings ──────────────────────────────────────────────────────────────
+// Forever: one auction house per ruleset and faction, region-wide. Gear and other single
+// items are in the house's list, stackable goods in its commodities list.
+const base = `/data/wow/ruleset/${ruleset}/auctions/${house}`;
+const [single, stacks] = await Promise.all([get(base, dynamicNs(namespace)), get(`${base}/commodities`, dynamicNs(namespace))]);
+if (!single) throw new Error(`No auction data for ruleset ${ruleset}, house ${house}: run npm run probe`);
+const auctions = [...(single.auctions || []), ...(stacks?.auctions || [])];
+
+const now = Math.floor(Date.now() / 1000);
+const byKey = {};
+for (const a of auctions) {
+  const qty = a.quantity || 1;
+  const unit = a.unit_price || Math.floor((a.buyout || 0) / qty);
+  if (!unit) continue; // bid only: can't be bought outright
+  // Gear variants (a random suffix such as "of the Monkey") are priced apart, by their bonus
+  const bonus = a.item.bonus_lists?.length ? `:${[...a.item.bonus_lists].sort((x, y) => x - y).join('.')}` : '';
+  const prices = (byKey[`${a.item.id}${bonus}`] ||= new Map());
+  prices.set(unit, (prices.get(unit) || 0) + qty);
+}
+const listings = {};
+for (const [key, prices] of Object.entries(byKey)) {
+  listings[key] = [...prices].sort((a, b) => a[0] - b[0]);
+}
+console.log(`${Object.keys(listings).length} items and variants, ${auctions.length} auctions`);
+
+// ── Item names and vendor prices ──────────────────────────────────────────
+const items = await readJson('data/items.json', {});
+const itemIds = [...new Set(Object.keys(listings).map((key) => key.split(':')[0]))];
+// Forever's item data lacks some older items (Destiny, Alabaster Breastplate); Classic Era's
+// (classic1x) has them with the same vendor prices. Not "classic" (progression Classic) or
+// retail: their vendor prices differ, up to 1.75x. One found nowhere is marked and tried
+// again after a week.
+const ITEM_SOURCES = [staticNs(namespace), staticNs('classic1x')];
+const RETRY_AFTER = 7 * 86400;
+const missing = itemIds
+  .filter((id) => !items[id] || (items[id].notFound && items[id].notFound < Date.now() / 1000 - RETRY_AFTER))
+  .slice(0, ITEM_LOOKUPS_PER_RUN);
+let notFound = 0;
+await pool(missing, 16, async (id) => {
+  let item = null;
+  for (const ns of ITEM_SOURCES) {
+    item = await get(`/data/wow/item/${id}`, ns);
+    if (item) break;
+  }
+  if (!item) {
+    notFound++;
+    items[id] = { name: `Item ${id}`, quality: 'common', sell: 0, notFound: Math.floor(Date.now() / 1000) };
+    return;
+  }
+  items[id] = {
+    name: item.name || `Item ${id}`,
+    quality: (item.quality?.type || 'common').toLowerCase(),
+    sell: item.sell_price || 0,
+  };
+});
+if (missing.length) console.log(`Looked up ${missing.length} items${notFound ? `, ${notFound} not found` : ''}`);
+
+// ── Deals, against the history before this hour ───────────────────────────
+// Blizzard updates about once an hour; a run that gets the same snapshot again (a manual run,
+// a slow update) compares with the hours before it and doesn't add it twice
+const saved = await readJson('data/history.json.gz', { hours: [], items: {} }, true);
+const fingerprint = `${auctions.length}:${auctions.reduce((max, a) => Math.max(max, a.id), 0)}`;
+const repeat = saved.fingerprint === fingerprint && saved.hours.length > 0;
+const history = repeat ? dropLastHour(saved) : saved;
+const { flips, vendor } = findDeals(listings, history, items);
+const page = {
+  snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
+  hours: history.hours.length,
+  rules: RULES,
+  flips,
+  vendor,
+};
+await fs.mkdir(file('site/data/'), { recursive: true });
+await fs.writeFile(file('site/data/deals.enc.json'), JSON.stringify(await encrypt(password, page)));
+console.log(`${flips.length} flips, ${vendor.length} vendor deals (history: ${history.hours.length} hours)`);
+
+// ── Save ──────────────────────────────────────────────────────────────────
+await fs.mkdir(file('data/'), { recursive: true });
+await fs.writeFile(file('data/items.json'), JSON.stringify(items));
+if (repeat) {
+  console.log('Same snapshot as last run: history unchanged');
+} else {
+  const next = { ...addHour(history, now, listings), fingerprint };
+  await fs.writeFile(file('data/history.json.gz'), gzipSync(JSON.stringify(next)));
+}
+
+function dropLastHour(h) {
+  const items = {};
+  for (const [key, row] of Object.entries(h.items)) {
+    const kept = row.slice(0, -1);
+    if (kept.some((p) => p > 0)) items[key] = kept;
+  }
+  return { hours: h.hours.slice(0, -1), items };
+}

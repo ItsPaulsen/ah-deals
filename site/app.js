@@ -1,0 +1,180 @@
+// Opens data/deals.enc.json with the password (decrypted here, never sent anywhere) and lists
+// the deals. The login is remembered in this browser for 30 days: the password as a key that
+// can't be read back, kept in IndexedDB.
+
+const DATA = 'data/deals.enc.json';
+const MARKET = { label: 'PvP Horde EU', undermine: 'euf-pvp-horde' };
+const REMEMBER_DAYS = 30;
+const FLAG = 'ah-remembered';
+
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+
+// ── Decryption ──────────────────────────────────────────────────────────────
+const passwordKey = (password) => crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+
+// Throws 'missing' when there's no data yet, and an OperationError when the key doesn't open it
+async function open(base) {
+  const res = await fetch(DATA, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('missing');
+  const box = await res.json();
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: unb64(box.salt), iterations: box.iterations, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
+  );
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// ── Remembered login ────────────────────────────────────────────────────────
+function store(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('ah-deals', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('login');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('login', mode);
+      const r = fn(tx.objectStore('login'));
+      tx.oncomplete = () => { req.result.close(); resolve(r.result); };
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+function remember(key) {
+  const until = Date.now() + REMEMBER_DAYS * 864e5;
+  try { localStorage.setItem(FLAG, String(until)); } catch { /* storage blocked */ }
+  return store('readwrite', (s) => s.put({ key, until }, 'login')).catch(() => {});
+}
+function forget() {
+  try { localStorage.removeItem(FLAG); } catch { /* storage blocked */ }
+  return store('readwrite', (s) => s.delete('login')).catch(() => {});
+}
+
+// ── Formatting ──────────────────────────────────────────────────────────────
+// 1,029g · 46g 4s · 30s · 30s 5c · 80c. From 100g up, silver is noise.
+function money(copper) {
+  const c = Math.round(copper);
+  const g = Math.floor(c / 10000);
+  const s = Math.floor((c % 10000) / 100);
+  const k = c % 100;
+  const part = (n, unit) => `${n.toLocaleString('en-GB')}<i>${unit}</i>`;
+  const parts = g >= 100 ? [part(g, 'g')]
+    : g ? [part(g, 'g'), s && part(s, 's')]
+    : s ? [part(s, 's'), k && part(k, 'c')]
+    : [part(k, 'c')];
+  return `<span class="coin">${parts.filter(Boolean).join(' ')}</span>`;
+}
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+function ago(ts) {
+  const min = Math.round((Date.now() / 1000 - ts) / 60);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h === 1 ? '1 hour ago' : `${h} hours ago`;
+}
+
+// ── Rendering ───────────────────────────────────────────────────────────────
+let data = null;
+let tab = 'flips';
+
+function rowHtml(d) {
+  const usual = tab === 'flips' ? `usual ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
+  return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
+    <div>
+      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
+      <div class="row__sub">Buy ${d.units.toLocaleString('en-GB')} up to ${money(d.maxPrice)} · ${usual}</div>
+    </div>
+    <div class="row__money">
+      <div class="row__profit">+${money(d.profit)}</div>
+      <div class="row__cost">for ${money(d.cost)}</div>
+    </div>
+  </a></li>`;
+}
+
+function emptyText() {
+  const r = data.rules;
+  if (tab === 'vendor') return 'Nothing is listed under its vendor price right now.';
+  if (data.hours < r.minHistory) {
+    return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
+  }
+  return `Nothing is priced under ${Math.round(r.below * 100)}% of its usual price right now.`;
+}
+
+function render() {
+  const rows = data[tab];
+  $('list').innerHTML = rows.length ? rows.map(rowHtml).join('') : `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`;
+  for (const chip of document.querySelectorAll('.chip')) {
+    chip.setAttribute('aria-selected', String(chip.dataset.tab === tab));
+  }
+}
+
+function show(page) {
+  data = page;
+  const r = page.rules;
+  $('meta').textContent = `${MARKET.label} · Updated ${ago(page.snapshot)}`;
+  for (const el of document.querySelectorAll('[data-count]')) {
+    const n = page[el.dataset.count].length;
+    el.textContent = n ? String(n) : '';
+  }
+  $('note').textContent = `Profit is after the ${Math.round(r.cut * 100)}% auction cut, reselling at the usual price: `
+    + `the median lowest price over the last 14 days. How fast an item sells isn't known, so check slow items before buying many. `
+    + `Rows open the item on Undermine Exchange.`;
+  root.classList.add('is-unlocked');
+  render();
+}
+
+for (const chip of document.querySelectorAll('.chip')) {
+  chip.addEventListener('click', () => { tab = chip.dataset.tab; render(); });
+}
+
+// ── Login ───────────────────────────────────────────────────────────────────
+const form = $('login');
+const error = form.querySelector('.login__error');
+const input = form.querySelector('input[type="password"]');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  error.hidden = true;
+  let key, page;
+  try {
+    key = await passwordKey(input.value);
+    page = await open(key);
+  } catch (err) {
+    error.textContent = err.message === 'missing'
+      ? 'No deals yet: the first hourly fetch hasn’t run.'
+      : 'Wrong password.';
+    error.hidden = false;
+    input.select();
+    return;
+  }
+  input.value = '';
+  await remember(key);
+  show(page);
+});
+
+$('logout').addEventListener('click', async () => {
+  await forget();
+  data = null;
+  $('list').innerHTML = '';
+  root.classList.remove('is-unlocked');
+  input.focus();
+});
+
+// A remembered login opens straight away; one that no longer opens the file (the password
+// changed) or has run out goes back to the login
+(async () => {
+  const saved = await store('readonly', (s) => s.get('login')).catch(() => null);
+  if (saved?.key && saved.until > Date.now()) {
+    try {
+      show(await open(saved.key));
+      remember(saved.key);
+      return;
+    } catch { /* fall through to the login */ }
+  }
+  await forget();
+  root.classList.remove('is-unlocked');
+  input.focus();
+})();
