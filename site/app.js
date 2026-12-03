@@ -174,7 +174,7 @@ function watchHtml(rows) {
     if (!items.length) continue;
     const open = !folded.has(g.label);
     html += `<li class="group"><button class="group__toggle" type="button" data-group="${g.label}" aria-expanded="${open}">`
-      + `<h2 class="group__title">${g.title}</h2>`
+      + `<span class="group__title">${g.title}</span>`
       + `<span class="group__count">${items.length}</span>${CHEVRON[open ? 'open' : 'shut']}</button></li>`;
     if (open) html += items.map(watchRow).join('');
   }
@@ -221,15 +221,6 @@ function render() {
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
     : rows.map(rowHtml).join('');
-  $('list').addEventListener('click', (e) => {
-  const toggle = e.target.closest('.group__toggle');
-  if (!toggle) return;
-  const g = toggle.dataset.group;
-  if (folded.has(g)) folded.delete(g); else folded.add(g);
-  try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
-  render();
-  document.querySelector(`.group__toggle[data-group="${g}"]`)?.focus();
-});
 
 for (const chip of document.querySelectorAll('.chip')) {
     chip.setAttribute('aria-selected', String(chip.dataset.tab === tab));
@@ -248,6 +239,17 @@ function show(page) {
   root.classList.add('is-unlocked');
   render();
 }
+
+// Fold a group from its header. Once, on the list: its rows are redrawn on every change
+$('list').addEventListener('click', (e) => {
+const toggle = e.target.closest('.group__toggle');
+if (!toggle) return;
+const g = toggle.dataset.group;
+if (folded.has(g)) folded.delete(g); else folded.add(g);
+try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
+render();
+document.querySelector(`.group__toggle[data-group="${g}"]`)?.focus();
+});
 
 for (const chip of document.querySelectorAll('.chip')) {
   chip.addEventListener('click', () => { tab = chip.dataset.tab; render(); });
