@@ -15,7 +15,6 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
   history.
 - **Vendor:** items listed for less than a vendor pays for them.
 
-Rows link to the item on Undermine Exchange, to check its price chart before buying.
 How fast an item sells isn't in the data, so check slow-moving gear before buying a lot of it.
 
 ## Where things are

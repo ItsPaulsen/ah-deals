@@ -309,7 +309,8 @@ h1, p { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
-  .list > li:has(> .row):hover, .list > li.group:hover { background: var(--panel); }
+  /* Only the group headers do something; rows are read, not clicked */
+  .list > li.group:hover { background: var(--panel); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }

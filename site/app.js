@@ -3,7 +3,7 @@
 // can't be read back, kept in IndexedDB.
 
 const DATA = 'data/deals.enc.json';
-const MARKET = { label: 'PvP Horde EU', undermine: 'euf-pvp-horde' };
+const MARKET = { label: 'PvP Horde EU' };
 const REMEMBER_DAYS = 30;
 const FLAG = 'ah-remembered';
 
@@ -145,7 +145,7 @@ function sparkline(d) {
 // A row: the item and why it's watched; its week as a line; the price now and its ticker
 function watchRow(d) {
   const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed` : '';
-  return `<li><a class="row row--watch" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
+  return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
@@ -156,7 +156,7 @@ function watchRow(d) {
       <div class="row__now">${d.now ? money(d.now) : '–'}</div>
       ${ticker(d)}
     </div>
-  </a></li>`;
+  </div></li>`;
 }
 
 // Groups fold shut from their header and stay as left, on this browser
@@ -183,7 +183,7 @@ function watchHtml(rows) {
 
 function rowHtml(d) {
   const usual = tab === 'flips' ? `usual ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
-  return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
+  return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
@@ -193,7 +193,7 @@ function rowHtml(d) {
       <div class="row__profit">+${money(d.profit)}</div>
       <div class="row__cost">for ${money(d.cost)}</div>
     </div>
-  </a></li>`;
+  </div></li>`;
 }
 
 function emptyText() {
@@ -208,11 +208,10 @@ function emptyText() {
 
 const NOTES = {
   flips: (r) => `Profit is after the ${Math.round(r.cut * 100)}% auction cut, reselling at the usual price: `
-    + `the median lowest price over the last 14 days. How fast an item sells isn't known, so check slow items before buying many. `
-    + `Rows open the item on Undermine Exchange.`,
-  vendor: () => 'Buy them and sell them to any vendor. Rows open the item on Undermine Exchange.',
+    + `the median lowest price over the last 14 days. How fast an item sells isn't known, so go easy on many of a rare item.`,
+  vendor: () => 'Buy them and sell them to any vendor.',
   watch: () => 'Cheap: under every day’s median this week, and not above its 60-day value. High: at or over the week’s highest. '
-    + 'Rows open the item’s price chart on Undermine Exchange. Prices from '
+    + 'Prices from '
     + '<a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard’s Battle.net API.',
 };
 
