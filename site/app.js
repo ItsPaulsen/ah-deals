@@ -106,12 +106,8 @@ const GROUPS = [
 ];
 const RAIDS_OPEN = Date.UTC(2026, 11, 9);
 
-function watchIntro() {
-  const now = Date.now();
-  if (now < RAIDS_OPEN) return 'Raids open Wednesday 9 December. Buy what’s cheap now, and sell what turns high in raid week.';
-  if (now < RAIDS_OPEN + 7 * 864e5) return 'Raid week: sell what’s high, and buy what’s cheap for next week’s raids.';
-  return 'Buy what’s cheap, and sell what’s high.';
-}
+// Under the card, on the Watch tab: when raids open, while that's still ahead
+const raidNote = () => (Date.now() < RAIDS_OPEN ? 'Raids open Wednesday 9 December. ' : '');
 
 // The ticker under the price: how far today is from the week's usual (its middle day), with
 // an arrow that follows the line: right and down when under, right and up when over. Coloured by the call, like the line
@@ -128,7 +124,7 @@ function ticker(d) {
 }
 
 // The week at a glance: each day's price, then today's, as one line. Green when cheap, red
-// when high, white otherwise. Its words are in the title for hover and screen readers
+// when high, grey otherwise. Its words are for screen readers; no hover tooltip
 const SPARK = { w: 64, h: 24, pad: 2 };
 function sparkline(d) {
   const week = d.week || [];
@@ -142,7 +138,7 @@ function sparkline(d) {
   const line = points.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const words = `This week ${plain(d.weekLow)} to ${plain(d.weekHigh)}, now ${plain(d.now)}`;
   return `<svg class="spark spark--${esc(d.label)}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${words}">`
-    + `<title>${words}</title><polyline points="${line}"/></svg>`;
+    + `<polyline points="${line}"/></svg>`;
 }
 
 // A row: the item and why it's watched; its week as a line; the price now and its ticker
@@ -170,7 +166,7 @@ const CHEVRON = '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="tr
 
 // Each group holds its own rows, so folding it is a change of class (animated), not a redraw
 function watchHtml(rows) {
-  let html = `<li class="intro"><p>${watchIntro()}</p></li>`;
+  let html = '';
   for (const g of GROUPS) {
     const items = rows.filter((d) => d.label === g.label);
     if (!items.length) continue;
@@ -214,8 +210,7 @@ function emptyText() {
 const NOTES = {
   flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.`,
   vendor: () => 'Sell them to any vendor.',
-  watch: () => 'Cheap: under its whole week. High: at its week’s top. '
-    + 'Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.',
+  watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
 
 function render() {

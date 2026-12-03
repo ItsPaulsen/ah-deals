@@ -257,7 +257,7 @@ h1, p { margin: 0; }
 }
 .list > li:last-child { border-bottom: 0; border-radius: 0 0 31px 31px; }
 /* Between two items the line keeps to the content, from the icon's edge to the amounts' edge.
-   The line under the intro and under each group (open or folded) stays full: those end a
+   The line under each group (open or folded) stays full: it ends a
    section. Group headers have none: the header belongs to the items under it */
 .list > li { position: relative; }
 .list > li:has(> .row):has(+ li > .row) { border-bottom: 0; }
@@ -355,7 +355,6 @@ h1, p { margin: 0; }
 .tick--high { color: var(--warn); }
 
 /* Watch: what to do, then the groups. Both keep the rows' inset and edge-to-edge dividers */
-.list > li.intro p { margin: 0; padding: 16px var(--inset); font-size: 14px; line-height: 18px; }
 /* The whole header folds its group: title on the left; the count and a chevron on the right,
    the chevron's edge on the amounts' edge */
 .group__toggle {
