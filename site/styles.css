@@ -200,6 +200,8 @@ h1, p { margin: 0; }
   background: var(--line);
 }
 .list > li.group { border-bottom: 0; }
+/* A folded group is just its header: it ends its section like a last item does */
+.list > li.group:has(+ li.group) { border-bottom: 1px solid var(--line); }
 .row {
   display: grid;
   /* Icon, name and line under it, amounts */
