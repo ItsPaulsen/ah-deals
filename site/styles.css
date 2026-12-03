@@ -298,10 +298,7 @@ h1, p { margin: 0; }
   background: none;
   text-align: left;
   cursor: pointer;
-  transition: background 150ms var(--ease);
 }
-/* Folded at the bottom of the card, the header's hover keeps to the card's corners */
-.list > li.group.is-shut:last-child .group__toggle { border-radius: 0 0 31px 31px; }
 /* A step over the medium of everything else, so the headers read as headers */
 .group__title { flex: 1; font-size: 13px; line-height: 18px; font-weight: 600; }
 /* The count: a size smaller, muted, as on the chips */
@@ -352,8 +349,9 @@ h1, p { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
-  /* Only the group headers do something; rows are read, not clicked */
-  .group__toggle:hover { background: var(--panel); }
+  /* Only the group headers do something; rows are read, not clicked. As shadcn's accordion:
+     no band, the title underlines (offset as the note's link) */
+  .group__toggle:hover .group__title { text-decoration: underline; text-underline-offset: 2px; }
 }
 
 @keyframes fade-in { from { opacity: 0; } }
