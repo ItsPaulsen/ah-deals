@@ -70,6 +70,9 @@ function money(copper) {
   return `<span class="money" role="img" aria-label="${words}">${html}</span>`;
 }
 
+// Money in words for labels and titles: 36 gold 50 silver
+const plain = (copper) => money(copper).match(/aria-label="([^"]*)"/)[1];
+
 // Item icons as on Selskap: Forever names them by file number, which only Blizzard's image
 // server has; older names (inv_misc_...) come from Wowhead's
 const iconUrl = (icon) => (/^\d+$/.test(icon)
@@ -111,26 +114,46 @@ function watchIntro() {
 function weekDelta(d) {
   if (d.label === 'cheap') {
     const pct = Math.round((1 - d.now / d.weekLow) * 100);
-    return pct ? `${pct}% under its week` : 'Just under its week';
+    return pct ? `${pct}% under week` : 'Just under week';
   }
   if (d.label === 'high') {
     const pct = Math.round((d.now / d.weekHigh - 1) * 100);
-    return pct ? `${pct}% over its week` : 'At its week’s top';
+    return pct ? `${pct}% over week` : 'At week’s top';
   }
   return '';
 }
 
-// A row: the item and its week on the left; the price now and how far off its week on the right
+// The week at a glance: each day's price as a thin line, and the price now as a dot after
+// it, green when cheap and red when high. One scale for both, so a dot under the line is a
+// price under the week. Its words are in the title for hover and screen readers
+const SPARK = { w: 64, h: 24, pad: 4 };
+function sparkline(d) {
+  const week = d.week || [];
+  if (week.length < 2 || !d.now) return '<span class="spark" aria-hidden="true"></span>';
+  const { w, h, pad } = SPARK;
+  const lo = Math.min(...week, d.now);
+  const hi = Math.max(...week, d.now);
+  const y = (v) => (hi === lo ? h / 2 : pad + (1 - (v - lo) / (hi - lo)) * (h - 2 * pad));
+  const step = (w - 2 * pad - 8) / (week.length - 1);
+  const line = week.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const words = `This week ${plain(d.weekLow)} to ${plain(d.weekHigh)}, now ${plain(d.now)}`;
+  return `<svg class="spark spark--${esc(d.label)}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${words}">`
+    + `<title>${words}</title>`
+    + `<polyline class="spark__line" points="${line}"/>`
+    + `<circle class="spark__now" cx="${w - pad}" cy="${y(d.now).toFixed(1)}" r="3"/></svg>`;
+}
+
+// A row: the item and why it's watched; its week as a line; the price now and how far off its week
 function watchRow(d) {
-  const week = d.weekLow ? `week ${money(d.weekLow)}–${money(d.weekHigh)}` : 'no week yet';
   const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed` : '';
   const delta = weekDelta(d);
-  return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
+  return `<li><a class="row row--watch" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">${esc(d.note)} · ${week}${listed}</div>
+      <div class="row__sub">${esc(d.note)}${listed}</div>
     </div>
+    ${sparkline(d)}
     <div class="row__money">
       <div class="row__now">${d.now ? money(d.now) : '–'}</div>
       ${delta ? `<div class="row__delta row__delta--${esc(d.label)}">${delta}</div>` : ''}

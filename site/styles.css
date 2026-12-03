@@ -45,7 +45,8 @@ html { background: var(--stone); }
 body {
   margin: 0;
   color: var(--bone);
-  font: 400 15px/20px var(--sans);
+  /* Medium throughout: this site's own look, a step heavier than Selskap's regular */
+  font: 500 15px/20px var(--sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -196,15 +197,15 @@ h1, p { margin: 0; }
   color: inherit;
   text-decoration: none;
 }
-/* Item icon as on Selskap's item sheet: 32px, the quality's colour as a 1px border, zoomed
-   108% to hide the frame baked into WoW icons, 6px corners. 12px to the name: the
+/* Item icon as on Selskap's 32px icons: the quality's colour as a 1px border (1.5px is for
+   44px and up), zoomed 108% to hide the frame baked into WoW icons, 8px corners. 12px to the name: the
    row's 16px is for the amounts column */
 .item-icon {
   width: 32px;
   height: 32px;
   margin-right: -4px;
   border: 1px solid var(--q-common);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--field) center / 108% no-repeat;
 }
 .qb-poor { border-color: var(--q-poor); }
@@ -230,6 +231,16 @@ h1, p { margin: 0; }
 .row__delta { font-size: 13px; line-height: 18px; }
 .row__delta--cheap { color: var(--good); }
 .row__delta--high { color: var(--warn); }
+/* Watch rows add the week's line before the amounts. The amounts get a fixed width so the
+   lines stack in one column down the list */
+.row--watch { grid-template-columns: auto minmax(0, 1fr) 64px 112px; }
+.spark { display: block; width: 64px; height: 24px; overflow: visible; }
+.spark__line { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
+/* The dot: text colour when usual, the deltas' green and red otherwise; a ring in the
+   card's colour keeps it clear of the line */
+.spark__now { fill: var(--bone); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
+.spark--cheap .spark__now { fill: var(--good); }
+.spark--high .spark__now { fill: var(--warn); }
 
 /* Watch: what to do, then the groups. Both keep the rows' inset and edge-to-edge dividers */
 .list > li.intro p { margin: 0; padding: 16px var(--inset); font-size: 14px; line-height: 18px; }
@@ -243,7 +254,7 @@ h1, p { margin: 0; }
 }
 .group__title { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
 /* The count beside the title: a size smaller, as on the chips */
-.group__count { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.group__count { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.7; }
 /* In the amounts' column, so it lines up with the prices under it */
 .group__hint { color: var(--muted); font-size: 13px; line-height: 18px; }
 .q-poor { color: var(--q-poor); }
@@ -291,6 +302,7 @@ h1, p { margin: 0; }
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
   .list > li:has(> .row):hover { background: var(--panel); }
+  .list > li:hover .spark__now { stroke: var(--panel); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }
@@ -302,4 +314,9 @@ h1, p { margin: 0; }
   .page { padding: 24px 16px 48px; }
   .card { margin-top: 24px; }
   .head h1 { font-size: 20px; line-height: 28px; }
+}
+/* Narrow phones: no room for the line beside a name; the dot's colour is in the words */
+@media (max-width: 479px) {
+  .row--watch { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .row--watch .spark { display: none; }
 }

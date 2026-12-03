@@ -23,7 +23,12 @@ const vendor = [
   row(14047, 'Runecloth', 'common', 120, 300, 36000, 400, 12000),
 ];
 
-const w = (id, name, quality, note, now, listed, weekLow, weekHigh, value60, label) => ({ id, name, quality, note, now, listed, weekLow, weekHigh, value60, label });
+// The week runs from weekLow to weekHigh in a made-up shape
+const shape = [0.6, 0.9, 0.7, 1, 0.4, 0.2, 0];
+const w = (id, name, quality, note, now, listed, weekLow, weekHigh, value60, label) => ({
+  id, name, quality, note, now, listed, weekLow, weekHigh, value60, label,
+  week: weekLow ? shape.map((f) => Math.round(weekLow + f * (weekHigh - weekLow))) : [],
+});
 const watch = [
   w(7076, 'Essence of Earth', 'uncommon', 'Crafting mat', 24000, 610, 33000, 47000, 41000, 'cheap'),
   w(12360, 'Arcanite Bar', 'uncommon', 'Crafting mat', 349000, 270, 370000, 401000, 454000, 'cheap'),

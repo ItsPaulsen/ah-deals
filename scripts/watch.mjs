@@ -112,6 +112,7 @@ export async function fetchWatch(daysFile) {
         listed: r?.current?.quantity || 0,
         weekLow: week.length ? Math.min(...week) : 0,
         weekHigh: week.length ? Math.max(...week) : 0,
+        week, // daily medians, oldest first: the row's line
         value60: r?.stats?.historical_value || 0,
         label: price ? label(price, week, r?.stats?.historical_value) : 'none',
       };
