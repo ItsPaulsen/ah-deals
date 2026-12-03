@@ -23,6 +23,7 @@ const flips = [
 const shape = [0.6, 0.9, 0.7, 1, 0.4, 0.2, 0];
 const w = (id, name, quality, note, now, listed, weekLow, weekHigh, value60, label) => ({
   id, name, quality, note, now, listed, weekLow, weekHigh, value60, label,
+  listedUsual: Math.round(listed * 1.4),
   week: weekLow ? shape.map((f) => Math.round(weekLow + f * (weekHigh - weekLow))) : [],
 });
 const watch = [

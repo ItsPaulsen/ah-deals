@@ -5,7 +5,6 @@
 import { itemTips, itemTooltip, tooltipBody } from './item-tips.mjs';
 
 const DATA = 'data/deals.enc.json';
-const MARKET = { label: 'PvP Horde EU' };
 const REMEMBER_DAYS = 30;
 const FLAG = 'ah-remembered';
 
@@ -148,8 +147,19 @@ function sparkline(d) {
 }
 
 // A row: the item and why it's watched; its week as a line; the price now and its ticker
+// Supply against its week: units listed now over its middle day's, with the ticker's arrows,
+// in the line's own grey. What it means depends on the price (thin supply at a high price:
+// sell before others list), so no colour of its own
+function supply(d) {
+  if (!d.listed || !d.listedUsual) return '';
+  const pct = Math.round((d.listed / d.listedUsual - 1) * 100);
+  if (!pct) return '';
+  const words = `${Math.abs(pct)}% ${pct < 0 ? 'fewer' : 'more'} than usual this week`;
+  return ` <span class="supply" role="img" aria-label="${words}">${ARROW[pct < 0 ? 'down' : 'up']}${Math.abs(pct)}%</span>`;
+}
+
 function watchRow(d) {
-  const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed` : '';
+  const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed${supply(d)}` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
@@ -229,8 +239,8 @@ function render() {
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
     : rows.map(rowHtml).join('');
-  for (const seg of document.querySelectorAll('.segment')) {
-    seg.setAttribute('aria-selected', String(seg.dataset.tab === tab));
+  for (const t of document.querySelectorAll('.tab')) {
+    t.setAttribute('aria-selected', String(t.dataset.tab === tab));
   }
 }
 
@@ -280,9 +290,9 @@ itemTips({
   side: () => 'right',
 });
 
-for (const seg of document.querySelectorAll('.segment')) {
-  seg.addEventListener('click', () => {
-    tab = seg.dataset.tab;
+for (const t of document.querySelectorAll('.tab')) {
+  t.addEventListener('click', () => {
+    tab = t.dataset.tab;
     try { localStorage.setItem(TAB, tab); } catch { /* storage blocked */ }
     render();
   });

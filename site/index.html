@@ -43,12 +43,10 @@
       </button>
 
       <section class="card">
-        <div class="controls">
-          <!-- The design system's pill Toggle Group: two views, one at a time -->
-          <div class="segmented" role="tablist" aria-label="Deal type">
-            <button class="segment" role="tab" data-tab="flips" aria-selected="true">Flip <span class="segment__count" data-count="flips"></span></button>
-            <button class="segment" role="tab" data-tab="watch" aria-selected="false">Watch</button>
-          </div>
+        <!-- The two views: the design system's Tabs, on the card's top line -->
+        <div class="tabs" role="tablist" aria-label="Deal type">
+          <button class="tab" role="tab" data-tab="flips" aria-selected="true" aria-controls="list">Flip <span class="tab__count" data-count="flips"></span></button>
+          <button class="tab" role="tab" data-tab="watch" aria-selected="false" aria-controls="list">Watch</button>
         </div>
         <ul class="list" id="list"></ul>
       </section>

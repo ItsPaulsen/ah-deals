@@ -2,14 +2,22 @@
 // one is cheap to stock up on or high enough to sell. Prices come from Forever AH
 // (forever-ah.com: free, no key, about one request a second; credit it and Blizzard's API).
 //
-// Hourly: one market request for every item (current price, 14- and 60-day value).
-// Daily: each item's daily medians for the last 7 days, cached in data/watch-days.json.
+// Prices are the "price to buy a few": where the cheapest tenth of the units listed ends (p10),
+// so one cheap auction doesn't make an item look cheap, and today and the week are the same
+// kind of price.
+// Hourly: one market request for every item (price now, units listed, 60-day value).
+// Daily: each item's last week, hour by hour (price to buy a few, units listed), cached in
+// data/watch-days.json. Each day's price is the middle of its hours; units listed are
+// compared with the same hour on the days before, as more are listed in the evening.
 
 import fs from 'node:fs/promises';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
 const DAYS_REFRESH = 20 * 3600; // re-pull the week once it's this old (seconds)
+const DAYS_VERSION = 3; // the cache's shape: [hour ('2026-12-03T20'), price to buy a few, units listed]
+
+const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
 // note: why it's on the list, shown on the row
 export const WATCH = [
@@ -44,6 +52,27 @@ export const WATCH = [
   { id: 248821, note: 'Hyjal flask herb' },
   { id: 248823, note: 'Hyjal flask herb' },
   { id: 274030, note: 'Hyjal tier mat', name: 'Malleable Essence of Nature' },
+  // What WoWSims' Forever presets use (2026-12-03; the hunter's and most casters'), and the
+  // herbs they're made from. Some aren't made yet (their recipes come from raids): they show
+  // once someone lists one
+  { id: 274274, note: 'Raid flask', name: 'Flask of Natural Aggression' },
+  { id: 250341, note: 'Raid elixir' },
+  { id: 250335, note: 'Raid elixir' },
+  { id: 21546, note: 'Raid elixir' },
+  { id: 250943, note: 'Raid potion' },
+  { id: 250937, note: 'Raid potion' },
+  { id: 250072, note: 'Raid food' },
+  { id: 12217, note: 'Raid food' },
+  { id: 18262, note: 'Weapon stone', name: 'Elemental Sharpening Stone' },
+  { id: 20748, note: 'Weapon oil', name: 'Brilliant Mana Oil' },
+  { id: 20749, note: 'Weapon oil', name: 'Brilliant Wizard Oil' },
+  { id: 18588, note: 'Explosive' },
+  { id: 10646, note: 'Explosive' },
+  { id: 13465, note: 'Flask and elixir herb' },
+  { id: 13466, note: 'Mongoose herb' },
+  { id: 13467, note: 'Mana potion herb' },
+  { id: 8845, note: 'Shadow Power herb' },
+  { id: 8831, note: 'Oil and elixir herb' },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -73,6 +102,23 @@ export function label(now, week, value60 = 0) {
 
 const ORDER = { cheap: 0, normal: 1, high: 2 };
 
+// From an item's hours: the last 7 whole days' prices (each the middle of its hours; today's
+// is still moving), and the units listed at this hour on each earlier day
+function fromHours(hours) {
+  const now = new Date().toISOString();
+  const today = now.slice(0, 10);
+  const hour = now.slice(11, 13);
+  const byDay = new Map();
+  const counts = [];
+  for (const [ts, price, qty] of hours) {
+    if (ts.startsWith(today)) continue;
+    if (price) byDay.set(ts.slice(0, 10), [...(byDay.get(ts.slice(0, 10)) || []), price]);
+    if (qty && ts.slice(11, 13) === hour) counts.push(qty);
+  }
+  const week = [...byDay.keys()].sort().slice(-7).map((d) => Math.round(median(byDay.get(d))));
+  return { week, counts: counts.slice(-7) };
+}
+
 // Rows for the page, or null when Forever AH can't be reached (the page says so)
 export async function fetchWatch(daysFile) {
   try {
@@ -84,25 +130,23 @@ export async function fetchWatch(daysFile) {
     let days = {};
     try { days = JSON.parse(await fs.readFile(daysFile, 'utf8')); } catch { /* first run */ }
     const now = Math.floor(Date.now() / 1000);
-    if (!days.fetched || now - days.fetched > DAYS_REFRESH) {
+    if (days.v !== DAYS_VERSION || !days.fetched || now - days.fetched > DAYS_REFRESH) {
       const from = new Date((now - 8 * 86400) * 1000).toISOString();
       const items = {};
       for (const { id } of WATCH) {
         await sleep(1100);
-        const h = await get(`/v1/houses/${HOUSE}/items/${id}/history?resolution=day&from=${from}`).catch(() => null);
-        // Whole days only: today's is still moving
-        const today = new Date().toISOString().slice(0, 10);
-        items[id] = (h?.points || []).filter((p) => !p.ts.startsWith(today)).slice(-7).map((p) => p.median_unit);
+        const h = await get(`/v1/houses/${HOUSE}/items/${id}/history?resolution=hour&from=${from}`).catch(() => null);
+        items[id] = (h?.points || []).map((p) => [p.ts.slice(0, 13), p.p10_unit || p.min_unit || 0, p.quantity || 0]);
       }
-      days = { fetched: now, items };
+      days = { v: DAYS_VERSION, fetched: now, items };
       await fs.writeFile(daysFile, JSON.stringify(days));
       console.log('Watch list: pulled the week for each item');
     }
 
     const rows = WATCH.map(({ id, note, name }) => {
       const r = byId.get(id);
-      const week = days.items?.[id] || [];
-      const price = r?.current?.min_unit || 0;
+      const { week, counts } = fromHours(days.items?.[id] || []);
+      const price = r?.current?.p10_unit || r?.current?.min_unit || 0;
       return {
         id,
         note,
@@ -110,9 +154,10 @@ export async function fetchWatch(daysFile) {
         quality: (r?.item?.quality || 'common').toLowerCase(),
         now: price,
         listed: r?.current?.quantity || 0,
+        listedUsual: counts.length ? Math.round(median(counts)) : 0, // units listed at this hour, usually
         weekLow: week.length ? Math.min(...week) : 0,
         weekHigh: week.length ? Math.max(...week) : 0,
-        week, // daily medians, oldest first: the row's line
+        week, // price to buy a few each day, oldest first: the row's line
         value60: r?.stats?.historical_value || 0,
         label: price ? label(price, week, r?.stats?.historical_value) : 'none',
       };
