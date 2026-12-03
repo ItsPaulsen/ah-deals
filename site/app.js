@@ -116,9 +116,13 @@ const ARROW = {
   down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 4v5H4"/></svg>',
   up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
 };
+// Today against the week's usual, as a fraction (-0.11 = 11% under); null without a week
+const offWeek = (d) => (d.now && d.week?.length >= 2 ? d.now / median(d.week) - 1 : null);
+
 function ticker(d) {
-  if (!d.now || !d.week || d.week.length < 2) return '';
-  const pct = Math.round((d.now / median(d.week) - 1) * 100);
+  const off = offWeek(d);
+  if (off === null) return '';
+  const pct = Math.round(off * 100);
   const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} its usual this week` : 'At its usual this week';
   return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
@@ -171,7 +175,11 @@ const CHEVRON = '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="tr
 function watchHtml(rows) {
   let html = '';
   for (const g of GROUPS) {
-    const items = rows.filter((d) => d.label === g.label);
+    // The strongest call first, by the ticker's own number: the most under in Cheap now, the
+    // most over in High now; Usual price from under to over. No week yet: last
+    const dir = g.label === 'high' ? -1 : 1;
+    const items = rows.filter((d) => d.label === g.label)
+      .sort((a, b) => (offWeek(a) ?? Infinity * dir) * dir - (offWeek(b) ?? Infinity * dir) * dir);
     if (!items.length) continue;
     const open = !folded.has(g.label);
     html += `<li class="group${open ? '' : ' is-shut'}">`
