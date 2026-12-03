@@ -422,10 +422,11 @@ h1, p { margin: 0; }
 .popover:popover-open { opacity: 1; transform: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 @starting-style { .popover:popover-open { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .popover:popover-open { transition: none; } }
-/* As wide as its text, up to Wowhead's tooltip width: a short one stays short */
+/* Wowhead's tooltip width for gear, so its tooltips are all one size; a short one (a crafting
+   material: a line or two, no slot table) as wide as its text */
 .item-pop {
-  width: max-content;
-  max-width: min(320px, calc(100vw - 16px));
+  width: 320px;
+  max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow: hidden;
   padding: 12px;
@@ -435,6 +436,7 @@ h1, p { margin: 0; }
   backdrop-filter: blur(24px) saturate(180%);
   pointer-events: none;
 }
+.item-pop.is-short { width: max-content; max-width: min(320px, calc(100vw - 16px)); }
 .item-pop[data-quality="poor"] { border-color: color-mix(in srgb, var(--q-poor) 50%, transparent); }
 .item-pop[data-quality="uncommon"] { border-color: color-mix(in srgb, var(--q-uncommon) 50%, transparent); }
 .item-pop[data-quality="rare"] { border-color: color-mix(in srgb, var(--q-rare) 50%, transparent); }

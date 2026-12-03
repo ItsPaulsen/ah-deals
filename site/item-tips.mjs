@@ -32,7 +32,8 @@ export async function itemTooltip(id) {
 
 // The tooltip's body: no name (the panel draws its own), durability, level requirement, sell
 // price, drop source or flavour text, and no links inside (they'd go nowhere here).
-// Returns { html, tag }: tag is the grey label Wowhead puts on the name's line, or null
+// Returns { html, tag, short }: tag is the grey label Wowhead puts on the name's line, or null;
+// short when there's no slot table (gear always has one): a crafting material and the like
 export function tooltipBody(html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = TOOLTIP_JUNK.reduce((h, re) => h.replace(re, ''), html);
@@ -67,9 +68,10 @@ export function tooltipBody(html) {
     gap.className = 'item-tip__gap';
     br.replaceWith(gap);
   });
+  const short = !root.querySelector('table');
   const out = document.createElement('div');
   out.append(root);
-  return { html: out.innerHTML, tag };
+  return { html: out.innerHTML, tag, short };
 }
 
 // Removes the <br>s in node before its first text; true once that text is reached
@@ -131,6 +133,8 @@ export function itemTips({ root, pop, target, content, side }) {
     const tag = res.tag ? `<span class="item-pop__tag">${esc(res.tag)}</span>` : '';
     body.innerHTML = `<div class="item-pop__head"><b class="item-pop__name q-${esc(res.quality)}">${esc(res.name)}</b>${tag}</div>${res.html}`;
     pop.dataset.quality = res.quality;
+    // Gear at the one width, so its tooltips line up; a short one as wide as its text
+    pop.classList.toggle('is-short', !!res.short);
     icon.setAttribute('aria-describedby', pop.id);
     if (!pop.matches(':popover-open')) pop.showPopover();
     place(icon);
