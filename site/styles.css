@@ -375,7 +375,10 @@ h1, p { margin: 0; }
 /* The count: the title's size, muted; it stands on its own by the chevron, not beside the words */
 .group__count { color: var(--muted); font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
 .group__chevron { width: 16px; height: 16px; margin-right: -4px; /* its stroke sits 4px in: 12px from the count, flush with the amounts */ fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.group__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* Keyboard focus rings the whole group, header and rows, as the design system's accordion
+   rings its whole item; drawn inside, so it follows the card's corner on the last group */
+.group__toggle:focus-visible { outline: none; }
+.list > li.group:has(> .group__toggle:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 .q-poor { color: var(--q-poor); }
 .q-common { color: var(--q-common); }
 .q-uncommon { color: var(--q-uncommon); }
