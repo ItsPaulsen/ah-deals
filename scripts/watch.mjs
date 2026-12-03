@@ -56,6 +56,9 @@ export const WATCH = [
   // herbs they're made from. Some aren't made yet (their recipes come from raids): they show
   // once someone lists one
   { id: 274274, note: 'Raid flask', name: 'Flask of Natural Aggression' },
+  { id: 274273, note: 'Raid flask', name: 'Flask of Natural Accuracy' },
+  { id: 274275, note: 'Raid flask', name: 'Flask of Natural Precision' },
+  { id: 274276, note: 'Raid flask', name: 'Flask of Natural Swiftness' },
   { id: 250341, note: 'Raid elixir' },
   { id: 250335, note: 'Raid elixir' },
   { id: 21546, note: 'Raid elixir' },
@@ -112,7 +115,11 @@ const ORDER = { cheap: 0, normal: 1, high: 2 };
 export const KIT = [
   { id: 250943 },
   { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
+  // The Natural flasks: which one a hunter takes isn't settled, so all four
+  { id: 274273 },
   { id: 274274 },
+  { id: 274275 },
+  { id: 274276 },
   { id: 13452, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
   { id: 250341 },
   { id: 20748 },
