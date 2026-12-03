@@ -186,7 +186,8 @@ h1, p { margin: 0; }
 .list > li:last-child { border-bottom: 0; border-radius: 0 0 31px 31px; }
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Icon, name and line under it, amounts */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   min-height: 64px;
@@ -195,6 +196,24 @@ h1, p { margin: 0; }
   color: inherit;
   text-decoration: none;
 }
+/* Item icon as on Selskap's item sheet: 32px, the quality's colour as a 1px border, zoomed
+   108% to hide the frame baked into WoW icons, 6px corners. 12px to the name: the
+   row's 16px is for the amounts column */
+.item-icon {
+  width: 32px;
+  height: 32px;
+  margin-right: -4px;
+  border: 1px solid var(--q-common);
+  border-radius: 6px;
+  background: var(--field) center / 108% no-repeat;
+}
+.qb-poor { border-color: var(--q-poor); }
+.qb-common { border-color: var(--q-common); }
+.qb-uncommon { border-color: var(--q-uncommon); }
+.qb-rare { border-color: var(--q-rare); }
+.qb-epic { border-color: var(--q-epic); }
+.qb-legendary { border-color: var(--q-legendary); }
+.row__text { min-width: 0; }
 .row__name {
   overflow: hidden;
   font-weight: 500;
@@ -205,19 +224,51 @@ h1, p { margin: 0; }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
-/* Watch rows: the price now carries the line like a profit does, without its colour */
+/* Watch rows: the price now carries the line like a profit does, without its colour; under
+   it, how far off its week, in the cost line's place and size */
 .row__now { font-weight: 500; }
-.row__label { font-size: 13px; line-height: 18px; color: var(--muted); }
-.row__label--cheap { color: var(--good); }
-.row__label--high { color: var(--warn); }
+.row__delta { font-size: 13px; line-height: 18px; }
+.row__delta--cheap { color: var(--good); }
+.row__delta--high { color: var(--warn); }
+
+/* Watch: what to do, then the groups. Both keep the rows' inset and edge-to-edge dividers */
+.list > li.intro p { margin: 0; padding: 16px var(--inset); font-size: 14px; line-height: 18px; }
+.list > li.group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  padding: 8px var(--inset);
+}
+.group__title { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
+/* The count beside the title: a size smaller, as on the chips */
+.group__count { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.7; }
+/* In the amounts' column, so it lines up with the prices under it */
+.group__hint { color: var(--muted); font-size: 13px; line-height: 18px; }
 .q-poor { color: var(--q-poor); }
 .q-common { color: var(--q-common); }
 .q-uncommon { color: var(--q-uncommon); }
 .q-rare { color: var(--q-rare); }
 .q-epic { color: var(--q-epic); }
 .q-legendary { color: var(--q-legendary); }
-/* Coin letters step back so the amounts carry the line */
-.coin i { font-style: normal; opacity: 0.6; }
+/* Coins after each amount, as in the game's money display: a small domed coin in gold,
+   silver or copper, lit from the top left. Sized to the text (0.7em) and sat on its
+   baseline, so they follow the 15px prices and the 13px lines alike */
+.money { white-space: nowrap; }
+.coin {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.15em;
+  border-radius: 50%;
+  vertical-align: -0.02em;
+  background: radial-gradient(circle at 35% 30%, var(--coin-light) 0, var(--coin) 45%, var(--coin-dark) 100%);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.35);
+}
+.coin--g { --coin-light: #fff2a8; --coin: #f2c230; --coin-dark: #9a6f05; }
+.coin--s { --coin-light: #ffffff; --coin: #c9ccd4; --coin-dark: #7b7f8a; }
+.coin--c { --coin-light: #f3c39c; --coin: #c98b5e; --coin-dark: #7c4a28; }
 
 .empty {
   padding: 32px var(--inset);
@@ -239,7 +290,7 @@ h1, p { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
-  .list > li:not(.empty-row):hover { background: var(--panel); }
+  .list > li:has(> .row):hover { background: var(--panel); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }

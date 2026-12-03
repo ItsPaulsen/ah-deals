@@ -102,6 +102,27 @@ const history = repeat ? dropLastHour(saved) : saved;
 const { flips, vendor } = findDeals(listings, history, items);
 await fs.mkdir(file('data/'), { recursive: true });
 const watch = await fetchWatch(file('data/watch-days.json'));
+
+// Icons, only for the items the page shows, looked up once each (as Selskap does): Blizzard's
+// media data, Forever's first, then Classic Era's. Forever names icons by file number, which
+// only Blizzard's image server has (site/app.js builds the URL). An item with none gets ''.
+const shown = [...flips, ...vendor, ...(watch || [])];
+const noIcon = [...new Set(shown.map((d) => String(d.id)))].filter((id) => items[id]?.icon === undefined);
+await pool(noIcon, 16, async (id) => {
+  let icon = '';
+  for (const ns of ITEM_SOURCES) {
+    const media = await get(`/data/wow/media/item/${id}`, ns).catch(() => null);
+    const url = media?.assets?.find((a) => a.key === 'icon')?.value;
+    if (url) {
+      icon = url.split('/').pop().replace(/\.jpg$/, '');
+      break;
+    }
+  }
+  items[id] = { ...(items[id] || { name: `Item ${id}`, quality: 'common', sell: 0 }), icon };
+});
+if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
+for (const d of shown) d.icon = items[d.id]?.icon || '';
+
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
   hours: history.hours.length,

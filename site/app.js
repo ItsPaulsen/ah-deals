@@ -52,19 +52,30 @@ function forget() {
 }
 
 // ── Formatting ──────────────────────────────────────────────────────────────
-// 1,029g · 46g 4s · 30s · 30s 5c · 80c. From 100g up, silver is noise.
+// As the game shows money: each amount followed by its coin. 1,029● · 46● 4● · 30● 5● · 80●.
+// From 100g up, silver is noise. Screen readers get the words ("46 gold 4 silver").
+const COINS = { g: 'gold', s: 'silver', c: 'copper' };
 function money(copper) {
   const c = Math.round(copper);
   const g = Math.floor(c / 10000);
   const s = Math.floor((c % 10000) / 100);
   const k = c % 100;
-  const part = (n, unit) => `${n.toLocaleString('en-GB')}<i>${unit}</i>`;
-  const parts = g >= 100 ? [part(g, 'g')]
-    : g ? [part(g, 'g'), s && part(s, 's')]
-    : s ? [part(s, 's'), k && part(k, 'c')]
-    : [part(k, 'c')];
-  return `<span class="coin">${parts.filter(Boolean).join(' ')}</span>`;
+  const parts = g >= 100 ? [[g, 'g']]
+    : g ? [[g, 'g'], [s, 's']]
+    : s ? [[s, 's'], [k, 'c']]
+    : [[k, 'c']];
+  const shown = parts.filter(([n], i) => n || i === 0);
+  const words = shown.map(([n, u]) => `${n.toLocaleString('en-GB')} ${COINS[u]}`).join(' ');
+  const html = shown.map(([n, u]) => `${n.toLocaleString('en-GB')}<i class="coin coin--${u}"></i>`).join(' ');
+  return `<span class="money" role="img" aria-label="${words}">${html}</span>`;
 }
+
+// Item icons as on Selskap: Forever names them by file number, which only Blizzard's image
+// server has; older names (inv_misc_...) come from Wowhead's
+const iconUrl = (icon) => (/^\d+$/.test(icon)
+  ? `https://render.worldofwarcraft.com/eu/icons/56/${icon}.jpg`
+  : `https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`);
+const iconHtml = (d) => `<span class="item-icon qb-${esc(d.quality)}"${d.icon ? ` style="background-image:url('${iconUrl(esc(d.icon))}')"` : ''} aria-hidden="true"></span>`;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -80,29 +91,70 @@ function ago(ts) {
 let data = null;
 let tab = 'flips';
 
-const LABELS = { cheap: 'Cheap', normal: 'Normal', high: 'High', none: 'None listed' };
+// The Watch tab: rows grouped by what to do with them, buy first
+const GROUPS = [
+  { label: 'cheap', title: 'Cheap now', hint: 'Good to buy' },
+  { label: 'high', title: 'High now', hint: 'Good to sell' },
+  { label: 'normal', title: 'Usual price', hint: '' },
+  { label: 'none', title: 'Not listed', hint: '' },
+];
+const RAIDS_OPEN = Date.UTC(2026, 11, 9);
 
-// Watch rows: the item against its own week. Right column: the price now, and what that is
-function watchHtml(d) {
+function watchIntro() {
+  const now = Date.now();
+  if (now < RAIDS_OPEN) return 'Raids open Wednesday 9 December. Buy what’s cheap now, and sell what turns high in raid week.';
+  if (now < RAIDS_OPEN + 7 * 864e5) return 'Raid week: sell what’s high, and buy what’s cheap for next week’s raids.';
+  return 'Buy what’s cheap, and sell what’s high.';
+}
+
+// How far it is from its week, on the rows where that's the point
+function weekDelta(d) {
+  if (d.label === 'cheap') {
+    const pct = Math.round((1 - d.now / d.weekLow) * 100);
+    return pct ? `${pct}% under its week` : 'Just under its week';
+  }
+  if (d.label === 'high') {
+    const pct = Math.round((d.now / d.weekHigh - 1) * 100);
+    return pct ? `${pct}% over its week` : 'At its week’s top';
+  }
+  return '';
+}
+
+// A row: the item and its week on the left; the price now and how far off its week on the right
+function watchRow(d) {
   const week = d.weekLow ? `week ${money(d.weekLow)}–${money(d.weekHigh)}` : 'no week yet';
   const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed` : '';
+  const delta = weekDelta(d);
   return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
-    <div>
+    ${iconHtml(d)}
+    <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
       <div class="row__sub">${esc(d.note)} · ${week}${listed}</div>
     </div>
     <div class="row__money">
       <div class="row__now">${d.now ? money(d.now) : '–'}</div>
-      <div class="row__label row__label--${esc(d.label)}">${LABELS[d.label] || ''}</div>
+      ${delta ? `<div class="row__delta row__delta--${esc(d.label)}">${delta}</div>` : ''}
     </div>
   </a></li>`;
 }
 
+function watchHtml(rows) {
+  let html = `<li class="intro"><p>${watchIntro()}</p></li>`;
+  for (const g of GROUPS) {
+    const items = rows.filter((d) => d.label === g.label);
+    if (!items.length) continue;
+    html += `<li class="group"><h2 class="group__title">${g.title} <span class="group__count">${items.length}</span></h2>`
+      + `${g.hint ? `<span class="group__hint">${g.hint}</span>` : ''}</li>`;
+    html += items.map(watchRow).join('');
+  }
+  return html;
+}
+
 function rowHtml(d) {
-  if (tab === 'watch') return watchHtml(d);
   const usual = tab === 'flips' ? `usual ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
   return `<li><a class="row" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
-    <div>
+    ${iconHtml(d)}
+    <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
       <div class="row__sub">Buy ${d.units.toLocaleString('en-GB')} up to ${money(d.maxPrice)} · ${usual}</div>
     </div>
@@ -128,15 +180,17 @@ const NOTES = {
     + `the median lowest price over the last 14 days. How fast an item sells isn't known, so check slow items before buying many. `
     + `Rows open the item on Undermine Exchange.`,
   vendor: () => 'Buy them and sell them to any vendor. Rows open the item on Undermine Exchange.',
-  watch: () => 'Raid and Tier 0.5 items against their own week. Cheap: under every day’s median this week. '
-    + 'High: at or over the week’s highest. Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> '
-    + 'and Blizzard’s Battle.net API.',
+  watch: () => 'Cheap: under every day’s median this week, and not above its 60-day value. High: at or over the week’s highest. '
+    + 'Rows open the item’s price chart on Undermine Exchange. Prices from '
+    + '<a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard’s Battle.net API.',
 };
 
 function render() {
   const rows = data[tab] || [];
   $('note').innerHTML = NOTES[tab](data.rules);
-  $('list').innerHTML = rows.length ? rows.map(rowHtml).join('') : `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`;
+  $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
+    : tab === 'watch' ? watchHtml(rows)
+    : rows.map(rowHtml).join('');
   for (const chip of document.querySelectorAll('.chip')) {
     chip.setAttribute('aria-selected', String(chip.dataset.tab === tab));
   }
