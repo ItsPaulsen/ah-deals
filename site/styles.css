@@ -422,8 +422,10 @@ h1, p { margin: 0; }
 .popover:popover-open { opacity: 1; transform: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 @starting-style { .popover:popover-open { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .popover:popover-open { transition: none; } }
+/* As wide as its text, up to Wowhead's tooltip width: a short one stays short */
 .item-pop {
-  width: 320px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
   overflow: hidden;
   padding: 12px;
