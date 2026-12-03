@@ -231,9 +231,8 @@ function rowHtml(d) {
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
 // call reads as the job, in the text colour as Flip's "Buy 70". When it's a good price, the
-// price it's good at; and the mats for a crafter when
-// the recipe is known: also in the text colour when crafting is cheaper, as that's the thing
-// to do. Prices here to the silver: copper is noise beside a call
+// price it's good at; and, when crafting is cheaper than buying it, that, as the thing to do.
+// Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
 // Things nobody has listed (the Natural flasks before they're out) aren't shown, as on Watch
 const CALL = {
@@ -244,10 +243,9 @@ const CALL = {
 };
 function kitRow(d) {
   const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
-  const cheaper = d.mats?.cost && d.mats.cost < d.now;
-  const craft = !d.mats || !d.now ? ''
-    : d.mats.cost ? ` · <span${cheaper ? ' class="row__do"' : ''}>craft ${silver(d.mats.cost)}${cheaper ? '<span class="sr-only">, cheaper</span>' : ''}</span>`
-    : '';
+  // Crafting only when it's the better buy, as the thing to do instead; else not said
+  const craft = d.mats?.cost && d.now && d.mats.cost < d.now
+    ? ` · <span class="row__do">craft for ${silver(d.mats.cost)} instead</span>` : '';
   // The mats one by one on pointing at the line (vials say they're from a vendor)
   const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
   return `<li><div class="row row--watch">
