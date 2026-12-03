@@ -1,0 +1,56 @@
+// Calls: were they right? Once a day per item, each call the page makes (cheap, high, and the
+// raid kit's "Buy now, rising") is noted with its price, then checked 3 and 7 days on. Kept
+// in log/calls.json (committed, as floods: a few KB a month). Read with `npm run learn`.
+//
+// Right means: cheap, the price went up; high, it went down; rising, it went on up (so
+// buying then beat waiting).
+
+const DAY = 86400;
+const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+
+// The calls in this hour's rows: watch labels and the kit's rising ones
+export function callsNow(watch, kit) {
+  const out = watch.filter((r) => r.now && (r.label === 'cheap' || r.label === 'high')).map((r) => ({ id: r.id, call: r.label, price: r.now }));
+  for (const r of kit || []) if (r.call === 'soon') out.push({ id: r.id, call: 'rising', price: r.now });
+  return out;
+}
+
+// The log after this hour. log: { open: [{ id, call, day, price, after3? }], done: [... after7] }
+// day: the UTC day it was made (one call per item, call and day). prices: { id: price now }
+export function updateCalls(log, calls, prices, now) {
+  const day = Math.floor(now / DAY);
+  const open = [];
+  const done = [...log.done];
+  for (const c of log.open) {
+    const p = prices[c.id];
+    const next = { ...c };
+    if (p && next.after3 === undefined && day - c.day >= 3) next.after3 = p;
+    if (p && day - c.day >= 7) done.push({ ...next, after7: p });
+    else if (day - c.day < 14) open.push(next); // not listed for a week after: dropped
+  }
+  for (const c of calls) {
+    if (!open.some((o) => o.id === c.id && o.call === c.call && o.day === day)) open.push({ ...c, day });
+  }
+  return { open, done };
+}
+
+const right = (c, after) => (c.call === 'high' ? after < c.price : after > c.price);
+
+// Per call: how many have been checked, how often they were right after 3 and 7 days, and the
+// middle price change after 7 (as a fraction)
+export function summary(log) {
+  const out = {};
+  for (const call of ['cheap', 'high', 'rising']) {
+    const all = [...log.done, ...log.open].filter((c) => c.call === call);
+    const at3 = all.filter((c) => c.after3 !== undefined);
+    const at7 = log.done.filter((c) => c.call === call);
+    out[call] = {
+      checked3: at3.length,
+      right3: at3.filter((c) => right(c, c.after3)).length,
+      checked7: at7.length,
+      right7: at7.filter((c) => right(c, c.after7)).length,
+      change7: at7.length ? Math.round(median(at7.map((c) => c.after7 / c.price - 1)) * 100) / 100 : null,
+    };
+  }
+  return out;
+}

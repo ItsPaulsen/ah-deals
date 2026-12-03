@@ -51,7 +51,7 @@ jobs:
           path: data
           key: history-${{ github.run_id }}
 
-      # Only the small encrypted deals file and the floods log are committed; Vercel deploys the first.
+      # Only the small encrypted deals file and the logs (floods, calls) are committed; Vercel deploys the first.
       # Signed as Selskap's bot is: a GitHub noreply address with no account behind it. Vercel's
       # free plan refuses a private repo's commits by anyone outside the team, which blocked both
       # "ah-bot" (a real GitHub user) and an address on our own domain; Selskap's
@@ -61,7 +61,7 @@ jobs:
         run: |
           git config user.name "ah-deals-bot"
           git config user.email "ah-deals-bot@users.noreply.github.com"
-          git add site/data/deals.enc.json log/floods.json
+          git add site/data/deals.enc.json log/floods.json log/calls.json
           git diff --staged --quiet && exit 0
           git commit -m "Update deals"
           git pull --rebase

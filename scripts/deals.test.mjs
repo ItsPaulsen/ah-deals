@@ -114,3 +114,18 @@ test('floods: start at double the listings and a lower price, end when the price
   assert.equal(backInDays(log), 3);
   assert.deepEqual(updateFloods({ open: {}, done: [] }, hour(190, 1400), 0).open, {}); // price held
 });
+
+import { updateCalls, summary } from './calls.mjs';
+
+test('calls: noted once a day, checked 3 and 7 days on', () => {
+  const D = 86400;
+  let log = updateCalls({ open: [], done: [] }, [{ id: 1, call: 'cheap', price: 100 }], {}, 0);
+  log = updateCalls(log, [{ id: 1, call: 'cheap', price: 100 }], {}, 3600); // same day: once
+  assert.equal(log.open.length, 1);
+  log = updateCalls(log, [], { 1: 120 }, 3 * D);
+  assert.equal(log.open[0].after3, 120);
+  log = updateCalls(log, [], { 1: 90 }, 7 * D);
+  assert.deepEqual(log.done, [{ id: 1, call: 'cheap', price: 100, day: 0, after3: 120, after7: 90 }]);
+  const s = summary(log).cheap;
+  assert.deepEqual([s.right3, s.checked3, s.right7, s.checked7, s.change7], [1, 1, 0, 1, -0.1]);
+});

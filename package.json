@@ -8,6 +8,7 @@
     "fetch": "node --env-file-if-exists=.env scripts/fetch.mjs",
     "sample": "node scripts/sample.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs",
+    "learn": "git pull -q && node scripts/learn.mjs"
   }
 }

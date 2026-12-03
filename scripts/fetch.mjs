@@ -16,6 +16,7 @@ import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips } from './watch.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
+import { callsNow, updateCalls } from './calls.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -137,6 +138,15 @@ if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
 for (const d of shown) d.icon = items[d.id]?.icon || '';
 // The raid kit, from the watch rows (icons and all)
 const kit = watch && kitRows(watch);
+
+// Calls (scripts/calls.mjs): each noted once a day, checked 3 and 7 days on
+if (watch) {
+  let calls = { open: [], done: [] };
+  try { calls = JSON.parse(await fs.readFile(file('log/calls.json'), 'utf8')); } catch { /* none yet */ }
+  const prices = Object.fromEntries(watch.filter((r) => r.now).map((r) => [r.id, r.now]));
+  calls = updateCalls(calls, callsNow(watch, kit), prices, now);
+  await fs.writeFile(file('log/calls.json'), `${JSON.stringify(calls)}\n`);
+}
 // Craft flips go with the flips, the best first
 if (watch) flips.push(...craftFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
