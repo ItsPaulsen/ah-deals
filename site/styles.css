@@ -245,19 +245,26 @@ h1, p { margin: 0; }
 
 /* Watch: what to do, then the groups. Both keep the rows' inset and edge-to-edge dividers */
 .list > li.intro p { margin: 0; padding: 16px var(--inset); font-size: 14px; line-height: 18px; }
-.list > li.group {
+/* The whole header folds its group: title on the left; the count and a chevron on the right,
+   the chevron's edge on the amounts' edge */
+.group__toggle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 4px;
+  width: 100%;
   min-height: 40px;
   padding: 8px var(--inset);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  text-align: left;
+  cursor: pointer;
 }
-.group__title { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
-/* The count beside the title: a size smaller, as on the chips */
-.group__count { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.7; }
-/* In the amounts' column, so it lines up with the prices under it */
-.group__hint { color: var(--muted); font-size: 13px; line-height: 18px; }
+.group__title { flex: 1; margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+/* The count: a size smaller, muted, as on the chips */
+.group__count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.group__chevron { width: 16px; height: 16px; margin-right: -4px; /* its stroke sits 4px in */ fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.group__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .q-poor { color: var(--q-poor); }
 .q-common { color: var(--q-common); }
 .q-uncommon { color: var(--q-uncommon); }
@@ -302,7 +309,7 @@ h1, p { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
-  .list > li:has(> .row):hover { background: var(--panel); }
+  .list > li:has(> .row):hover, .list > li.group:hover { background: var(--panel); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }

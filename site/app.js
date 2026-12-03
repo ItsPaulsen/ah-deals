@@ -97,9 +97,9 @@ let tab = 'flips';
 // The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
 // aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
 const GROUPS = [
-  { label: 'cheap', title: 'Cheap now', hint: 'Good to buy' },
-  { label: 'high', title: 'High now', hint: 'Good to sell' },
-  { label: 'normal', title: 'Usual price', hint: '' },
+  { label: 'cheap', title: 'Cheap now' },
+  { label: 'high', title: 'High now' },
+  { label: 'normal', title: 'Usual price' },
 ];
 const RAIDS_OPEN = Date.UTC(2026, 11, 9);
 
@@ -159,14 +159,24 @@ function watchRow(d) {
   </a></li>`;
 }
 
+// Groups fold shut from their header and stay as left, on this browser
+const FOLDED = 'ah-folded';
+const folded = new Set((() => { try { return JSON.parse(localStorage.getItem(FOLDED)) || []; } catch { return []; } })());
+const CHEVRON = {
+  open: '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>',
+  shut: '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>',
+};
+
 function watchHtml(rows) {
   let html = `<li class="intro"><p>${watchIntro()}</p></li>`;
   for (const g of GROUPS) {
     const items = rows.filter((d) => d.label === g.label);
     if (!items.length) continue;
-    html += `<li class="group"><h2 class="group__title">${g.title} <span class="group__count">${items.length}</span></h2>`
-      + `${g.hint ? `<span class="group__hint">${g.hint}</span>` : ''}</li>`;
-    html += items.map(watchRow).join('');
+    const open = !folded.has(g.label);
+    html += `<li class="group"><button class="group__toggle" type="button" data-group="${g.label}" aria-expanded="${open}">`
+      + `<h2 class="group__title">${g.title}</h2>`
+      + `<span class="group__count">${items.length}</span>${CHEVRON[open ? 'open' : 'shut']}</button></li>`;
+    if (open) html += items.map(watchRow).join('');
   }
   return html;
 }
@@ -212,7 +222,17 @@ function render() {
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
     : rows.map(rowHtml).join('');
-  for (const chip of document.querySelectorAll('.chip')) {
+  $('list').addEventListener('click', (e) => {
+  const toggle = e.target.closest('.group__toggle');
+  if (!toggle) return;
+  const g = toggle.dataset.group;
+  if (folded.has(g)) folded.delete(g); else folded.add(g);
+  try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
+  render();
+  document.querySelector(`.group__toggle[data-group="${g}"]`)?.focus();
+});
+
+for (const chip of document.querySelectorAll('.chip')) {
     chip.setAttribute('aria-selected', String(chip.dataset.tab === tab));
   }
 }
