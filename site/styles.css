@@ -198,14 +198,14 @@ h1, p { margin: 0; }
   text-decoration: none;
 }
 /* Item icon as on Selskap's 32px icons: the quality's colour as a 1px border (1.5px is for
-   44px and up), zoomed 108% to hide the frame baked into WoW icons, 8px corners. 12px to the name: the
+   44px and up), zoomed 108% to hide the frame baked into WoW icons, 4px corners. 12px to the name: the
    row's 16px is for the amounts column */
 .item-icon {
   width: 32px;
   height: 32px;
   margin-right: -4px;
   border: 1px solid var(--q-common);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--field) center / 108% no-repeat;
 }
 .qb-poor { border-color: var(--q-poor); }
