@@ -350,6 +350,8 @@ h1, p { margin: 0; }
 }
 .row__sub, .row__cost { color: var(--muted); font-size: 13px; line-height: 18px; }
 .row__do { color: var(--bone); }
+/* Words for screen readers only (what the text colour says to the eye) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }

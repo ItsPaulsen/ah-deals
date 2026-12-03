@@ -220,20 +220,24 @@ function rowHtml(d) {
   </div></li>`;
 }
 
-// The raid kit: what to do about each thing brought to raids. The call reads as the job, in
-// the text colour as Flip's "Buy 70"; then the price it's good at, and when its recipe is
-// known, the mats bought now for a crafter (said cheaper when they are)
+// The raid kit: what to do about each thing brought to raids, short enough for one line. The
+// call reads as the job, in the text colour as Flip's "Buy 70"; the line and arrow say why
+// (rising), so the words don't. Then the price it's good at, and the mats for a crafter when
+// the recipe is known: also in the text colour when crafting is cheaper, as that's the thing
+// to do. Prices here to the silver: copper is noise beside a call
+const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
 const CALL = {
   buy: () => 'Buy now',
-  soon: () => 'Buy soon, rising',
-  wait: (d) => `Wait for ${money(d.good)}`,
-  none: () => 'Not on the auction house yet',
+  soon: () => 'Buy soon',
+  wait: (d) => `Wait for ${silver(d.good)}`,
+  none: () => 'Not listed yet',
 };
 function kitRow(d) {
-  const good = d.call === 'buy' || d.call === 'soon' ? ` · good under ${money(d.good)}` : '';
-  const mats = !d.mats || !d.now ? ''
-    : d.mats.cost ? ` · mats ${money(d.mats.cost)}${d.mats.vendor?.length ? ' + vial' : ''}${d.mats.cost < d.now ? ', cheaper' : ''}`
-    : ' · mats not all listed';
+  const good = d.call === 'buy' || d.call === 'soon' ? ` · good under ${silver(d.good)}` : '';
+  const cheaper = d.mats?.cost && d.mats.cost < d.now;
+  const craft = !d.mats || !d.now ? ''
+    : d.mats.cost ? ` · <span${cheaper ? ' class="row__do"' : ''}>craft ${silver(d.mats.cost)}${d.mats.vendor?.length ? ' + vial' : ''}${cheaper ? '<span class="sr-only">, cheaper</span>' : ''}</span>`
+    : '';
   // The mats one by one on pointing at the line; vials from a vendor said so
   const list = d.mats && [...d.mats.parts.map(([n, c]) => `${c} ${n}`), ...(d.mats.vendor || []).map(([n, c]) => `${c} ${n} (vendor)`)];
   const title = list ? ` title="${esc(list.join(', '))}"` : '';
@@ -241,7 +245,7 @@ function kitRow(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}><span class="row__do">${CALL[d.call](d)}</span>${good}${mats}</div>
+      <div class="row__sub"${title}><span class="row__do">${CALL[d.call](d)}</span>${good}${craft}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">
