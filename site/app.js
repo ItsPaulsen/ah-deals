@@ -148,7 +148,7 @@ function sparkline(d) {
 }
 
 // A row: the item and why it's watched; its week as a line; the price now and its ticker
-// Supply in words beside the count: "1,413 listed, usually around 400". An arrow and a percentage
+// Supply in words beside the count: "1,413 listed, usually ~400". An arrow and a percentage
 // here read as a second price change (Mojo's +231% looked like its price), so plain numbers.
 // Only when it's well off its usual (a third either way): a small wobble says nothing
 // A usual is a rough thing: said to one figure (968 → 1,000, 427 → 400), not as a count
@@ -156,7 +156,7 @@ const round1 = (n) => { const p = 10 ** Math.floor(Math.log10(Math.max(n, 1))); 
 function supply(d) {
   if (!d.listed || !d.listedUsual) return '';
   const off = d.listed / d.listedUsual;
-  return off > 4 / 3 || off < 2 / 3 ? `, usually around ${round1(d.listedUsual).toLocaleString('en-GB')}` : '';
+  return off > 4 / 3 || off < 2 / 3 ? `, usually ~${round1(d.listedUsual).toLocaleString('en-GB')}` : '';
 }
 
 // Flooded (far more listed than usual, the price down): said first, with how long floods take to clear once enough have (scripts/floods.mjs)
