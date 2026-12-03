@@ -359,8 +359,6 @@ h1, p { margin: 0; }
    it the ticker, in the cost line's place and size */
 .row__now { font-weight: 500; }
 .tick { display: flex; color: var(--muted); align-items: center; justify-content: flex-end; gap: 2px; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
-.supply { white-space: nowrap; }
-.supply .tick__arrow { width: 11px; height: 11px; vertical-align: -1px; }
 .tick__arrow { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* Watch rows add the week's line before the amounts. The amounts get a fixed width so the
    lines stack in one column down the list */

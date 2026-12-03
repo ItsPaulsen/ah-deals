@@ -148,15 +148,13 @@ function sparkline(d) {
 }
 
 // A row: the item and why it's watched; its week as a line; the price now and its ticker
-// Supply against its week: units listed now over its middle day's, with the ticker's arrows,
-// in the line's own grey. What it means depends on the price (thin supply at a high price:
-// sell before others list), so no colour of its own
+// Supply in words beside the count: "1,413 listed, usually 427". An arrow and a percentage
+// here read as a second price change (Mojo's +231% looked like its price), so plain numbers.
+// Only when it's well off its usual (a third either way): a small wobble says nothing
 function supply(d) {
   if (!d.listed || !d.listedUsual) return '';
-  const pct = Math.round((d.listed / d.listedUsual - 1) * 100);
-  if (!pct) return '';
-  const words = `${Math.abs(pct)}% ${pct < 0 ? 'fewer' : 'more'} than usual this week`;
-  return ` <span class="supply" role="img" aria-label="${words}">${ARROW[pct < 0 ? 'down' : 'up']}${Math.abs(pct)}%</span>`;
+  const off = d.listed / d.listedUsual;
+  return off > 4 / 3 || off < 2 / 3 ? `, usually ${d.listedUsual.toLocaleString('en-GB')}` : '';
 }
 
 function watchRow(d) {
