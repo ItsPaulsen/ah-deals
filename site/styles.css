@@ -185,6 +185,21 @@ h1, p { margin: 0; }
   transition: background 150ms var(--ease);
 }
 .list > li:last-child { border-bottom: 0; border-radius: 0 0 31px 31px; }
+/* Between two items the line keeps to the content, from the icon's edge to the amounts' edge.
+   The line after a group's last item, and under the intro, stays full: those end a section.
+   Group headers have none: the header belongs to the items under it */
+.list > li { position: relative; }
+.list > li:has(> .row):has(+ li > .row) { border-bottom: 0; }
+.list > li:has(> .row):has(+ li > .row)::after {
+  content: '';
+  position: absolute;
+  right: var(--inset);
+  bottom: 0;
+  left: var(--inset);
+  height: 1px;
+  background: var(--line);
+}
+.list > li.group { border-bottom: 0; }
 .row {
   display: grid;
   /* Icon, name and line under it, amounts */
