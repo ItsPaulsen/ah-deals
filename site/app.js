@@ -94,12 +94,12 @@ function ago(ts) {
 let data = null;
 let tab = 'flips';
 
-// The Watch tab: rows grouped by what to do with them, buy first
+// The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
+// aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
 const GROUPS = [
   { label: 'cheap', title: 'Cheap now', hint: 'Good to buy' },
   { label: 'high', title: 'High now', hint: 'Good to sell' },
   { label: 'normal', title: 'Usual price', hint: '' },
-  { label: 'none', title: 'Not listed', hint: '' },
 ];
 const RAIDS_OPEN = Date.UTC(2026, 11, 9);
 
