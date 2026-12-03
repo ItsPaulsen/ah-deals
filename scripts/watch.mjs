@@ -143,8 +143,7 @@ export function kitRows(rows) {
     if (!r) return null;
     const parts = mats?.map(([mid, n]) => ({ id: mid, n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
-    const { hidden, ...row } = r;
-    return { ...row, ...kitCall(r.now, r.week, r.value60), mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null };
+    return { ...r, ...kitCall(r.now, r.week, r.value60), mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
 }
 
