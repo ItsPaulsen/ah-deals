@@ -49,8 +49,12 @@ body {
   font: 500 15px/20px var(--sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* The arrow over text, not the I-beam; text still selects and copies. Fields keep their
+     text cursor and buttons their hand */
+  cursor: default;
 }
 button, input { font: inherit; color: inherit; }
+input { cursor: text; }
 h1, p { margin: 0; }
 
 .page {
