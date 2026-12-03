@@ -19,7 +19,7 @@ const DAYS_VERSION = 3; // the cache's shape: [hour ('2026-12-03T20'), price to 
 
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
-// note: why it's on the list, shown on the row
+// note: why it's on the list (for us; the page doesn't show it)
 export const WATCH = [
   { id: 13510, note: 'Raid flask' },
   { id: 13512, note: 'Raid flask' },

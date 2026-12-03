@@ -159,17 +159,19 @@ function supply(d) {
   return off > 4 / 3 || off < 2 / 3 ? `, usually around ${round1(d.listedUsual).toLocaleString('en-GB')}` : '';
 }
 
-// Flooded (far more listed than usual, the price down): said in place of why it's watched,
-// with how long floods take to clear once enough have (scripts/floods.mjs)
+// Flooded (far more listed than usual, the price down): said first, with how long floods take to clear once enough have (scripts/floods.mjs)
 const flooded = (f) => (f.days ? `Flooded, usually back in ${f.days} day${f.days === 1 ? '' : 's'}` : 'Flooded');
 
+// The line under the name: flooded, then units listed. Not why it's watched: the list is
+// for knowing what to buy and sell, not what each thing is for
 function watchRow(d) {
-  const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed${supply(d)}` : '';
+  const listed = d.listed ? `${d.listed.toLocaleString('en-GB')} listed${supply(d)}` : '';
+  const sub = [d.flood && flooded(d.flood), listed].filter(Boolean).join(' · ');
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">${d.flood ? flooded(d.flood) : esc(d.note)}${listed}</div>
+      <div class="row__sub">${sub}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">
