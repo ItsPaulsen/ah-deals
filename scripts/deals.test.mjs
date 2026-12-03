@@ -40,16 +40,10 @@ test('hours an item was not listed do not count as history', () => {
   assert.equal(findDeals({ 1: [[1000, 99]] }, h, items).flips.length, 0);
 });
 
-test('vendor deals: units under the vendor price', () => {
-  const { vendor } = findDeals({ 3: [[3000, 10], [10000, 20]] }, { hours: [], items: {} }, items);
-  assert.equal(vendor.length, 1);
-  assert.equal(vendor[0].units, 10);
-  assert.equal(vendor[0].profit, 20000);
-});
-
 test('small profits are left out', () => {
-  const { vendor } = findDeals({ 3: [[4900, 1]] }, { hours: [], items: {} }, items);
-  assert.equal(vendor.length, 0);
+  // One Mojo at 1.3g, worth 2g x 0.95: 0.6g, under the 1g floor
+  const { flips } = findDeals({ 1: [[13000, 1]] }, steadyHistory(), items);
+  assert.equal(flips.length, 0);
   assert.ok(RULES.minProfit > 100);
 });
 

@@ -179,16 +179,15 @@ function watchHtml(rows) {
   return html;
 }
 
-// Flip and vendor rows read as the job: buy this many, paying at most this each, then sell
-// here. The count is the thing to act on, so it's in the text colour. Right: profit, and the
+// Flip rows read as the job: buy this many, paying at most this each, then sell at the
+// usual price. The count is the thing to act on, so it's in the text colour. Right: profit, and the
 // total to pay for it
 function rowHtml(d) {
-  const sell = tab === 'flips' ? `sell at ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"><span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each · ${sell}</div>
+      <div class="row__sub"><span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each · sell at ${money(d.usual)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>
@@ -199,7 +198,6 @@ function rowHtml(d) {
 
 function emptyText() {
   const r = data.rules;
-  if (tab === 'vendor') return 'Nothing is listed under its vendor price right now.';
   if (tab === 'watch') return 'Forever AH couldn’t be reached this hour. The watch list comes back next hour.';
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
@@ -209,7 +207,6 @@ function emptyText() {
 
 const NOTES = {
   flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.`,
-  vendor: () => 'Sell them to any vendor.',
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
 
@@ -228,7 +225,7 @@ for (const chip of document.querySelectorAll('.chip')) {
 function show(page) {
   data = page;
   $('meta').textContent = `Updated ${ago(page.snapshot)}`;
-  // Each chip counts what there is to act on: flips, vendor deals, cheap watched items
+  // Each chip counts what there is to act on: flips, cheap watched items
   for (const el of document.querySelectorAll('[data-count]')) {
     const list = page[el.dataset.count] || [];
     const n = el.dataset.count === 'watch' ? list.filter((d) => d.label === 'cheap').length : list.length;

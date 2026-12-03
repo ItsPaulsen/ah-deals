@@ -99,14 +99,14 @@ const saved = await readJson('data/history.json.gz', { hours: [], items: {} }, t
 const fingerprint = `${auctions.length}:${auctions.reduce((max, a) => Math.max(max, a.id), 0)}`;
 const repeat = saved.fingerprint === fingerprint && saved.hours.length > 0;
 const history = repeat ? dropLastHour(saved) : saved;
-const { flips, vendor } = findDeals(listings, history, items);
+const { flips } = findDeals(listings, history, items);
 await fs.mkdir(file('data/'), { recursive: true });
 const watch = await fetchWatch(file('data/watch-days.json'));
 
 // Icons, only for the items the page shows, looked up once each (as Selskap does): Blizzard's
 // media data, Forever's first, then Classic Era's. Forever names icons by file number, which
 // only Blizzard's image server has (site/app.js builds the URL). An item with none gets ''.
-const shown = [...flips, ...vendor, ...(watch || [])];
+const shown = [...flips, ...(watch || [])];
 const noIcon = [...new Set(shown.map((d) => String(d.id)))].filter((id) => items[id]?.icon === undefined);
 await pool(noIcon, 16, async (id) => {
   let icon = '';
@@ -128,12 +128,11 @@ const page = {
   hours: history.hours.length,
   rules: RULES,
   flips,
-  vendor,
   watch,
 };
 await fs.mkdir(file('site/data/'), { recursive: true });
 await fs.writeFile(file('site/data/deals.enc.json'), JSON.stringify(await encrypt(password, page)));
-console.log(`${flips.length} flips, ${vendor.length} vendor deals, ${watch ? watch.length : 'no'} watched items (history: ${history.hours.length} hours)`);
+console.log(`${flips.length} flips, ${watch ? watch.length : 'no'} watched items (history: ${history.hours.length} hours)`);
 
 // ── Save ──────────────────────────────────────────────────────────────────
 await fs.mkdir(file('data/'), { recursive: true });

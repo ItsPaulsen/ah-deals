@@ -18,10 +18,6 @@ const flips = [
   row(15138, 'Heavy Silithid Carapace', 'common', 100, 3000, 300000, 6000, 270000),
   row(13446, 'Major Healing Potion', 'common', 160, 1450, 224000, 2400, 140800),
 ].sort((a, b) => b.profit - a.profit);
-const vendor = [
-  row(4338, 'Mageweave Cloth', 'common', 40, 80, 3200, 250, 6800),
-  row(14047, 'Runecloth', 'common', 120, 300, 36000, 400, 12000),
-];
 
 // The week runs from weekLow to weekHigh in a made-up shape
 const shape = [0.6, 0.9, 0.7, 1, 0.4, 0.2, 0];
@@ -43,7 +39,6 @@ const page = {
   hours: mode === 'early' ? 5 : 168,
   rules: RULES,
   flips: mode ? [] : flips,
-  vendor: mode === 'empty' ? [] : vendor,
   watch: mode === 'empty' ? null : watch,
 };
 await fs.mkdir(new URL('../site/data/', import.meta.url), { recursive: true });

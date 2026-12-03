@@ -2,7 +2,6 @@
 //
 // Flip: every unit priced at or under BELOW x its usual price, resold at the usual price less
 // the auction cut. Usual = the median of the lowest price in each earlier hour it was listed.
-// Vendor: every unit priced under what a vendor pays for it.
 
 export const RULES = {
   below: 0.7,        // flip when priced at or under 70% of usual
@@ -22,23 +21,14 @@ const median = (xs) => {
 //           id, or "id:bonus" for a gear variant
 // history:  { hours: [ts...], items: { itemId: [lowest price per hour, 0 = not listed] } },
 //           the current hour not included
-// items:    { itemId: { name, quality, sell } }
+// items:    { itemId: { name, quality } }
 export function findDeals(listings, history, items, rules = RULES) {
   const flips = [];
-  const vendor = [];
 
   for (const [key, prices] of Object.entries(listings)) {
     const id = key.split(':')[0];
     const info = items[id] || {};
     const base = { id: Number(id), name: info.name || `Item ${id}`, quality: info.quality || 'common' };
-
-    if (info.sell) {
-      const under = prices.filter(([p]) => p < info.sell);
-      const profit = under.reduce((sum, [p, q]) => sum + (info.sell - p) * q, 0);
-      if (under.length && profit >= rules.minProfit) {
-        vendor.push({ ...base, ...totals(under), usual: info.sell, profit });
-      }
-    }
 
     const past = (history.items[key] || []).filter((p) => p > 0);
     if (past.length < rules.minHistory) continue;
@@ -51,11 +41,7 @@ export function findDeals(listings, history, items, rules = RULES) {
     flips.push({ ...base, ...t, usual: Math.round(usual), profit });
   }
 
-  const byProfit = (a, b) => b.profit - a.profit;
-  return {
-    flips: flips.sort(byProfit).slice(0, rules.top),
-    vendor: vendor.sort(byProfit).slice(0, rules.top),
-  };
+  return { flips: flips.sort((a, b) => b.profit - a.profit).slice(0, rules.top) };
 }
 
 function totals(rows) {

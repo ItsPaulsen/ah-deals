@@ -13,7 +13,6 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
   the last 14 days. Each row shows how many to buy, up to what price, the cost, and the profit
   after the 5% auction cut if you resell at the usual price. Flips show up after 12 hours of
   history.
-- **Vendor:** items listed for less than a vendor pays for them.
 
 How fast an item sells isn't in the data, so check slow-moving gear before buying a lot of it.
 
