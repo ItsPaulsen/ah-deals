@@ -180,17 +180,20 @@ function watchHtml(rows) {
   return html;
 }
 
+// Flip and vendor rows read as the job: buy this many, paying at most this each, then sell
+// here. The count is the thing to act on, so it's in the text colour. Right: profit, and the
+// total to pay for it
 function rowHtml(d) {
-  const usual = tab === 'flips' ? `usual ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
+  const sell = tab === 'flips' ? `sell at ${money(d.usual)}` : `vendor pays ${money(d.usual)}`;
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">Buy ${d.units.toLocaleString('en-GB')} up to ${money(d.maxPrice)} · ${usual}</div>
+      <div class="row__sub"><span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each · ${sell}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>
-      <div class="row__cost">for ${money(d.cost)}</div>
+      <div class="row__cost">pay ${money(d.cost)}</div>
     </div>
   </div></li>`;
 }
