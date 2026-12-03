@@ -119,7 +119,7 @@ const ORDER = { cheap: 0, normal: 1, high: 2 };
 // ask before adding one nobody has checked).
 // mats: [item id, count]
 export const KIT = [
-  { id: 250943 },
+  { id: 250943, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
   { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
   { id: 13511, mats: [[13463, 30], [13467, 10], [13468, 1], [8925, 1]] }, // Flask of Distilled Wisdom: Dreamfoil, Icecap, Black Lotus, Crystal Vial
   // The Natural flasks, once they're out: which one a hunter takes isn't settled, so all four
@@ -128,7 +128,7 @@ export const KIT = [
   { id: 274275 },
   { id: 274276 },
   { id: 13452, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
-  { id: 250341 },
+  { id: 250341, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
   { id: 20748, mats: [[14344, 2], [8831, 3], [18256, 1]] }, // Brilliant Mana Oil: Large Brilliant Shard, Purple Lotus, Imbued Vial (from the user)
   { id: 20747, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil (Brilliant isn't made yet): Dream Dust, Purple Lotus, Crystal Vial
 ];
