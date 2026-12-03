@@ -110,43 +110,41 @@ function watchIntro() {
   return 'Buy what’s cheap, and sell what’s high.';
 }
 
-// How far it is from its week, on the rows where that's the point
-function weekDelta(d) {
-  if (d.label === 'cheap') {
-    const pct = Math.round((1 - d.now / d.weekLow) * 100);
-    return pct ? `${pct}% under week` : 'Just under week';
-  }
-  if (d.label === 'high') {
-    const pct = Math.round((d.now / d.weekHigh - 1) * 100);
-    return pct ? `${pct}% over week` : 'At week’s top';
-  }
-  return '';
+// The ticker under the price: how far today is from the week's usual (its middle day), with
+// an arrow, as on a stock list. Coloured by the call, like the line
+const median = (xs) => { const v = [...xs].sort((x, y) => x - y); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const ARROW = {
+  down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M9 3L3 9M3 4v5h5"/></svg>',
+  up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
+};
+function ticker(d) {
+  if (!d.now || !d.week || d.week.length < 2) return '';
+  const pct = Math.round((d.now / median(d.week) - 1) * 100);
+  const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} its usual this week` : 'At its usual this week';
+  return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
 
-// The week at a glance: each day's price as a thin line, and the price now as a dot after
-// it, green when cheap and red when high. One scale for both, so a dot under the line is a
-// price under the week. Its words are in the title for hover and screen readers
-const SPARK = { w: 64, h: 24, pad: 4 };
+// The week at a glance: each day's price, then today's, as one line. Green when cheap, red
+// when high, white otherwise. Its words are in the title for hover and screen readers
+const SPARK = { w: 64, h: 24, pad: 2 };
 function sparkline(d) {
   const week = d.week || [];
   if (week.length < 2 || !d.now) return '<span class="spark" aria-hidden="true"></span>';
   const { w, h, pad } = SPARK;
-  const lo = Math.min(...week, d.now);
-  const hi = Math.max(...week, d.now);
+  const points = [...week, d.now];
+  const lo = Math.min(...points);
+  const hi = Math.max(...points);
   const y = (v) => (hi === lo ? h / 2 : pad + (1 - (v - lo) / (hi - lo)) * (h - 2 * pad));
-  const step = (w - 2 * pad - 8) / (week.length - 1);
-  const line = week.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const step = (w - 2 * pad) / (points.length - 1);
+  const line = points.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const words = `This week ${plain(d.weekLow)} to ${plain(d.weekHigh)}, now ${plain(d.now)}`;
   return `<svg class="spark spark--${esc(d.label)}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${words}">`
-    + `<title>${words}</title>`
-    + `<polyline class="spark__line" points="${line}"/>`
-    + `<circle class="spark__now" cx="${w - pad}" cy="${y(d.now).toFixed(1)}" r="3"/></svg>`;
+    + `<title>${words}</title><polyline points="${line}"/></svg>`;
 }
 
-// A row: the item and why it's watched; its week as a line; the price now and how far off its week
+// A row: the item and why it's watched; its week as a line; the price now and its ticker
 function watchRow(d) {
   const listed = d.listed ? ` · ${d.listed.toLocaleString('en-GB')} listed` : '';
-  const delta = weekDelta(d);
   return `<li><a class="row row--watch" href="https://undermine.exchange/#${MARKET.undermine}/${d.id}" target="_blank" rel="noopener">
     ${iconHtml(d)}
     <div class="row__text">
@@ -156,7 +154,7 @@ function watchRow(d) {
     ${sparkline(d)}
     <div class="row__money">
       <div class="row__now">${d.now ? money(d.now) : '–'}</div>
-      ${delta ? `<div class="row__delta row__delta--${esc(d.label)}">${delta}</div>` : ''}
+      ${ticker(d)}
     </div>
   </a></li>`;
 }

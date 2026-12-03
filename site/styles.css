@@ -226,21 +226,20 @@ h1, p { margin: 0; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
 /* Watch rows: the price now carries the line like a profit does, without its colour; under
-   it, how far off its week, in the cost line's place and size */
+   it the ticker, in the cost line's place and size */
 .row__now { font-weight: 500; }
-.row__delta { font-size: 13px; line-height: 18px; }
-.row__delta--cheap { color: var(--good); }
-.row__delta--high { color: var(--warn); }
+.tick { display: flex; align-items: center; justify-content: flex-end; gap: 2px; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.tick__arrow { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* Watch rows add the week's line before the amounts. The amounts get a fixed width so the
    lines stack in one column down the list */
-.row--watch { grid-template-columns: auto minmax(0, 1fr) 64px 112px; }
+.row--watch { grid-template-columns: auto minmax(0, 1fr) 64px 96px; }
 .spark { display: block; width: 64px; height: 24px; overflow: visible; }
-.spark__line { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
-/* The dot: text colour when usual, the deltas' green and red otherwise; a ring in the
-   card's colour keeps it clear of the line */
-.spark__now { fill: var(--bone); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
-.spark--cheap .spark__now { fill: var(--good); }
-.spark--high .spark__now { fill: var(--warn); }
+.spark polyline { fill: none; stroke: var(--bone); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The call, in the line and the ticker alike: green to buy, red to sell, white otherwise */
+.spark--cheap polyline { stroke: var(--good); }
+.spark--high polyline { stroke: var(--warn); }
+.tick--cheap { color: var(--good); }
+.tick--high { color: var(--warn); }
 
 /* Watch: what to do, then the groups. Both keep the rows' inset and edge-to-edge dividers */
 .list > li.intro p { margin: 0; padding: 16px var(--inset); font-size: 14px; line-height: 18px; }
@@ -302,7 +301,6 @@ h1, p { margin: 0; }
   .login button:hover, .icon-btn:hover { background: var(--field-hover); }
   .chip[aria-selected="false"]:hover { background: var(--field-hover); color: var(--bone); }
   .list > li:has(> .row):hover { background: var(--panel); }
-  .list > li:hover .spark__now { stroke: var(--panel); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }
