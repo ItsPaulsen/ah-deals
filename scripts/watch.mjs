@@ -75,6 +75,9 @@ export const WATCH = [
   { id: 8831, note: 'Oil and elixir herb' },
   { id: 8836, note: 'Raid consumable herb', name: "Arthas' Tears" },
   { id: 8839, note: 'Raid consumable herb', name: 'Blindweed' },
+  // Priced for the raid kit's mats only, not shown on the Watch tab
+  { id: 8925, note: 'Vial', name: 'Crystal Vial', hidden: true },
+  { id: 18256, note: 'Vial', name: 'Imbued Vial', hidden: true },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -103,6 +106,47 @@ export function label(now, week, value60 = 0) {
 }
 
 const ORDER = { cheap: 0, normal: 1, high: 2 };
+
+// The raid kit: what the user brings as a hunter, each with what it's made from when known
+// (vanilla recipes; ask before adding one nobody has checked). mats: [item id, count]
+export const KIT = [
+  { id: 250943 },
+  { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
+  { id: 274274 },
+  { id: 13452, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
+  { id: 250341 },
+  { id: 20748 },
+];
+
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+// When to buy: at or under a good price (the lower of the week's usual and the 60-day value),
+// soon when it's been climbing all week (the last 3 days 5% over the first 3), else wait.
+// Not listed yet: none
+export function kitCall(now, week, value60 = 0) {
+  if (!now) return { call: 'none', good: 0 };
+  const usual = week.length >= 3 ? median(week) : 0;
+  const good = Math.round(usual && value60 ? Math.min(usual, value60) : usual || value60);
+  if (!good || now <= good) return { call: good ? 'buy' : 'wait', good };
+  const rising = week.length >= 4 && mean(week.slice(-3)) > mean(week.slice(0, 3)) * 1.05;
+  return { call: rising ? 'soon' : 'wait', good };
+}
+
+const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
+
+// The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
+// is known, the mats bought now (cost 0 when one of them isn't listed)
+export function kitRows(rows) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return KIT.map(({ id, mats }) => {
+    const r = byId.get(id);
+    if (!r) return null;
+    const parts = mats?.map(([mid, n]) => ({ id: mid, n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
+    const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
+    const { hidden, ...row } = r;
+    return { ...row, ...kitCall(r.now, r.week, r.value60), mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null };
+  }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
+}
 
 // From an item's hours: the last 7 whole days' prices (each the middle of its hours; today's
 // is still moving), and the units listed at this hour on each earlier day
@@ -145,13 +189,14 @@ export async function fetchWatch(daysFile) {
       console.log('Watch list: pulled the week for each item');
     }
 
-    const rows = WATCH.map(({ id, note, name }) => {
+    const rows = WATCH.map(({ id, note, name, hidden }) => {
       const r = byId.get(id);
       const { week, counts } = fromHours(days.items?.[id] || []);
       const price = r?.current?.p10_unit || r?.current?.min_unit || 0;
       return {
         id,
         note,
+        ...(hidden && { hidden }),
         name: r?.item?.name || name || `Item ${id}`,
         quality: (r?.item?.quality || 'common').toLowerCase(),
         now: price,

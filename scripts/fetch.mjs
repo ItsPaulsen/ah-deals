@@ -14,7 +14,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch } from './watch.mjs';
+import { fetchWatch, kitRows } from './watch.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -122,6 +122,8 @@ await pool(noIcon, 16, async (id) => {
 });
 if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
 for (const d of shown) d.icon = items[d.id]?.icon || '';
+// The raid kit, from the watch rows (icons and all)
+const kit = watch && kitRows(watch);
 
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
@@ -129,6 +131,7 @@ const page = {
   rules: RULES,
   flips,
   watch,
+  kit,
 };
 await fs.mkdir(file('site/data/'), { recursive: true });
 await fs.writeFile(file('site/data/deals.enc.json'), JSON.stringify(await encrypt(password, page)));

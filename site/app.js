@@ -96,7 +96,8 @@ function ago(ts) {
 let data = null;
 // The tab last shown, kept across reloads on this browser
 const TAB = 'ah-tab';
-let tab = (() => { try { return localStorage.getItem(TAB) === 'watch' ? 'watch' : 'flips'; } catch { return 'flips'; } })();
+const TABS = ['flips', 'watch', 'kit'];
+let tab = (() => { try { const t = localStorage.getItem(TAB); return TABS.includes(t) ? t : 'flips'; } catch { return 'flips'; } })();
 
 // The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
 // aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
@@ -190,7 +191,7 @@ function watchHtml(rows) {
     // The strongest call first, by the ticker's own number: the most under in Cheap now, the
     // most over in High now; Usual price from under to over. No week yet: last
     const dir = g.label === 'high' ? -1 : 1;
-    const items = rows.filter((d) => d.label === g.label)
+    const items = rows.filter((d) => d.label === g.label && !d.hidden)
       .sort((a, b) => (offWeek(a) ?? Infinity * dir) * dir - (offWeek(b) ?? Infinity * dir) * dir);
     if (!items.length) continue;
     const open = !folded.has(g.label);
@@ -219,9 +220,38 @@ function rowHtml(d) {
   </div></li>`;
 }
 
+// The raid kit: what to do about each thing brought to raids. The call reads as the job, in
+// the text colour as Flip's "Buy 70"; then the price it's good at, and when its recipe is
+// known, the mats bought now for a crafter (said cheaper when they are)
+const CALL = {
+  buy: () => 'Buy now',
+  soon: () => 'Buy soon, rising',
+  wait: (d) => `Wait for ${money(d.good)}`,
+  none: () => 'Not on the auction house yet',
+};
+function kitRow(d) {
+  const good = d.call === 'buy' || d.call === 'soon' ? ` · good under ${money(d.good)}` : '';
+  const mats = !d.mats || !d.now ? ''
+    : d.mats.cost ? ` · mats ${money(d.mats.cost)}${d.mats.cost < d.now ? ', cheaper' : ''}`
+    : ' · mats not all listed';
+  const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
+  return `<li><div class="row row--watch">
+    ${iconHtml(d)}
+    <div class="row__text">
+      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
+      <div class="row__sub"${title}><span class="row__do">${CALL[d.call](d)}</span>${good}${mats}</div>
+    </div>
+    ${sparkline(d)}
+    <div class="row__money">
+      <div class="row__now">${d.now ? money(d.now) : '–'}</div>
+      ${ticker(d)}
+    </div>
+  </div></li>`;
+}
+
 function emptyText() {
   const r = data.rules;
-  if (tab === 'watch') return 'Forever AH couldn’t be reached this hour. The watch list comes back next hour.';
+  if (tab !== 'flips') return 'Forever AH couldn’t be reached this hour. The watch list comes back next hour.';
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
   }
@@ -230,6 +260,7 @@ function emptyText() {
 
 const NOTES = {
   flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.`,
+  kit: () => 'Good price: the lower of this week’s usual and the 60-day value.',
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
 
@@ -238,6 +269,7 @@ function render() {
   $('note').innerHTML = NOTES[tab](data.rules);
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
+    : tab === 'kit' ? rows.map(kitRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));

@@ -35,12 +35,19 @@ const watch = [
   w(13510, 'Flask of the Titans', 'common', 'Raid flask', 369998, 274, 211000, 384000, 282440, 'high'),
 ];
 
+const kit = [
+  { ...w(13452, 'Elixir of the Mongoose', 'common', 'Raid elixir', 41000, 120, 38000, 52000, 45000, 'normal'), call: 'soon', good: 42000, mats: { cost: 36500, parts: [['Mountain Silversage', 2], ['Plaguebloom', 2], ['Crystal Vial', 1]] } },
+  { ...w(13444, 'Major Mana Potion', 'common', 'Raid mana', 48000, 80, 54000, 61000, 50000, 'cheap'), call: 'buy', good: 50000, mats: { cost: 0, parts: [] } },
+  { ...w(274274, 'Flask of Natural Aggression', 'common', 'Raid flask', 0, 0, 0, 0, 0, 'none'), call: 'none', good: 0, mats: null },
+];
+
 const page = {
   snapshot: Math.floor(Date.now() / 1000) - 1500,
   hours: mode === 'early' ? 5 : 168,
   rules: RULES,
   flips: mode ? [] : flips,
   watch: mode === 'empty' ? null : watch,
+  kit: mode === 'empty' ? null : kit,
 };
 await fs.mkdir(new URL('../site/data/', import.meta.url), { recursive: true });
 await fs.writeFile(new URL('../site/data/deals.enc.json', import.meta.url), JSON.stringify(await encrypt('sample', page)));
