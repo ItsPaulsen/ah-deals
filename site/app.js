@@ -14,11 +14,14 @@ const root = document.documentElement;
 // ── Decryption ──────────────────────────────────────────────────────────────
 const passwordKey = (password) => crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
 
-// Throws 'missing' when there's no data yet, and an OperationError when the key doesn't open it
+// Throws 'missing' when there's no data yet, and an OperationError when the key doesn't open it.
+// The file's iv changes with every new encryption: what the page checks for new data by
+let shownIv = null;
 async function open(base) {
   const res = await fetch(DATA, { cache: 'no-cache' });
   if (!res.ok) throw new Error('missing');
   const box = await res.json();
+  shownIv = box.iv;
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt: unb64(box.salt), iterations: box.iterations, hash: 'SHA-256' },
@@ -81,6 +84,22 @@ const iconUrl = (icon) => (/^\d+$/.test(icon)
   : `https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`);
 // Focusable, so the keyboard reaches its tooltip too; named for screen readers
 const iconHtml = (d) => `<span class="item-icon qb-${esc(d.quality)}" tabindex="0" role="img" aria-label="${esc(d.name)}" data-item="${esc(d.id)}" data-quality="${esc(d.quality)}"${d.icon ? ` style="background-image:url('${iconUrl(esc(d.icon))}')"` : ''}></span>`;
+
+// New data without reloading: every few minutes while the page is in view, and on coming back to
+// it, the file is fetched; when it's new (another iv) it's opened and drawn in place. The
+// fetch runs hourly at :25, so this finds it within minutes. "Updated … ago" keeps counting
+const CHECK_MS = 3 * 60 * 1000;
+async function refresh() {
+  if (!liveKey || document.hidden) return;
+  try {
+    const res = await fetch(DATA, { cache: 'no-cache' });
+    if (!res.ok || (await res.json()).iv === shownIv) return;
+    show(await open(liveKey));
+  } catch { /* offline or mid-deploy: next time */ }
+}
+setInterval(refresh, CHECK_MS);
+setInterval(() => { if (data) $('meta').textContent = `Updated ${ago(data.snapshot)}`; }, 60 * 1000);
+document.addEventListener('visibilitychange', refresh);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -332,8 +351,10 @@ function render() {
   }
 }
 
-function show(page) {
+let liveKey = null; // the key that opened the page, kept to open new data with
+function show(page, key) {
   data = page;
+  if (key) liveKey = key;
   $('meta').textContent = `Updated ${ago(page.snapshot)}`;
   // Flip's tab counts the deals. Watch has none: its groups count themselves, right under it
   for (const el of document.querySelectorAll('[data-count]')) {
@@ -408,12 +429,13 @@ form.addEventListener('submit', async (e) => {
   }
   input.value = '';
   await remember(key);
-  show(page);
+  show(page, key);
 });
 
 $('logout').addEventListener('click', async () => {
   await forget();
   data = null;
+  liveKey = null;
   $('list').innerHTML = '';
   root.classList.remove('is-unlocked');
   input.focus();
@@ -425,7 +447,7 @@ $('logout').addEventListener('click', async () => {
   const saved = await store('readonly', (s) => s.get('login')).catch(() => null);
   if (saved?.key && saved.until > Date.now()) {
     try {
-      show(await open(saved.key));
+      show(await open(saved.key), saved.key);
       remember(saved.key);
       return;
     } catch { /* fall through to the login */ }
