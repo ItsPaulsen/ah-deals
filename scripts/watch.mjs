@@ -262,6 +262,8 @@ export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // B
 //   80–90% of market so nobody sells into a passing dip), unless it's been GIVE_UP_DAYS. A
 //   plan (until) is never cut before its day.
 // - Hold: otherwise.
+// - Keep: stock for the user's own raid kit (keep: true), never to sell: it only says what it's
+//   worth now against what was paid (no cut: it isn't sold). Death Lotus from 4 Dec
 // peaks: { id: highest price to buy a few since it was bought } (scripts/fetch.mjs, from the
 // hourly week); the price now counts too. Profit after the cut, at the price it's sold at
 const CUT_DAYS = 7;
@@ -271,8 +273,16 @@ const TRAIL = 0.9;
 export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10), peaks = {}) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return holdings.flatMap(({ id, units, paid, name, bought, sellAt, until, soldHalf }) => {
+  return holdings.flatMap(({ id, units, paid, name, bought, sellAt, until, soldHalf, keep }) => {
     const r = byId.get(id);
+    if (keep) {
+      if (!r?.now) return [];
+      return [{
+        id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call: 'keep',
+        units, held: units, paid, usual: r.now, now: r.now, profit: Math.round(units * (r.now - paid)),
+        why: ['for your raid kit: kept, not sold', 'worth now against what you paid'],
+      }];
+    }
     if (!r?.usual || !r.now) return [];
     const usualTarget = Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
     const target = Math.min(sellAt || usualTarget, VENDOR_CAP[id] || Infinity);

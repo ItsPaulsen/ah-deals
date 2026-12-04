@@ -273,13 +273,14 @@ const craftSub = (d) => `Craft ${d.units} · <span title="${esc(d.mats.map(([n, 
 // as the kit's prices: copper is noise beside a call
 // Cutting the loss is a sell too, said as one: the minus on the right shows what it costs.
 // Sell half: half now, the rest rides. Ride: the rest held while it climbs, with the price it's
-// sold at if it drops (a trailing stop)
+// sold at if it drops (a trailing stop). Keep: raid kit stock, never sold: what it's worth now
 const MINE_DO = {
   sell: (d) => `Sell ${d.units} now · at ${silver(d.usual)} each`,
   half: (d) => `Sell ${d.units} now · at ${silver(d.usual)} · hold ${d.held - d.units} while it climbs`,
   cut: (d) => `Sell ${d.units} now · cut the loss at ${silver(d.usual)} each`,
   ride: (d) => `Hold ${d.units} · climbing · sell if it drops to ${silver(d.usual)}`,
   hold: (d) => `Hold ${d.units} · sell at ${silver(d.usual)} · now ${silver(d.now)}`,
+  keep: (d) => `Keep ${d.units} for your raid kit · now ${silver(d.now)}`,
 };
 const mineSub = (d) => MINE_DO[d.call](d);
 function mineHtml(d) {

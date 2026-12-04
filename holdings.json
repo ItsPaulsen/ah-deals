@@ -1,5 +1,5 @@
 [
   { "id": 7076, "name": "Essence of Earth", "units": 10, "paid": 27000, "bought": "2026-12-03" },
   { "id": 12804, "name": "Powerful Mojo", "units": 21, "paid": 9900, "bought": "2026-12-03" },
-  { "id": 248822, "name": "Death Lotus", "units": 5, "paid": 88989, "bought": "2026-12-04", "sellAt": 110000, "until": "2026-12-23" }
+  { "id": 248822, "name": "Death Lotus", "units": 5, "paid": 88989, "bought": "2026-12-04", "sellAt": 450000, "until": "2026-12-23" }
 ]

@@ -232,6 +232,9 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.equal(holdingRows([{ ...lotus, now: 125000 }], [rest], rules, '2026-12-13', { 248822: 140000 })[0].call, 'sell');
   assert.equal(cutRow({ ...plan, sellAt: 600000 }, lotus, '2026-12-04').usual, 450000);
   assert.equal(cutRow(plan, lotus, '2026-12-23').call, 'cut'); // the day came, and it isn't there
+  // Raid kit stock: kept whatever the price, worth now against paid (no cut)
+  const kept = cutRow({ id: 248822, units: 5, paid: 88989, bought: '2026-12-04', keep: true }, { ...lotus, now: 60000 }, '2026-12-30');
+  assert.deepEqual([kept.call, kept.units, kept.usual, kept.profit], ['keep', 5, 60000, 5 * (60000 - 88989)]);
   assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
 });
 

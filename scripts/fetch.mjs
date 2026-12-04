@@ -159,10 +159,10 @@ if (watch) {
 // Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
-// What the user holds goes first: sell, cut the loss, or keep holding, in that order. And no hold flips
+// What the user holds goes first: sell, cut the loss, keep holding, then raid kit stock, in that order. And no hold flips
 // for those (scripts/watch.mjs)
 const holdings = await readJson('holdings.json', []);
-const MINE_ORDER = { sell: 0, half: 1, cut: 2, ride: 3, hold: 4 };
+const MINE_ORDER = { sell: 0, half: 1, cut: 2, ride: 3, hold: 4, keep: 5 };
 // The highest price to buy a few each holding has reached since it was bought, from the hourly
 // week (data/watch-days.json): what the trailing stop follows
 const daysCache = await readJson('data/watch-days.json', { items: {} });
