@@ -49,6 +49,16 @@
           <button class="tab" role="tab" data-tab="watch" aria-selected="false" aria-controls="list">Watch</button>
           <button class="tab" role="tab" data-tab="kit" aria-selected="false" aria-controls="list">Raid kit</button>
         </div>
+        <script>
+          // The tab last open, selected from the first paint (app.js does the rest once the data
+          // is open): no flash of Flip first, as the head script does for the login
+          try {
+            const t = localStorage.getItem('ah-tab');
+            if (['flips', 'watch', 'kit'].includes(t)) {
+              for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
+            }
+          } catch {}
+        </script>
         <ul class="list" id="list"></ul>
       </section>
 
