@@ -57,11 +57,24 @@ jobs:
       # "ah-bot" (a real GitHub user) and an address on our own domain; Selskap's
       # roster-bot@users.noreply.github.com deploys fine.
       # Code pushed during the run would reject the push, so rebase onto it first.
+      # The page's data goes to a secret gist (scripts/publish-gist.mjs), so the hourly data
+      # isn't a Vercel deploy: the free plan rate-limited them on 2026-12-04. Without the gist
+      # set up (or if it fails) the file is committed as before
+      - name: Publish data
+        id: gist
+        continue-on-error: true
+        run: node scripts/publish-gist.mjs
+        env:
+          GIST_ID: ${{ vars.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+
+      # The logs are committed; vercel.json skips the build when nothing under site/ changed
       - name: Commit deals
         run: |
           git config user.name "ah-deals-bot"
           git config user.email "ah-deals-bot@users.noreply.github.com"
-          git add site/data/deals.enc.json log/floods.json log/calls.json
+          git add log/floods.json log/calls.json
+          [ "${{ steps.gist.outcome }}" = "success" ] || git add site/data/deals.enc.json
           git diff --staged --quiet && exit 0
           git commit -m "Update deals"
           git pull --rebase

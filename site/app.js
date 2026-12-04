@@ -4,7 +4,21 @@
 
 import { itemTips, itemTooltip, tooltipBody } from './item-tips.mjs';
 
+// The data: from a secret gist the hourly run writes (scripts/publish-gist.mjs), so new data
+// isn't a Vercel deploy; the copy deployed with the site when the gist can't be reached. The
+// gist's latest file, by its raw URL (GitHub's cache keeps it up to about 5 minutes)
+const GIST = '499cdde52b6ad8cee6bdb32fcf53775c';
 const DATA = 'data/deals.enc.json';
+const SOURCES = GIST ? [`https://gist.githubusercontent.com/ItsPaulsen/${GIST}/raw/deals.enc.json`, DATA] : [DATA];
+// The encrypted box, or null when there's none: a source that can't be reached, or doesn't hold
+// one yet (the gist starts as {}), gives way to the next
+async function fetchBox() {
+  for (const url of SOURCES) {
+    const box = await fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (box?.iv && box?.data) return box;
+  }
+  return null;
+}
 const REMEMBER_DAYS = 30;
 const FLAG = 'ah-remembered';
 
@@ -18,9 +32,8 @@ const passwordKey = (password) => crypto.subtle.importKey('raw', new TextEncoder
 // The file's iv changes with every new encryption: what the page checks for new data by
 let shownIv = null;
 async function open(base) {
-  const res = await fetch(DATA, { cache: 'no-cache' });
-  if (!res.ok) throw new Error('missing');
-  const box = await res.json();
+  const box = await fetchBox();
+  if (!box) throw new Error('missing');
   shownIv = box.iv;
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.deriveKey(
@@ -92,8 +105,8 @@ const CHECK_MS = 3 * 60 * 1000;
 async function refresh() {
   if (!liveKey || document.hidden) return;
   try {
-    const res = await fetch(DATA, { cache: 'no-cache' });
-    if (!res.ok || (await res.json()).iv === shownIv) return;
+    const box = await fetchBox();
+    if (!box || box.iv === shownIv) return;
     show(await open(liveKey));
   } catch { /* offline or mid-deploy: next time */ }
 }
