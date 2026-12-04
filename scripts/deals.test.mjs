@@ -288,3 +288,30 @@ test('week timing: cheapest and dearest part of the week, in CET waking hours', 
   const flat = { 1: rows.map(([h, , q]) => [h, 100, q]) };
   assert.equal(weekTiming(flat, [1]), null); // nothing worth waiting for
 });
+
+import { slotOf, addToRecord, predict, updateTiming, timingSummary } from './weekparts.mjs';
+
+test('weekly timing: parts of the week in CET, calls made Monday morning, checked after Sunday', () => {
+  const at = (iso) => Date.parse(iso) / 1000;
+  assert.deepEqual(slotOf(at('2026-11-30T08:00:00Z')), { week: '2026-11-30', slot: 0 }); // Mon 09:00
+  assert.deepEqual(slotOf(at('2026-12-06T20:00:00Z')), { week: '2026-11-30', slot: 20 }); // Sun 21:00
+  assert.equal(slotOf(at('2026-12-01T02:00:00Z')), null); // night
+  // Three weeks, every waking hour: item 1 at 80 Monday mornings, 120 Wednesday afternoons, 100 else
+  let rec = { weeks: {}, cur: null };
+  const price = (s) => (s === 0 ? 80 : s === 7 ? 120 : 100);
+  for (let t = at('2026-11-16T00:00:00Z'); t < at('2026-12-07T00:00:00Z'); t += 3600) {
+    const s = slotOf(t);
+    rec = addToRecord(rec, t, s ? { 1: price(s.slot), 2: 100 } : {});
+  }
+  assert.equal(rec.weeks['2026-11-23'][1][0], 80);
+  const calls = predict(rec, '2026-11-30');
+  assert.deepEqual(calls.map((c) => [c.id, c.buy, c.sell]), [[1, 0, 7]]); // item 2 never moves
+  assert.equal(calls[0].gain, 0.42); // 120 x 0.95 / 80, to the percent
+  // The log: calls only in the week's first part; checked once the next week has started
+  let log = updateTiming({ open: {}, done: [] }, rec, at('2026-11-30T10:00:00Z'));
+  assert.equal(log.open['2026-11-30'].length, 1);
+  assert.deepEqual(updateTiming({ open: {}, done: [] }, rec, at('2026-12-01T10:00:00Z')).open, {}); // Tuesday: too late
+  log = updateTiming(log, rec, at('2026-12-07T08:00:00Z'));
+  assert.deepEqual([log.done[0].real, log.done[0].week], [0.43, '2026-11-30']);
+  assert.deepEqual(timingSummary(log), { checked: 1, won: 1, middle: 0.43, predicted: 0.42 });
+});

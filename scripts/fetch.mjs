@@ -19,6 +19,7 @@ import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
+import { addToRecord, updateTiming } from './weekparts.mjs';
 import { riskOf } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -196,6 +197,20 @@ if (repeat) {
 } else {
   const next = { ...addHour(history, now, listings), fingerprint };
   await fs.writeFile(file('data/history.json.gz'), gzipSync(JSON.stringify(next)));
+}
+
+// ── Weekly timing (scripts/weekparts.mjs) ─────────────────────────────────
+// Each busy item's price by part of the week, and each Monday's calls checked after the week.
+// Busy: at least 20 sold a day across EU (TSM). Started from a month of Forever AH's history
+// for 170 busy items (log/weekparts-seed.json) when there's no record yet
+if (!repeat && tsm) {
+  const record = await readJson('data/weekparts.json', null) || await readJson('log/weekparts-seed.json', { weeks: {}, cur: null });
+  const prices = {};
+  for (const [key, ps] of Object.entries(listings)) if (!key.includes(':') && (salesFor(tsm, key)?.perDay || 0) >= 20) prices[key] = ps[0][0];
+  const next = addToRecord(record, now, prices);
+  await fs.writeFile(file('data/weekparts.json'), JSON.stringify(next));
+  const timing = updateTiming(await readJson('log/timing.json', { open: {}, done: [] }), next, now);
+  await fs.writeFile(file('log/timing.json'), `${JSON.stringify(timing)}\n`);
 }
 
 function dropLastHour(h) {
