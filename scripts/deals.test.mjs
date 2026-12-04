@@ -75,6 +75,8 @@ test('raid kit: buy at a good price, soon when climbing, else wait', () => {
   assert.deepEqual(kitCall(95, flat, 120, 100), { call: 'buy', good: 100 });
   assert.deepEqual(kitCall(110, flat, 90, 100), { call: 'wait', good: 90 });
   assert.equal(kitCall(130, [80, 85, 90, 100, 110, 120], 0).call, 'soon');
+  assert.equal(kitCall(107, [81, 82, 85, 89, 117, 121, 115], 0).call, 'dip'); // Mongoose: turned down
+  assert.equal(kitCall(118, [80, 85, 90, 100, 110, 120], 0).call, 'soon'); // within 3% of yesterday
   assert.equal(kitCall(0, flat).call, 'none');
 });
 

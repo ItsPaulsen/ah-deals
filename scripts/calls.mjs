@@ -5,18 +5,18 @@
 // Right means: cheap or clearing, the price went up; high, it went down; rising, it went on up (so
 // buying then beat waiting).
 
+import { stillRising } from './watch.mjs';
+
 const DAY = 86400;
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
 // The calls in this hour's rows: watch labels and the kit's rising ones
 export function callsNow(watch, kit) {
   const out = watch.filter((r) => r.now && (r.label === 'cheap' || r.label === 'high')).map((r) => ({ id: r.id, call: r.clearing ? 'clearing' : r.label, price: r.now }));
-  // Rising: every watch item climbing all week (the last 3 days 5% over the first 3, as the kit's
-  // "Buy now, rising"), and still at or over yesterday, not only the kit's. Logged, not shown
+  // Rising: every watch item climbing all week and still climbing today (stillRising, as the
+  // kit's "Buy now, rising"), not only the kit's. Logged, not shown
   // yet: learn says whether things that rise here keep rising (momentum) before it's a buy
-  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const rising = (r) => r.now && r.week?.length >= 6 && r.now >= r.week.at(-1)
-    && mean(r.week.slice(-3)) > mean(r.week.slice(0, 3)) * 1.05;
+  const rising = (r) => r.week?.length >= 6 && stillRising(r.now, r.week);
   const ids = new Set();
   for (const r of [...(kit || []).filter((k) => k.call === 'soon'), ...watch.filter(rising)]) {
     if (ids.has(r.id)) continue;

@@ -158,16 +158,23 @@ export const KIT = [
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
+// Climbing all week (the last 3 days 5% over the first 3), and still climbing today: at or
+// within 3% of yesterday. A week that rose but has turned down since (Mongoose on 4 Dec: 1g21,
+// 1g15, now 1g07) isn't rising any more. Shared with the calls log (scripts/calls.mjs)
+export const climbedWeek = (week) => week.length >= 4 && mean(week.slice(-3)) > mean(week.slice(0, 3)) * 1.05;
+export const stillRising = (now, week) => !!now && climbedWeek(week) && now >= 0.97 * week.at(-1);
+
 // When to buy: at or under a good price (the lower of the usual price and the 60-day value),
-// now too when it's been climbing all week ("Buy now, rising": waiting costs more) (the last 3 days 5% over the first 3), else wait.
+// now too when it's still rising ("Buy now, rising": waiting costs more). Rose all week but
+// turned down since: "Wait, dipping" (it may come down more). Else wait for the good price.
 // Not listed yet: none
 export function kitCall(now, week, value60 = 0, usual = 0) {
   if (!now) return { call: 'none', good: 0 };
   usual ||= week.length >= 3 ? median(week) : 0;
   const good = Math.round(usual && value60 ? Math.min(usual, value60) : usual || value60);
   if (!good || now <= good) return { call: good ? 'buy' : 'wait', good };
-  const rising = week.length >= 4 && mean(week.slice(-3)) > mean(week.slice(0, 3)) * 1.05;
-  return { call: rising ? 'soon' : 'wait', good };
+  if (stillRising(now, week)) return { call: 'soon', good };
+  return { call: climbedWeek(week) ? 'dip' : 'wait', good };
 }
 
 // Craft flips: things the user can make and sell for more than their mats. From the user:
@@ -314,7 +321,7 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
 // Hold flips leave out what the user already holds: buying more doubles the same bet
 export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !holdings.some((h) => h.id === f.id));
 
-const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
+const KIT_ORDER = { buy: 0, soon: 1, dip: 2, wait: 3, none: 4 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
