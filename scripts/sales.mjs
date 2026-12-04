@@ -72,3 +72,15 @@ export function tradeOf(history, key, hours = 72) {
     turnover: usualUnits ? Math.round(((bought * 24) / n / usualUnits) * 100) / 100 : null,
   };
 }
+
+// Days until n units sell at `price`: everything for sale under that price goes first (buyers
+// take the cheapest), then yours, at the pace things are bought here (boughtPerDay, tradeOf).
+// prices: this hour's listings for the item, [[unit price, units], ...]. listed: the n are
+// among them already (a flip: you buy the cheap ones and repost them at the price, so the queue
+// is what's under the price, whoever holds it); else they're added (what you hold).
+// Null without a pace (under a day of told hours, or nothing bought)
+export function daysToSell(prices, price, n, boughtPerDay, listed = false) {
+  if (!boughtPerDay || !price) return null;
+  const under = (prices || []).filter(([p]) => p < price).reduce((t, [, q]) => t + q, 0);
+  return Math.round(((listed ? Math.max(under, n) : under + n) / boughtPerDay) * 10) / 10;
+}

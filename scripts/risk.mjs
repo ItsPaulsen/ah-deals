@@ -21,6 +21,10 @@ export const RISK = {
   // learn shows once there are weeks of it: Essence of Earth's undercut war is the kind to avoid
   war: 0.8,          // at or over: high, an undercut war
   churn: 0.6,        // at or over: medium
+  // Days to sell all of it here (scripts/sales.mjs daysToSell): gold tied up, and more time for
+  // the price to turn. Over okDays: medium; over slowDays: high, and no hold buy
+  okDays: 3,
+  slowDays: 7,
 };
 
 const ORDER = { low: 0, medium: 1, high: 2 };
@@ -42,7 +46,8 @@ export function riskOf(f, sales) {
     if (t.churn >= RISK.war) add('high', `an undercut war here: ${pct}`);
     else if (t.churn >= RISK.churn) add('medium', `lots of undercutting here: ${pct}`);
   }
-  if (t && f.units > Math.max(1, t.boughtPerDay)) add('medium', `about ${Math.round(t.boughtPerDay)} bought a day here`);
+  if (f.days > RISK.slowDays) add('high', `about ${Math.round(f.days)} days to sell it all here`);
+  else if (f.days > RISK.okDays) add('medium', `about ${Math.round(f.days)} days to sell it all here`);
   if (f.lasted === false) add('medium', 'only just listed: someone may buy it first');
   if (f.clearing) add('medium', 'a flood is selling off: it may dip again');
   if (f.hold) add('medium', 'you hold it for days: prices move fast this early in the game');

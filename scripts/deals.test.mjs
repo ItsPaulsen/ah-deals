@@ -356,3 +356,15 @@ test('bought: long auctions gone at or under the cheapest left; dearer ones may 
   assert.equal(tradeOf(addHour({ hours: [], items: {} }, 0, { 7: [[300, 40]] }), '7'), null); // too few hours told
   assert.equal(riskOf({ units: 5, usual: 300, trade: { churn: 0.85, boughtPerDay: 48 } }, { avg: 300, perDay: 500, rate: 0.5 }).level, 'high');
 });
+
+import { daysToSell } from './sales.mjs';
+
+test('days to sell: what is under the price goes first, at the pace bought here', () => {
+  const prices = [[300, 50], [320, 30], [350, 100], [400, 20]];
+  assert.equal(daysToSell(prices, 350, 10, 40), 2.3); // 80 under 3g50, plus 10 held, at 40 a day
+  assert.equal(daysToSell(prices, 350, 50, 40, true), 2); // a flip: the 50 bought are among the 80 under
+  assert.equal(daysToSell(prices, 300, 10, 40), 0.3); // at the cheapest: just yours
+  assert.equal(daysToSell(prices, 350, 10, 0), null); // no pace yet
+  assert.equal(riskOf({ units: 5, usual: 350, days: 9 }, { avg: 350, perDay: 500, rate: 0.5 }).level, 'high');
+  assert.equal(riskOf({ units: 5, usual: 350, days: 4 }, { avg: 350, perDay: 500, rate: 0.5 }).level, 'medium');
+});

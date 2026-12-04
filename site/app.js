@@ -284,7 +284,11 @@ const MINE_DO = {
   hold: (d) => `Hold ${d.units} · sell at ${silver(d.usual)} · now ${silver(d.now)}`,
   keep: (d) => `Keep ${d.units} for your raid kit · now ${silver(d.now)}`,
 };
-const mineSub = (d) => MINE_DO[d.call](d);
+// How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys and
+// on holdings that say sell. Within the day it's "sells today"; else rough days. None until
+// there's a day of pace
+const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
+const mineSub = (d) => MINE_DO[d.call](d) + sellsIn(d);
 function mineHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
@@ -309,7 +313,7 @@ function rowHtml(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `Buy ${d.units.toLocaleString('en-GB')} · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}</div>
+      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `Buy ${d.units.toLocaleString('en-GB')} · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>

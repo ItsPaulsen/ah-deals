@@ -20,8 +20,8 @@ import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
-import { snapshot, boughtSince, tradeOf } from './sales.mjs';
-import { riskOf } from './risk.mjs';
+import { snapshot, boughtSince, tradeOf, daysToSell } from './sales.mjs';
+import { riskOf, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
 
@@ -177,6 +177,16 @@ const daysCache = await readJson('data/watch-days.json', { items: {} });
 const peaks = Object.fromEntries(holdings.map((h) => [h.id, Math.max(0, ...(daysCache.items?.[h.id] || [])
   .filter(([ts]) => !h.bought || ts.slice(0, 10) >= h.bought).map(([, p]) => p))]));
 const mine = watch ? holdingRows(watch, holdings, RULES, undefined, peaks).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
+// Days to sell (scripts/sales.mjs): each buy at its sell price, each holding that says sell at
+// its price; from how fast things are bought here
+for (const f of [...flips, ...mine]) {
+  const pace = tradeOf(history, String(f.id))?.boughtPerDay;
+  if (f.mine) {
+    if (['sell', 'half', 'cut'].includes(f.call)) f.days = daysToSell(listings[String(f.id)], f.usual, f.units, pace);
+  } else if (!f.craft) f.days = daysToSell(listings[String(f.id)], f.usual, f.units, pace, true);
+}
+// Hold flips that would take over a week to sell aren't worth the wait (scripts/risk.mjs)
+flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
