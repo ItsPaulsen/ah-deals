@@ -5,8 +5,6 @@
 //                          not in git: it's big and changes every hour)
 //   data/items.json        item names, quality and vendor price, looked up once per item
 //   data/watch-days.json   the watch list's two weeks of daily prices (scripts/watch.mjs)
-//   holdings.json          what the user holds to sell, by hand: [{ id, name, units, paid, bought,
-//                          and optionally sellAt, until (a plan), soldHalf }]
 //   data/tsm.json          TradeSkillMaster's price files: what sells (scripts/tsm.mjs)
 //   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
 //
@@ -17,7 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
+import { fetchWatch, kitRows, craftFlips, holdFlips, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, lineOf } from './sales.mjs';
@@ -171,33 +169,24 @@ if (watch) {
 for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r.id)), slide: slideOf(history, String(r.id)) });
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
-// What the user holds goes first: sell, cut the loss, keep holding, then raid kit stock, in that order. And no hold flips
-// for those (scripts/watch.mjs)
-const holdings = await readJson('holdings.json', []);
-const MINE_ORDER = { sell: 0, half: 1, cut: 2, ride: 3, hold: 4, keep: 5 };
-// The highest price to buy a few each holding has reached since it was bought, from the hourly
-// week (data/watch-days.json): what the trailing stop follows
+// What the user holds isn't tracked on the page any more (the user, 4 Dec 2026: typing in every
+// buy is too much to keep up; they remember what they paid). Held items flip like anything else.
+// holdingRows in scripts/watch.mjs stays for a Bought tab, if one ever fills itself in
+// The hourly fortnight of prices (data/watch-days.json), for the raid kit's timing
 const daysCache = await readJson('data/watch-days.json', { items: {} });
-const peaks = Object.fromEntries(holdings.map((h) => [h.id, Math.max(0, ...(daysCache.items?.[h.id] || [])
-  .filter(([ts]) => !h.bought || ts.slice(0, 10) >= h.bought).map(([, p]) => p))]));
-const mine = watch ? holdingRows(watch, holdings, RULES, undefined, peaks).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
 // How many to buy: no more than 2 days of what's bought here (scripts/sales.mjs capToPace)
 flips.splice(0, flips.length, ...flips.map((f) => (f.craft ? f : capToPace(f, listings[String(f.id)], tradeOf(history, String(f.id))?.boughtPerDay, RULES.cut)))
   .filter((f) => f.units >= 1 && f.profit >= RULES.minProfit));
-// Days to sell (scripts/sales.mjs): each buy at its sell price, each holding that says sell at
-// its price; from how fast things are bought here
-for (const f of [...flips, ...mine]) {
-  const pace = tradeOf(history, String(f.id))?.boughtPerDay;
-  if (f.mine) {
-    if (['sell', 'half', 'cut'].includes(f.call)) f.days = daysToSell(listings[String(f.id)], f.usual, f.units, pace);
-  } else if (!f.craft) f.days = daysToSell(listings[String(f.id)], f.usual, f.units, pace, true);
+// Days to sell (scripts/sales.mjs): each buy at its sell price, from how fast things are bought here
+for (const f of flips) {
+  if (!f.craft) f.days = daysToSell(listings[String(f.id)], f.usual, f.units, tradeOf(history, String(f.id))?.boughtPerDay, true);
 }
 // Hold flips that would take over a week to sell aren't worth the wait (scripts/risk.mjs)
 flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item; only low risk is offered
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
-flips.splice(0, flips.length, ...mine, ...notHeld(flips.filter(offered), holdings));
+flips.splice(0, flips.length, ...flips.filter(offered));
 
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
