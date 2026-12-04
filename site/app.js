@@ -174,8 +174,13 @@ function ticker(d) {
 // The last 3 days at a glance: the lowest price hour by hour, smoothed over 3 hours, ending
 // now (scripts/sales.mjs lineOf). Before there's a line, the week: each day's price, then
 // today's. Green when cheap, red when high, grey otherwise. Its words are for screen readers;
-// no hover tooltip
-const SPARK = { w: 64, h: 24, pad: 2 };
+// no hover tooltip.
+// Every line on one scale, so rows compare at a glance (the user, 4 Dec: Arcanite's 10% dip
+// filled its box and looked like a crash next to Mojo's 64%). Spaced by percentage (log), so a
+// 10% move is the same height at 35g or 73s, up or down. Each box spans at least x to 2x
+// (span), centred on the line: a 10% move is ~15% of the height, a halving fills it. Only a
+// bigger swing than that stretches its own box
+const SPARK = { w: 64, h: 24, pad: 2, span: Math.log(2) };
 function sparkline(d) {
   const week = d.week || [];
   if (!d.now || (!d.line && week.length < 2)) return '<span class="spark" aria-hidden="true"></span>';
@@ -183,7 +188,10 @@ function sparkline(d) {
   const points = d.line || [...week, d.now];
   const lo = Math.min(...points);
   const hi = Math.max(...points);
-  const y = (v) => (hi === lo ? h / 2 : pad + (1 - (v - lo) / (hi - lo)) * (h - 2 * pad));
+  const ln = (v) => Math.log(Math.max(v, 1));
+  const mid = (ln(lo) + ln(hi)) / 2;
+  const half = Math.max(SPARK.span, ln(hi) - ln(lo)) / 2;
+  const y = (v) => pad + (1 - (ln(v) - (mid - half)) / (2 * half)) * (h - 2 * pad);
   const step = (w - 2 * pad) / (points.length - 1);
   const line = points.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const words = d.line ? `Last 3 days ${plain(lo)} to ${plain(hi)}, now ${plain(d.now)}`
