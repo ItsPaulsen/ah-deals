@@ -230,26 +230,45 @@ export function holdFlips(rows, { cut, minProfit }) {
   });
 }
 
-// What the user holds to sell (holdings.json, by hand: id, units, price paid each). Each says
-// sell now or hold, and at what: the lower of its usual and what it sold for on average (TSM),
-// as the hold flips. Sell when the price now has reached that (listed at the price now);
-// hold while it hasn't, or while its flood is still growing. Profit after the cut, at that price
-export function holdingRows(rows, holdings, { cut }) {
+// What the user holds to sell (holdings.json, by hand: id, units, price paid each, day bought).
+// Each says sell now, hold, or cut the loss, and at what price:
+// - Where it sells: the lower of its usual and what it sold for on average (TSM), as the hold
+//   flips. Checked every hour, so if the usual slides down for good, so does this.
+// - Sell: the price now has got there (listed at the price now).
+// - Cut the loss: it isn't coming back above what was paid (where it sells, after the cut, is
+//   under the price paid), or it's been held CUT_DAYS and still isn't back. Not into a flood
+//   still growing (that's the worst price to sell at), unless it's been GIVE_UP_DAYS.
+// - Hold: otherwise.
+// Profit after the cut, at that price: a loss when cutting it
+const CUT_DAYS = 7;
+const GIVE_UP_DAYS = 14;
+export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10)) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return holdings.flatMap(({ id, units, paid, name }) => {
+  return holdings.flatMap(({ id, units, paid, name, bought }) => {
     const r = byId.get(id);
-    if (!r?.usual) return [];
+    if (!r?.usual || !r.now) return [];
     const target = Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
     const flooded = (r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual)) && !r.clearing;
-    const sell = !!r.now && r.now >= target && !flooded;
-    const price = sell ? r.now : target;
-    const why = [flooded ? 'still flooded: far more listed than usual, and the price down'
-      : sell ? 'back at its usual price' : `${Math.round((1 - r.now / target) * 100)}% under where it sells`];
-    // The price to wait for isn't fixed: it's checked every hour against the usual, so if the
-    // usual slides down for good, so does what it waits for
-    if (!sell) why.push('the price to sell at follows its usual, checked every hour');
+    const days = bought ? Math.floor((Date.parse(today) - Date.parse(bought)) / 86400000) : 0;
+    const underPaid = target * (1 - cut) < paid;
+    let call = 'hold';
+    const why = [];
+    if (r.now >= target && !flooded) {
+      call = 'sell';
+      why.push('back where it sells');
+    } else if (((underPaid || days >= CUT_DAYS) && !flooded) || days >= GIVE_UP_DAYS) {
+      call = 'cut';
+      why.push(underPaid ? 'even back at its usual it sells for less than you paid'
+        : `held ${days} days and still not back`);
+    } else {
+      why.push(flooded ? 'still flooded: far more listed than usual, and the price down'
+        : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
+      why.push('the price to sell at follows its usual, checked every hour');
+      if (bought) why.push(`if it isn't back in ${CUT_DAYS} days (held ${days}), it says cut the loss`);
+    }
+    const price = call === 'hold' ? target : r.now;
     return [{
-      id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call: sell ? 'sell' : 'hold',
+      id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call,
       units, paid, usual: price, now: r.now, profit: Math.round(units * (price * (1 - cut) - paid)), why,
     }];
   });

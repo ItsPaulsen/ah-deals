@@ -203,5 +203,16 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.match(m.why[0], /flooded/);
   const [back] = holdingRows([{ ...essence, now: 36000 }], held, rules);
   assert.deepEqual([back.call, back.usual], ['sell', 36000]); // listed at the price now
+  // Cut the loss: never back above what was paid, or a week on and not back; not into a growing flood
+  const cutRow = (h, r, today) => holdingRows([r], [h], rules, today)[0];
+  const dear = { id: 7076, units: 10, paid: 36000, bought: '2026-12-03' };
+  assert.equal(cutRow(dear, essence, '2026-12-04').call, 'cut'); // 3g50 after the cut is under 3g60 paid
+  assert.ok(cutRow(dear, essence, '2026-12-04').profit < 0);
+  const week = { id: 7076, units: 10, paid: 27000, bought: '2026-12-03' };
+  assert.equal(cutRow(week, essence, '2026-12-09').call, 'hold');
+  assert.equal(cutRow(week, essence, '2026-12-10').call, 'cut');
+  const mojoHeld = { id: 12804, units: 21, paid: 9900, bought: '2026-12-03' };
+  assert.equal(cutRow(mojoHeld, mojo, '2026-12-12').call, 'hold'); // still flooded: not yet
+  assert.equal(cutRow(mojoHeld, mojo, '2026-12-17').call, 'cut'); // two weeks: give up
   assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
 });

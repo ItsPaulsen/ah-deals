@@ -232,9 +232,12 @@ const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span 
 // warning colour, with a minus. Why on pointing at it
 // Hold says what it waits for: the price it's sold at once the price gets there, with the
 // price now beside it so the gap shows. "Sell at" alone read as a standing order
+// Cutting the loss is a sell too, said as one: the minus on the right shows what it costs
 const mineSub = (d) => (d.call === 'sell'
   ? `<span class="row__do">Sell ${d.units} now</span> · at ${money(d.usual)} each`
-  : `<span class="row__do">Hold ${d.units}</span> · sell once it's ${money(d.usual)} · now ${money(d.now)}`);
+  : d.call === 'cut'
+    ? `<span class="row__do">Sell ${d.units} now</span> · cut the loss at ${money(d.usual)} each`
+    : `<span class="row__do">Hold ${d.units}</span> · sell once it's ${money(d.usual)} · now ${money(d.now)}`);
 function mineHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}

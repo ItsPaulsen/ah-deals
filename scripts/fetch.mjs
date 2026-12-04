@@ -5,7 +5,7 @@
 //                          not in git: it's big and changes every hour)
 //   data/items.json        item names, quality and vendor price, looked up once per item
 //   data/watch-days.json   the watch list's two weeks of daily prices (scripts/watch.mjs)
-//   holdings.json          what the user holds to sell, by hand: [{ id, name, units, paid }]
+//   holdings.json          what the user holds to sell, by hand: [{ id, name, units, paid, bought }]
 //   data/tsm.json          TradeSkillMaster's price files: what sells (scripts/tsm.mjs)
 //   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
 //
@@ -157,10 +157,11 @@ if (watch) {
 // Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
-// What the user holds goes first: sell or keep holding, ones to sell on top. And no hold flips
+// What the user holds goes first: sell, cut the loss, or keep holding, in that order. And no hold flips
 // for those (scripts/watch.mjs)
 const holdings = await readJson('holdings.json', []);
-const mine = watch ? holdingRows(watch, holdings, RULES).sort((a, b) => (a.call === 'sell' ? 0 : 1) - (b.call === 'sell' ? 0 : 1)) : [];
+const MINE_ORDER = { sell: 0, cut: 1, hold: 2 };
+const mine = watch ? holdingRows(watch, holdings, RULES).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
 flips.splice(0, flips.length, ...mine, ...notHeld(flips, holdings));
 
 const page = {
