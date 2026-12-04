@@ -2,7 +2,7 @@ name: Fetch auctions
 
 on:
   schedule:
-    - cron: '23 * * * *'   # every hour, at 23 past (GitHub's runners are busiest at :00)
+    - cron: '17 * * * *'   # every hour, at 17 past (GitHub's runners are busiest at :00)
   workflow_dispatch:        # run it by hand from the Actions tab
 
 permissions:
