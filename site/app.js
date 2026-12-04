@@ -204,8 +204,9 @@ function supply(d) {
 // Flooded (far more listed than usual, the price down): said first, with how long floods take to clear once enough have (scripts/floods.mjs)
 const flooded = (f) => (f.days ? `Flooded, usually back in ${f.days} day${f.days === 1 ? '' : 's'}` : 'Flooded');
 
-// A flood clearing (scripts/floods.mjs): the call to act on, so said as the job, in the text
-// colour, as the kit's "Buy now"
+// A flood clearing (scripts/floods.mjs): the call to act on, in the text colour. The one place
+// a subtitle isn't grey: it's on the odd row, so it stands out. On lists where every row has a
+// call (Flip, the raid kit) the call stays grey, as white on every row is no emphasis at all
 const clearing = '<span class="row__do">Buy now, flood clearing</span>';
 
 // The line under the name: flooded or clearing, then units listed. Not why it's watched: the list is
@@ -257,13 +258,13 @@ function watchHtml(rows) {
 }
 
 // Flip rows read as the job: buy this many, paying at most this each, then sell at the
-// usual price. The count is the thing to act on, so it's in the text colour. Right: profit, and the
-// total to pay for it
+// usual price. All in grey, as the line under a name is everywhere (every row has a call, so
+// white on each would be no emphasis). Right: profit, and the total to pay for it
 // A craft flip reads the same way: make this many, from these mats (their full names on
 // pointing at it), then sell
 // A hold flip too, but sold once the price is back, not now: "hold, then sell at". Why it
 // should sell for more later on pointing at it
-const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
+const craftSub = (d) => `Craft ${d.units} · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
 // What the user holds (holdings.json) reads the same: sell this many now at the price now, or
 // hold them, to sell at this. Right: profit at that price, and what they cost. A loss in the
 // warning colour, with a minus. Why on pointing at it
@@ -274,11 +275,11 @@ const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span 
 // Sell half: half now, the rest rides. Ride: the rest held while it climbs, with the price it's
 // sold at if it drops (a trailing stop)
 const MINE_DO = {
-  sell: (d) => `<span class="row__do">Sell ${d.units} now</span> · at ${silver(d.usual)} each`,
-  half: (d) => `<span class="row__do">Sell ${d.units} now</span> · at ${silver(d.usual)} · hold ${d.held - d.units} while it climbs`,
-  cut: (d) => `<span class="row__do">Sell ${d.units} now</span> · cut the loss at ${silver(d.usual)} each`,
-  ride: (d) => `<span class="row__do">Hold ${d.units}</span> · climbing · sell if it drops to ${silver(d.usual)}`,
-  hold: (d) => `<span class="row__do">Hold ${d.units}</span> · sell at ${silver(d.usual)} · now ${silver(d.now)}`,
+  sell: (d) => `Sell ${d.units} now · at ${silver(d.usual)} each`,
+  half: (d) => `Sell ${d.units} now · at ${silver(d.usual)} · hold ${d.held - d.units} while it climbs`,
+  cut: (d) => `Sell ${d.units} now · cut the loss at ${silver(d.usual)} each`,
+  ride: (d) => `Hold ${d.units} · climbing · sell if it drops to ${silver(d.usual)}`,
+  hold: (d) => `Hold ${d.units} · sell at ${silver(d.usual)} · now ${silver(d.now)}`,
 };
 const mineSub = (d) => MINE_DO[d.call](d);
 function mineHtml(d) {
@@ -305,7 +306,7 @@ function rowHtml(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `<span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}</div>
+      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `Buy ${d.units.toLocaleString('en-GB')} · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>
@@ -315,7 +316,7 @@ function rowHtml(d) {
 }
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
-// call reads as the job, in the text colour as Flip's "Buy 70". When it's a good price, the
+// call reads as the job, in grey as Flip's "Buy 70" (every row has one). When it's a good price, the
 // price it's good at; and, when crafting is cheaper than buying it, that, as the thing to do.
 // Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
@@ -330,14 +331,14 @@ function kitRow(d) {
   const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
   // Crafting only when it's the better buy, as the thing to do instead; else not said
   const craft = d.mats?.cost && d.now && d.mats.cost < d.now
-    ? ` · <span class="row__do">craft for ${silver(d.mats.cost)} instead</span>` : '';
+    ? ` · craft for ${silver(d.mats.cost)} instead` : '';
   // The mats one by one on pointing at the line (vials say they're from a vendor)
   const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}><span class="row__do">${CALL[d.call](d)}</span>${good}${craft}</div>
+      <div class="row__sub"${title}>${CALL[d.call](d)}${good}${craft}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">
