@@ -254,14 +254,15 @@ const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span 
 // What the user holds (holdings.json) reads the same: sell this many now at the price now, or
 // hold them, to sell at this. Right: profit at that price, and what they cost. A loss in the
 // warning colour, with a minus. Why on pointing at it
-// Hold says what it waits for: the price it's sold at once the price gets there, with the
-// price now beside it so the gap shows. "Sell at" alone read as a standing order
+// Hold says what it waits for: "Hold" with the price now beside it, so "sell at" reads as the
+// price to wait for, not a standing order ("sell once it's" was a mouthful). To the silver,
+// as the kit's prices: copper is noise beside a call
 // Cutting the loss is a sell too, said as one: the minus on the right shows what it costs
 const mineSub = (d) => (d.call === 'sell'
-  ? `<span class="row__do">Sell ${d.units} now</span> · at ${money(d.usual)} each`
+  ? `<span class="row__do">Sell ${d.units} now</span> · at ${silver(d.usual)} each`
   : d.call === 'cut'
-    ? `<span class="row__do">Sell ${d.units} now</span> · cut the loss at ${money(d.usual)} each`
-    : `<span class="row__do">Hold ${d.units}</span> · sell once it's ${money(d.usual)} · now ${money(d.now)}`);
+    ? `<span class="row__do">Sell ${d.units} now</span> · cut the loss at ${silver(d.usual)} each`
+    : `<span class="row__do">Hold ${d.units}</span> · sell at ${silver(d.usual)} · now ${silver(d.now)}`);
 function mineHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
