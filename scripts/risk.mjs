@@ -1,0 +1,34 @@
+// Risk on every buy (Flip tab): low, medium or high, with the reasons in plain words. For a
+// new trader: how likely it is to get stuck holding something, or to sell for less.
+// The riskiest reason decides it.
+//
+// sales: TSM's region sales (scripts/tsm.mjs): { avg, perDay, rate }; null when TSM has none
+// f:     the flip: units, usual (where it's sold), clearing (a flood selling off), hold (sold
+//        in days, not now), lasted (a quick flip: as cheap an hour ago too; false when it's new
+//        this hour, and likely gone by the time it's seen)
+
+export const RISK = {
+  slowPerDay: 20,   // fewer sold a day across EU than this: slow
+  slowRate: 0.33,   // a smaller share of listings sell than this: slow
+  share: 0.1,       // buying more than this share of a day's EU sales: may take days to sell
+};
+
+const ORDER = { low: 0, medium: 1, high: 2 };
+
+export function riskOf(f, sales) {
+  const out = [];
+  const add = (level, why) => out.push({ level, why });
+  if (!sales) add('high', 'no sales data: no telling if it sells');
+  else {
+    if (sales.perDay < RISK.slowPerDay) add('high', `sells slowly: about ${Math.round(sales.perDay)} a day across EU`);
+    if (sales.rate < RISK.slowRate) add('high', `only ${Math.round(sales.rate * 100)}% of listings sell`);
+    if (f.units > Math.max(1, sales.perDay * RISK.share)) add('medium', `${f.units} is a lot: about ${Math.round(sales.perDay)} sell a day across EU`);
+    if (sales.avg && f.usual > sales.avg * 1.1) add('medium', `sells for ${Math.round((f.usual / sales.avg - 1) * 100)}% more here than it usually sells for`);
+  }
+  if (f.lasted === false) add('medium', 'only just listed: someone may buy it first');
+  if (f.clearing) add('medium', 'a flood is selling off: it may dip again');
+  if (f.hold) add('medium', 'you hold it for days: prices move fast this early in the game');
+  if (!out.some((o) => o.level !== 'low')) add('low', sales ? `sells well: about ${Math.round(sales.perDay)} a day, ${Math.round(sales.rate * 100)}% of listings` : 'sells well');
+  const level = out.reduce((l, o) => (ORDER[o.level] > ORDER[l] ? o.level : l), 'low');
+  return { level, why: out.filter((o) => o.level === level).map((o) => o.why) };
+}

@@ -18,6 +18,7 @@ import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
+import { riskOf } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
 
@@ -108,7 +109,7 @@ const { flips } = findDeals(listings, history, items);
 await fs.mkdir(file('data/'), { recursive: true });
 const watch = await fetchWatch(file('data/watch-days.json'));
 // What sells (TSM): on each watch row, for the hold flips
-const tsm = watch && await fetchTsm(file('data/tsm.json'));
+const tsm = await fetchTsm(file('data/tsm.json'));
 for (const r of watch || []) { const s = salesFor(tsm, r.id); if (s) r.sales = s; }
 
 // Floods (scripts/floods.mjs): noted each hour; a flooded row says so, and once enough have
@@ -162,6 +163,9 @@ flips.sort((a, b) => b.profit - a.profit);
 const holdings = await readJson('holdings.json', []);
 const MINE_ORDER = { sell: 0, cut: 1, hold: 2 };
 const mine = watch ? holdingRows(watch, holdings, RULES).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
+// Risk on every buy (scripts/risk.mjs), from TSM's sales for that item
+// (none when TSM couldn't be reached: "no sales data" on everything would mislead)
+if (tsm) for (const f of flips) f.risk = riskOf(f, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...mine, ...notHeld(flips, holdings));
 
 const page = {

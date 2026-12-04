@@ -349,6 +349,12 @@ h1, p { margin: 0; }
   text-overflow: ellipsis;
 }
 .row__sub, .row__cost { color: var(--muted); font-size: 13px; line-height: 18px; }
+/* Flip rows: the name, then its risk on the same line. The name gives way (ellipsis) so the
+   risk always shows; the risk sits on the name's baseline, in the sub line's size and colour */
+.row__title { display: flex; min-width: 0; align-items: baseline; gap: 8px; }
+.row__title .row__name { min-width: 0; }
+.row__risk { flex: none; color: var(--muted); font-size: 13px; line-height: 18px; }
+.row__risk--high { color: var(--warn); }
 .row__do { color: var(--bone); }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }

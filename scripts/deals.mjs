@@ -38,7 +38,12 @@ export function findDeals(listings, history, items, rules = RULES) {
     const t = totals(cheap);
     const profit = Math.round(t.units * usual * (1 - rules.cut) - t.cost);
     if (profit < rules.minProfit) continue;
-    flips.push({ ...base, ...t, usual: Math.round(usual), profit });
+    // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.
+    // Data comes hourly and the user isn't always on: a listing that just appeared is often
+    // bought within minutes (scripts/risk.mjs)
+    const last = (history.items[key] || []).at(-1);
+    const lasted = last > 0 && last <= usual * rules.below;
+    flips.push({ ...base, ...t, usual: Math.round(usual), profit, lasted });
   }
 
   return { flips: flips.sort((a, b) => b.profit - a.profit).slice(0, rules.top) };

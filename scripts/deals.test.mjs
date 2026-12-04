@@ -216,3 +216,22 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.equal(cutRow(mojoHeld, mojo, '2026-12-17').call, 'cut'); // two weeks: give up
   assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
 });
+
+import { riskOf } from './risk.mjs';
+
+test('risk: the riskiest reason decides, in plain words', () => {
+  const sells = { avg: 36000, perDay: 300, rate: 0.6 };
+  assert.equal(riskOf({ units: 5, usual: 35000, lasted: true }, sells).level, 'low');
+  assert.equal(riskOf({ units: 5, usual: 35000, lasted: false }, sells).level, 'medium'); // may be gone
+  assert.equal(riskOf({ units: 50, usual: 35000 }, sells).level, 'medium'); // a lot for its sales
+  assert.equal(riskOf({ units: 5, usual: 35000, hold: true }, sells).level, 'medium');
+  assert.deepEqual(riskOf({ units: 1, usual: 35000 }, { avg: 36000, perDay: 4, rate: 0.6 }), { level: 'high', why: ['sells slowly: about 4 a day across EU'] });
+  assert.equal(riskOf({ units: 1, usual: 35000 }, null).level, 'high');
+});
+
+test('flips: lasted when it was as cheap an hour ago', () => {
+  let h = { hours: [], items: {} };
+  for (let i = 0; i < 14; i++) h = addHour(h, 1000000 + i * 3600, { 1: [[i === 13 ? 10000 : 20000, 50]] });
+  const { flips } = findDeals({ 1: [[10000, 5]] }, h, items);
+  assert.equal(flips[0].lasted, true);
+});

@@ -251,12 +251,17 @@ function mineHtml(d) {
     </div>
   </div></li>`;
 }
+// Risk on every buy, after the name: small, in the sub line's size and colour, so it doesn't
+// out-shout the name or the profit; high risk in the warning colour, as it's the one to heed.
+// The reasons on pointing at it (scripts/risk.mjs)
+const RISK_WORD = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
+const riskHtml = (r) => (r ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc(r.why.join(', '))}">${RISK_WORD[r.level]}</span>` : '');
 function rowHtml(d) {
   if (d.mine) return mineHtml(d);
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
-      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
+      <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
       <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `<span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}</div>
     </div>
     <div class="row__money">
