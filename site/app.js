@@ -227,7 +227,27 @@ function watchHtml(rows) {
 // A hold flip too, but sold once the price is back, not now: "hold, then sell at". Why it
 // should sell for more later on pointing at it
 const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
+// What the user holds (holdings.json) reads the same: sell this many now at the price now, or
+// hold them, to sell at this. Right: profit at that price, and what they cost. A loss in the
+// warning colour, with a minus. Why on pointing at it
+const mineSub = (d) => (d.call === 'sell'
+  ? `<span class="row__do">Sell ${d.units}</span> · at ${money(d.usual)} each`
+  : `<span class="row__do">Hold ${d.units}</span> · sell at ${money(d.usual)} each`);
+function mineHtml(d) {
+  return `<li><div class="row">
+    ${iconHtml(d)}
+    <div class="row__text">
+      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
+      <div class="row__sub" title="${esc(d.why.join(', '))}">${mineSub(d)}</div>
+    </div>
+    <div class="row__money">
+      <div class="row__profit${d.profit < 0 ? ' row__profit--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>
+      <div class="row__cost">paid ${money(d.units * d.paid)}</div>
+    </div>
+  </div></li>`;
+}
 function rowHtml(d) {
+  if (d.mine) return mineHtml(d);
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">

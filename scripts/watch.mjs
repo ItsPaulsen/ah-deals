@@ -230,7 +230,32 @@ export function holdFlips(rows, { cut, minProfit }) {
   });
 }
 
-const KIT_ORDER ={ buy: 0, soon: 1, wait: 2, none: 3 };
+// What the user holds to sell (holdings.json, by hand: id, units, price paid each). Each says
+// sell now or hold, and at what: the lower of its usual and what it sold for on average (TSM),
+// as the hold flips. Sell when the price now has reached that (listed at the price now);
+// hold while it hasn't, or while its flood is still growing. Profit after the cut, at that price
+export function holdingRows(rows, holdings, { cut }) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return holdings.flatMap(({ id, units, paid, name }) => {
+    const r = byId.get(id);
+    if (!r?.usual) return [];
+    const target = Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
+    const flooded = (r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual)) && !r.clearing;
+    const sell = !!r.now && r.now >= target && !flooded;
+    const price = sell ? r.now : target;
+    const why = flooded ? 'still flooded: far more listed than usual, and the price down'
+      : sell ? 'back at its usual price' : `${Math.round((1 - r.now / target) * 100)}% under where it sells`;
+    return [{
+      id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call: sell ? 'sell' : 'hold',
+      units, paid, usual: price, now: r.now, profit: Math.round(units * (price * (1 - cut) - paid)), why: [why],
+    }];
+  });
+}
+
+// Hold flips leave out what the user already holds: buying more doubles the same bet
+export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !holdings.some((h) => h.id === f.id));
+
+const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a

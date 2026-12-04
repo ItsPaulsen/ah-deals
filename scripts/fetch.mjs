@@ -5,6 +5,7 @@
 //                          not in git: it's big and changes every hour)
 //   data/items.json        item names, quality and vendor price, looked up once per item
 //   data/watch-days.json   the watch list's two weeks of daily prices (scripts/watch.mjs)
+//   holdings.json          what the user holds to sell, by hand: [{ id, name, units, paid }]
 //   data/tsm.json          TradeSkillMaster's price files: what sells (scripts/tsm.mjs)
 //   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
 //
@@ -15,7 +16,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows, craftFlips, holdFlips } from './watch.mjs';
+import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -156,6 +157,11 @@ if (watch) {
 // Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
+// What the user holds goes first: sell or keep holding, ones to sell on top. And no hold flips
+// for those (scripts/watch.mjs)
+const holdings = await readJson('holdings.json', []);
+const mine = watch ? holdingRows(watch, holdings, RULES).sort((a, b) => (a.call === 'sell' ? 0 : 1) - (b.call === 'sell' ? 0 : 1)) : [];
+flips.splice(0, flips.length, ...mine, ...notHeld(flips, holdings));
 
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,

@@ -189,3 +189,19 @@ test('hold flips: cheap, sells well, worth the wait; not while a flood grows', (
   assert.equal(holdFlips([{ ...essence, clearing: false, flood: null, listed: 968, listedUsual: 130 }], rules).length, 0); // 7x listed, not logged yet
   assert.deepEqual(f.why, ['the flood is selling off', '29% under its usual', 'about 127 sell a day', '46% of listings sell']);
 });
+
+import { holdingRows, notHeld } from './watch.mjs';
+
+test('holdings: sell once it is back, hold while under or flooded, no more hold flips for them', () => {
+  const rules = { cut: 0.05 };
+  const essence = { id: 7076, name: 'Essence of Earth', now: 25000, usual: 35000, listed: 418, listedUsual: 225, clearing: true, sales: { avg: 36480 } };
+  const mojo = { id: 12804, name: 'Powerful Mojo', now: 9100, usual: 20500, listed: 968, listedUsual: 130, flood: { days: null }, sales: { avg: 21411 } };
+  const held = [{ id: 7076, units: 10, paid: 27000 }, { id: 12804, units: 21, paid: 9900 }];
+  const [e, m] = holdingRows([essence, mojo], held, rules);
+  assert.deepEqual([e.call, e.usual, e.profit], ['hold', 35000, Math.round(10 * (35000 * 0.95 - 27000))]);
+  assert.equal(m.call, 'hold');
+  assert.match(m.why[0], /flooded/);
+  const [back] = holdingRows([{ ...essence, now: 36000 }], held, rules);
+  assert.deepEqual([back.call, back.usual], ['sell', 36000]); // listed at the price now
+  assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
+});

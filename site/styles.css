@@ -353,6 +353,7 @@ h1, p { margin: 0; }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
+.row__profit--loss { color: var(--warn); }
 /* Watch rows: the price now carries the line like a profit does, without its colour; under
    it the ticker, in the cost line's place and size */
 .row__now { font-weight: 500; }
