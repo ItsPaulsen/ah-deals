@@ -264,7 +264,7 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
       why.push(flooded ? 'still flooded: far more listed than usual, and the price down'
         : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
       why.push('the price to sell at follows its usual, checked every hour');
-      if (bought) why.push(`if it isn't back in ${CUT_DAYS} days (held ${days}), it says cut the loss`);
+      if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
     }
     const price = call === 'hold' ? target : r.now;
     return [{
