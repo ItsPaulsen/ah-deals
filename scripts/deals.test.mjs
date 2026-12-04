@@ -207,6 +207,7 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.deepEqual([back.call, back.usual, back.units], ['half', 36000, 5]); // half, at the price now
   const [jump] = holdingRows([{ ...essence, now: 47500 }], held, rules); // 4g75 against 3g50: a jump
   assert.deepEqual([jump.call, jump.units, jump.usual], ['sell', 10, 47500]);
+  assert.equal(holdingRows([{ ...essence, now: 36000, label: 'high' }], held, rules)[0].call, 'sell'); // cheap then, high now
   // Cut the loss: never back above what was paid, or a week on and not back; not into a growing flood
   const cutRow = (h, r, today) => holdingRows([r], [h], rules, today)[0];
   const dear = { id: 7076, units: 10, paid: 36000, bought: '2026-12-03' };

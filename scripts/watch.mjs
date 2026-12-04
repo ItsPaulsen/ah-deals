@@ -257,7 +257,8 @@ export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // B
 //   (soldHalf in holdings.json once done; one unit just sells).
 // - Sell the rest: after half is sold, once it's dropped TRAIL from its highest since it got
 //   there (a trailing stop: most of a rise, without guessing the top). Or the price is past it.
-// - Sell all: a jump, SPIKE or more over where it sells (Essence of Earth on 4 Dec: 2g87 to 4g75
+// - Sell all: the highest all week (Watch's "high") and over where it sells: what was cheap
+//   when bought is now high (the user's rule, 4 Dec). Or a jump, SPIKE or more over where it sells (Essence of Earth on 4 Dec: 2g87 to 4g75
 //   in an hour, its usual 3g50). Someone bought the cheap ones out; others relist and it falls
 //   back within hours, so it's no climb to ride. Not for a plan (sellAt): that has its own price.
 // - Ride: half sold and still climbing: hold the rest, and the price it sells at if it drops.
@@ -309,9 +310,11 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
         call = 'ride';
         why.push('still climbing: the rest rides it', `sell if it drops 10% from its high, to ${Math.round(stop / 100) / 100}g`);
       }
-    } else if (!sellAt && r.now >= SPIKE * target) {
+    } else if (!sellAt && (r.now >= SPIKE * target || (r.label === 'high' && r.now >= target))) {
       call = 'sell';
-      why.push(`${Math.round((r.now / target - 1) * 100)}% over where it sells: a jump, not a climb, so sell all before it falls back`);
+      why.push(r.now >= SPIKE * target
+        ? `${Math.round((r.now / target - 1) * 100)}% over where it sells: a jump, not a climb, so sell all before it falls back`
+        : 'the highest it has been all week, and over where it sells: sell all');
     } else if (r.now >= target && !flooded) {
       call = units >= 2 ? 'half' : 'sell';
       if (units >= 2) n = Math.ceil(units / 2);
