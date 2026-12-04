@@ -57,22 +57,32 @@ function totals(rows) {
   };
 }
 
-// Adds this hour's lowest prices to the history and drops hours older than `days`
+// Adds this hour's lowest prices to the history and drops hours older than `days`.
+// units: the units listed each hour, per item (not gear variants), from 4 Dec 2026: what
+// sellers hold back or pile in (a buyout: listed falls and the price jumps; a pile-in: listed
+// climbs after a jump), to learn from once there are weeks of it
 export function addHour(history, ts, listings, days = 14) {
-  const next = { hours: [...history.hours, ts], items: {} };
+  const next = { hours: [...history.hours, ts], items: {}, units: {} };
   const width = next.hours.length;
   for (const [id, row] of Object.entries(history.items)) next.items[id] = [...row, 0];
+  for (const [id, row] of Object.entries(history.units || {})) next.units[id] = [...row, 0];
   for (const [id, prices] of Object.entries(listings)) {
     const row = next.items[id] || new Array(width).fill(0);
     row[width - 1] = prices[0][0];
     next.items[id] = row;
+    if (id.includes(':')) continue;
+    const units = next.units[id] || new Array(width).fill(0);
+    units[width - 1] = prices.reduce((t, [, q]) => t + q, 0);
+    next.units[id] = units;
   }
   const keepFrom = next.hours.findIndex((h) => h >= ts - days * 86400);
   if (keepFrom > 0) {
     next.hours = next.hours.slice(keepFrom);
-    for (const id of Object.keys(next.items)) {
-      next.items[id] = next.items[id].slice(keepFrom);
-      if (next.items[id].every((p) => p === 0)) delete next.items[id];
+    for (const key of ['items', 'units']) {
+      for (const id of Object.keys(next[key])) {
+        next[key][id] = next[key][id].slice(keepFrom);
+        if (next[key][id].every((p) => p === 0)) delete next[key][id];
+      }
     }
   }
   return next;

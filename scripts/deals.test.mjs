@@ -53,6 +53,9 @@ test('history keeps 14 days and drops items no longer seen', () => {
   h = addHour(h, 15 * 86400, { 1: [[100, 1]] });
   assert.deepEqual(h.hours, [15 * 86400]);
   assert.deepEqual(Object.keys(h.items), ['1']);
+  // Units listed each hour too, from history without them; not for gear variants
+  h = addHour({ hours: [0], items: { 1: [100] } }, 3600, { 1: [[100, 3], [120, 4]], '2:7': [[900, 1]] });
+  assert.deepEqual(h.units, { 1: [0, 7] });
 });
 
 import { label } from './watch.mjs';

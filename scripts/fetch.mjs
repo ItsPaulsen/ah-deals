@@ -197,10 +197,7 @@ if (repeat) {
 }
 
 function dropLastHour(h) {
-  const items = {};
-  for (const [key, row] of Object.entries(h.items)) {
-    const kept = row.slice(0, -1);
-    if (kept.some((p) => p > 0)) items[key] = kept;
-  }
-  return { hours: h.hours.slice(0, -1), items };
+  const drop = (rows) => Object.fromEntries(Object.entries(rows || {})
+    .map(([key, row]) => [key, row.slice(0, -1)]).filter(([, row]) => row.some((p) => p > 0)));
+  return { hours: h.hours.slice(0, -1), items: drop(h.items), units: drop(h.units) };
 }
