@@ -203,7 +203,9 @@ export function craftFlips(rows, { cut, minProfit }) {
 // Sold at the lower of its usual and what it sold for on average, after the cut, and only when
 // that's at least 15% over the price now: holding for days has to be worth it.
 // How many: no more than a tenth of a day's sales across EU (so they sell) or HOLD_BUDGET
-export const HOLD = { minPerDay: 20, minRate: 0.33, minGain: 0.15, budget: 500000 }; // budget: 50g
+// minRate: TSM's flipping example buys above 0.20; a bit more, as these are held for days.
+// minGain: guides aim for 15–30% after the cut
+export const HOLD = { minPerDay: 20, minRate: 0.25, minGain: 0.15, budget: 500000 }; // budget: 50g
 export function holdFlips(rows, { cut, minProfit }) {
   return rows.flatMap((r) => {
     const s = r.sales;
@@ -236,12 +238,14 @@ export function holdFlips(rows, { cut, minProfit }) {
 //   flips. Checked every hour, so if the usual slides down for good, so does this.
 // - Sell: the price now has got there (listed at the price now).
 // - Cut the loss: it isn't coming back above what was paid (where it sells, after the cut, is
-//   under the price paid), or it's been held CUT_DAYS and still isn't back. Not into a flood
-//   still growing (that's the worst price to sell at), unless it's been GIVE_UP_DAYS.
+//   under the price paid), or it's been held CUT_DAYS and still isn't back. Not into a dip:
+//   a flood still growing, or the price under 80% of where it sells (guides set a floor of
+//   80–90% of market so nobody sells into a passing dip), unless it's been GIVE_UP_DAYS.
 // - Hold: otherwise.
 // Profit after the cut, at that price: a loss when cutting it
 const CUT_DAYS = 7;
 const GIVE_UP_DAYS = 14;
+const DIP = 0.8;
 export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10)) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return holdings.flatMap(({ id, units, paid, name, bought }) => {
@@ -256,13 +260,14 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
     if (r.now >= target && !flooded) {
       call = 'sell';
       why.push('back where it sells');
-    } else if (((underPaid || days >= CUT_DAYS) && !flooded) || days >= GIVE_UP_DAYS) {
+    } else if (((underPaid || days >= CUT_DAYS) && !flooded && r.now >= DIP * target) || days >= GIVE_UP_DAYS) {
       call = 'cut';
       why.push(underPaid ? 'even back at its usual it sells for less than you paid'
         : `held ${days} days and still not back`);
     } else {
       why.push(flooded ? 'still flooded: far more listed than usual, and the price down'
-        : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
+        : r.now < DIP * target ? `in a dip, ${Math.round((1 - r.now / target) * 100)}% under where it sells: not the time to sell`
+          : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
       why.push('the price to sell at follows its usual, checked every hour');
       if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
     }

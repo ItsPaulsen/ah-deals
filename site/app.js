@@ -127,8 +127,13 @@ const GROUPS = [
 ];
 const RAIDS_OPEN = Date.UTC(2026, 11, 9);
 
-// Under the card, on the Watch tab: when raids open, while that's still ahead
+// Under the card, on Watch and Flip: when raids open, while that's still ahead, and what that
+// means for trading. Guides and forum reports (2026-12-04): raid consumables spike in the
+// opening week, then fall back within 1–2 weeks as stockpiles come out. So sell them then,
+// don't stock up on them now (Distilled Wisdom was already 36g against a usual 21g)
 const raidNote = () => (Date.now() < RAIDS_OPEN ? 'Raids open Wednesday 9 December. ' : '');
+const raidTip = () => (Date.now() < RAIDS_OPEN
+  ? 'Raids open Wednesday 9 December: raid consumables usually peak that week and fall back after. Sell them then, don’t stock up now. ' : '');
 
 // The ticker under the price: how far today is from its usual (the last 2 weeks, recent days
 // counting more: scripts/watch.mjs), with
@@ -334,7 +339,7 @@ function emptyText() {
 
 const NOTES = {
   // TSM's terms: credit it, with a link, wherever its data is shown (the hold flips)
-  flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
+  flips: (r) => `${raidTip()}Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
   kit: () => 'Good price: the lower of its usual and the 60-day value.',
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };

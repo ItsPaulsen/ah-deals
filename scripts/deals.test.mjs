@@ -206,11 +206,14 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   // Cut the loss: never back above what was paid, or a week on and not back; not into a growing flood
   const cutRow = (h, r, today) => holdingRows([r], [h], rules, today)[0];
   const dear = { id: 7076, units: 10, paid: 36000, bought: '2026-12-03' };
-  assert.equal(cutRow(dear, essence, '2026-12-04').call, 'cut'); // 3g50 after the cut is under 3g60 paid
-  assert.ok(cutRow(dear, essence, '2026-12-04').profit < 0);
+  assert.equal(cutRow(dear, essence, '2026-12-04').call, 'hold'); // 2g50 is a dip (71% of 3g50): not then
+  const out = { ...essence, now: 30000 };
+  assert.equal(cutRow(dear, out, '2026-12-04').call, 'cut'); // 3g50 after the cut is under 3g60 paid
+  assert.ok(cutRow(dear, out, '2026-12-04').profit < 0);
   const week = { id: 7076, units: 10, paid: 27000, bought: '2026-12-03' };
-  assert.equal(cutRow(week, essence, '2026-12-09').call, 'hold');
-  assert.equal(cutRow(week, essence, '2026-12-10').call, 'cut');
+  assert.equal(cutRow(week, out, '2026-12-09').call, 'hold');
+  assert.equal(cutRow(week, out, '2026-12-10').call, 'cut');
+  assert.equal(cutRow(week, essence, '2026-12-10').call, 'hold'); // a week on, but in a dip
   const mojoHeld = { id: 12804, units: 21, paid: 9900, bought: '2026-12-03' };
   assert.equal(cutRow(mojoHeld, mojo, '2026-12-12').call, 'hold'); // still flooded: not yet
   assert.equal(cutRow(mojoHeld, mojo, '2026-12-17').call, 'cut'); // two weeks: give up

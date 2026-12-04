@@ -7,10 +7,14 @@
 //        in days, not now), lasted (a quick flip: as cheap an hour ago too; false when it's new
 //        this hour, and likely gone by the time it's seen)
 
+// Thresholds from goldmaking guides (2026-12-04): TSM's own flipping example buys only above a
+// 0.20 sale rate; under 0.10–0.15 "sits for days"; under 0.05 is the classic trap. Guides
+// disagree (0.05 to 0.2), so: high under 0.15, medium under 0.25
 export const RISK = {
-  slowPerDay: 20,   // fewer sold a day across EU than this: slow
-  slowRate: 0.33,   // a smaller share of listings sell than this: slow
-  share: 0.1,       // buying more than this share of a day's EU sales: may take days to sell
+  slowPerDay: 20,    // fewer sold a day across EU than this: slow
+  slowRate: 0.15,    // a smaller share of listings sell than this: high
+  okRate: 0.25,      // under this: medium
+  share: 0.1,        // buying more than this share of a day's EU sales: may take days to sell
 };
 
 const ORDER = { low: 0, medium: 1, high: 2 };
@@ -22,6 +26,7 @@ export function riskOf(f, sales) {
   else {
     if (sales.perDay < RISK.slowPerDay) add('high', `sells slowly: about ${Math.round(sales.perDay)} a day across EU`);
     if (sales.rate < RISK.slowRate) add('high', `only ${Math.round(sales.rate * 100)}% of listings sell`);
+    else if (sales.rate < RISK.okRate) add('medium', `only ${Math.round(sales.rate * 100)}% of listings sell`);
     if (f.units > Math.max(1, sales.perDay * RISK.share)) add('medium', `${f.units} is a lot: about ${Math.round(sales.perDay)} sell a day across EU`);
     if (sales.avg && f.usual > sales.avg * 1.1) add('medium', `sells for ${Math.round((f.usual / sales.avg - 1) * 100)}% more here than it usually sells for`);
   }
