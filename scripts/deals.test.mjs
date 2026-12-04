@@ -275,8 +275,8 @@ test('risk: the riskiest reason decides, in plain words', () => {
   assert.equal(riskOf({ units: 5, usual: 35000, hold: true }, sells).level, 'medium');
   assert.deepEqual(riskOf({ units: 1, usual: 35000 }, { avg: 36000, perDay: 4, rate: 0.6 }), { level: 'high', why: ['sells slowly: about 4 a day across EU'] });
   assert.equal(riskOf({ units: 1, usual: 35000 }, null).level, 'high');
-  // High risk isn't offered; medium, low and unrated are
-  assert.deepEqual([{ risk: { level: 'high' } }, { risk: { level: 'medium' } }, { risk: { level: 'low' } }, {}].map(offered), [false, true, true, true]);
+  // Only low risk and unrated are offered
+  assert.deepEqual([{ risk: { level: 'high' } }, { risk: { level: 'medium' } }, { risk: { level: 'low' } }, {}].map(offered), [false, false, true, true]);
 });
 
 test('flips: lasted when it was as cheap an hour ago', () => {

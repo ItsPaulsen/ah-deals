@@ -56,7 +56,8 @@ export function riskOf(f, sales) {
   return { level, why: out.filter((o) => o.level === level).map((o) => o.why) };
 }
 
-// High risk isn't offered at all: slow sellers, undercut wars, a week to sell (the user's call,
-// 4 Dec 2026: of 50 flips that evening 24 were high, mostly Craftsman's Writs selling under 20 a
-// day across EU). Unrated buys (TSM unreachable) stay: no rating isn't a bad rating
-export const offered = (f) => f.risk?.level !== 'high';
+// Only low risk is offered (the user's call, 4 Dec 2026). That evening 24 of 50 flips were high
+// (mostly Craftsman's Writs selling under 20 a day across EU) and 26 medium (mostly the two EU
+// checks: "N% more here", "a lot for EU's daily sales"), 1 low. Unrated buys (TSM unreachable)
+// stay: no rating isn't a bad rating
+export const offered = (f) => !f.risk || f.risk.level === 'low';

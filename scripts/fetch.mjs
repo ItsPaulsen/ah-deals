@@ -194,7 +194,7 @@ for (const f of [...flips, ...mine]) {
 }
 // Hold flips that would take over a week to sell aren't worth the wait (scripts/risk.mjs)
 flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));
-// Risk on every buy (scripts/risk.mjs), from TSM's sales for that item
+// Risk on every buy (scripts/risk.mjs), from TSM's sales for that item; only low risk is offered
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...mine, ...notHeld(flips.filter(offered), holdings));

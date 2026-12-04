@@ -305,11 +305,12 @@ function mineHtml(d) {
     </div>
   </div></li>`;
 }
-// Risk on every buy, after the name: small, in the sub line's size and colour, so it doesn't
-// out-shout the name or the profit; high risk in the warning colour, as it's the one to heed.
-// The reasons on pointing at it (scripts/risk.mjs)
+// Risk after the name: small, in the sub line's size and colour, so it doesn't out-shout the
+// name or the profit; high risk in the warning colour, as it's the one to heed. The reasons on
+// pointing at it (scripts/risk.mjs). Only low risk is offered now, so low says nothing: a tag
+// on every row is noise
 const RISK_WORD = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
-const riskHtml = (r) => (r ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc(r.why.join(', '))}">${RISK_WORD[r.level]}</span>` : '');
+const riskHtml = (r) => (r && r.level !== 'low' ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc(r.why.join(', '))}">${RISK_WORD[r.level]}</span>` : '');
 function rowHtml(d) {
   if (d.mine) return mineHtml(d);
   return `<li><div class="row">
@@ -368,7 +369,7 @@ function emptyText() {
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
   }
-  return `Nothing is priced under ${Math.round(r.below * 100)}% of its usual price right now.`;
+  return `No low-risk flips right now: nothing under ${Math.round(r.below * 100)}% of its usual price that sells fast. Checked every hour.`;
 }
 
 // When in the week raid consumables are cheapest and dearest (the last 2 weeks, in the user's
