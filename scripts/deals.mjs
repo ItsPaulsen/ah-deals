@@ -11,6 +11,14 @@ export const RULES = {
   top: 50,           // rows per list
 };
 
+// Only goods people use up and buy again: consumables, trade goods (mats), reagents, ammo
+// (Blizzard item classes 0, 5, 6, 7). Not gear (weapons, armour, bags: one buyer who wants that
+// exact piece, crafted ones posted by every crafter), not recipes or crafting plans (one buyer
+// per crafter, once), not misc and quest items (Cat Figurine, Unearthed Bands: found junk).
+// The user, 4 Dec: "these wont sell ... maybe just remove all gear items". An item whose class
+// isn't known yet (looked up before the class was kept) is left out until it is.
+export const FLIP_CLASSES = new Set([0, 5, 6, 7]);
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -28,6 +36,7 @@ export function findDeals(listings, history, items, rules = RULES) {
   for (const [key, prices] of Object.entries(listings)) {
     const id = key.split(':')[0];
     const info = items[id] || {};
+    if (!FLIP_CLASSES.has(info.cls)) continue;
     const base = { id: Number(id), name: info.name || `Item ${id}`, quality: info.quality || 'common' };
 
     const past = (history.items[key] || []).filter((p) => p > 0);

@@ -83,7 +83,8 @@ const itemIds = [...new Set(Object.keys(listings).map((key) => key.split(':')[0]
 const ITEM_SOURCES = [staticNs(namespace), staticNs('classic1x')];
 const RETRY_AFTER = 7 * 86400;
 const missing = itemIds
-  .filter((id) => !items[id] || (items[id].notFound && items[id].notFound < Date.now() / 1000 - RETRY_AFTER))
+  // Also those looked up before the class was kept (4 Dec): flips need it (scripts/deals.mjs)
+  .filter((id) => !items[id] || (items[id].notFound ? items[id].notFound < Date.now() / 1000 - RETRY_AFTER : items[id].cls === undefined))
   .slice(0, ITEM_LOOKUPS_PER_RUN);
 let notFound = 0;
 await pool(missing, 16, async (id) => {
@@ -101,6 +102,7 @@ await pool(missing, 16, async (id) => {
     name: item.name || `Item ${id}`,
     quality: (item.quality?.type || 'common').toLowerCase(),
     sell: item.sell_price || 0,
+    cls: item.item_class?.id ?? null,
   };
 });
 if (missing.length) console.log(`Looked up ${missing.length} items${notFound ? `, ${notFound} not found` : ''}`);
