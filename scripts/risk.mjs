@@ -24,7 +24,7 @@ export const RISK = {
   // Days to sell all of it here (scripts/sales.mjs daysToSell): gold tied up, and more time for
   // the price to turn. Over okDays: medium; over slowDays: high, and no hold buy
   okDays: 3,
-  slowDays: 7,
+  slowDays: 5, // flips are sold by day 4–7 (holdingRows): a buy that takes longer would not get there
 };
 
 const ORDER = { low: 0, medium: 1, high: 2 };

@@ -127,7 +127,7 @@ export function usualPrice(days) {
 // weeks swung wide (the dearest day at least SWING x the cheapest), then the 40th percentile of
 // those days. Mojo on 4 Dec: 1g00–1g20 for a week, 2g–2g50 the next, usual 1g97; it only sat
 // there for one week, so counting on it would wait for a price that may not come (and cut the
-// loss after 14 days instead of selling at a fine 1g30)
+// loss after a week instead of selling at a fine 1g30)
 const SWING = 1.6;
 export function safePrice(days, usual) {
   const v = days.filter(Boolean).sort((a, b) => a - b);
@@ -289,18 +289,21 @@ export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // B
 //   in an hour, its usual 3g50). Someone bought the cheap ones out; others relist and it falls
 //   back within hours, so it's no climb to ride. Not for a plan (sellAt): that has its own price.
 // - Ride: half sold and still climbing: hold the rest, and the price it sells at if it drops.
+// - Take the small win: held TAKE_DAYS and it sells now for at least what was paid, after the
+//   cut. A flip is gold tied up; the user wants it back within 4–5 days, 7 at most (4 Dec),
+//   even when the win is small, to put into the next one.
 // - Cut the loss: it isn't coming back above what was paid (where it sells, after the cut, is
-//   under the price paid), or it's been held CUT_DAYS and still isn't back. Not into a dip:
-//   a flood still growing, or the price under 80% of where it sells (guides set a floor of
-//   80–90% of market so nobody sells into a passing dip), unless it's been GIVE_UP_DAYS. A
-//   plan (until) is never cut before its day.
+//   under the price paid); not into a dip: a flood still growing, or the price under 80% of
+//   where it sells (guides set a floor of 80–90% of market so nobody sells into a passing dip).
+//   Or it's been held MAX_DAYS: sell whatever the price, dip or flood. A plan (until) is never
+//   cut before its day.
 // - Hold: otherwise.
 // - Keep: stock for the user's own raid kit (keep: true), never to sell: it only says what it's
 //   worth now against what was paid (no cut: it isn't sold). Death Lotus from 4 Dec
 // peaks: { id: highest price to buy a few since it was bought } (scripts/fetch.mjs, from the
 // hourly week); the price now counts too. Profit after the cut, at the price it's sold at
-const CUT_DAYS = 7;
-const GIVE_UP_DAYS = 14;
+const TAKE_DAYS = 4;
+const MAX_DAYS = 7;
 const DIP = 0.8;
 const TRAIL = 0.9;
 const SPIKE = 1.25;
@@ -347,17 +350,20 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
       call = units >= 2 ? 'half' : 'sell';
       if (units >= 2) n = Math.ceil(units / 2);
       why.push(units >= 2 ? 'it got there: half locks the profit in, the rest can ride if it keeps climbing' : 'it got there');
-    } else if (!patient && ((((underPaid || days >= CUT_DAYS) && !flooded && r.now >= DIP * target) || days >= GIVE_UP_DAYS))) {
+    } else if (!patient && days >= TAKE_DAYS && r.now * (1 - cut) >= paid) {
+      call = 'sell';
+      why.push(`held ${days} days: take the small win, the gold does more in the next flip`);
+    } else if (!patient && ((underPaid && !flooded && r.now >= DIP * target) || days >= MAX_DAYS)) {
       call = 'cut';
-      why.push(underPaid ? 'even back at its usual it sells for less than you paid'
-        : `held ${days} days and still not back`);
+      why.push(days >= MAX_DAYS ? `held ${days} days: a week is the most to hold a flip`
+        : 'even back at its usual it sells for less than you paid');
     } else {
       why.push(flooded ? 'still flooded: far more listed than usual, and the price down'
         : r.now < DIP * target ? `in a dip, ${Math.round((1 - r.now / target) * 100)}% under where it sells: not the time to sell`
           : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
       if (!sellAt) why.push('the price to sell at follows its usual, checked every hour');
       if (patient) why.push(`your plan: hold until ${day(until)}, then it says cut the loss if it isn't there`);
-      else if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
+      else if (bought) why.push(`held ${days} days: from day ${TAKE_DAYS} it says sell if it's no loss, by day ${MAX_DAYS} whatever the price`);
     }
     if (VENDOR_CAP[id] && target === VENDOR_CAP[id]) why.push('the goblin black market sells it for 45–50g: nobody pays more here');
     const price = call === 'hold' ? target : call === 'ride' ? stop : r.now;

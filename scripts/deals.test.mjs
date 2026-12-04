@@ -211,20 +211,25 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   const [jump] = holdingRows([{ ...essence, now: 47500 }], held, rules); // 4g75 against 3g50: a jump
   assert.deepEqual([jump.call, jump.units, jump.usual], ['sell', 10, 47500]);
   assert.equal(holdingRows([{ ...essence, now: 36000, label: 'high' }], held, rules)[0].call, 'sell'); // cheap then, high now
-  // Cut the loss: never back above what was paid, or a week on and not back; not into a growing flood
+  // Cut the loss: never back above what was paid; not into a dip or a growing flood, until a week
   const cutRow = (h, r, today) => holdingRows([r], [h], rules, today)[0];
   const dear = { id: 7076, units: 10, paid: 36000, bought: '2026-12-03' };
   assert.equal(cutRow(dear, essence, '2026-12-04').call, 'hold'); // 2g50 is a dip (71% of 3g50): not then
   const out = { ...essence, now: 30000 };
   assert.equal(cutRow(dear, out, '2026-12-04').call, 'cut'); // 3g50 after the cut is under 3g60 paid
   assert.ok(cutRow(dear, out, '2026-12-04').profit < 0);
+  // Take the small win: from day 4, sell when it's no loss after the cut (3g00 → 2g85 over 2g70)
   const week = { id: 7076, units: 10, paid: 27000, bought: '2026-12-03' };
-  assert.equal(cutRow(week, out, '2026-12-09').call, 'hold');
-  assert.equal(cutRow(week, out, '2026-12-10').call, 'cut');
-  assert.equal(cutRow(week, essence, '2026-12-10').call, 'hold'); // a week on, but in a dip
+  assert.equal(cutRow(week, out, '2026-12-06').call, 'hold'); // day 3: still waiting for 3g50
+  const small = cutRow(week, out, '2026-12-07');
+  assert.deepEqual([small.call, small.units, small.usual], ['sell', 10, 30000]);
+  assert.ok(small.profit > 0);
+  assert.equal(cutRow(week, { ...out, now: 28000 }, '2026-12-07').call, 'hold'); // 2g80 → 2g66: a loss, not yet
+  assert.equal(cutRow(week, essence, '2026-12-09').call, 'hold'); // day 6, in a dip
+  assert.equal(cutRow(week, essence, '2026-12-10').call, 'cut'); // a week: out, dip or not
   const mojoHeld = { id: 12804, units: 21, paid: 9900, bought: '2026-12-03' };
-  assert.equal(cutRow(mojoHeld, mojo, '2026-12-12').call, 'hold'); // still flooded: not yet
-  assert.equal(cutRow(mojoHeld, mojo, '2026-12-17').call, 'cut'); // two weeks: give up
+  assert.equal(cutRow(mojoHeld, mojo, '2026-12-09').call, 'hold'); // still flooded: not yet
+  assert.equal(cutRow(mojoHeld, mojo, '2026-12-10').call, 'cut'); // a week: out, flood or not
   // A plan: its own price and day; never cut before that day
   const lotus = { id: 248822, now: 91000, usual: 66800, listed: 536, listedUsual: 353, sales: { avg: 70000 } };
   const plan = { id: 248822, units: 5, paid: 88989, bought: '2026-12-04', sellAt: 110000, until: '2026-12-23' };
