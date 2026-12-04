@@ -242,16 +242,20 @@ export function holdFlips(rows, { cut, minProfit }) {
 //   a flood still growing, or the price under 80% of where it sells (guides set a floor of
 //   80–90% of market so nobody sells into a passing dip), unless it's been GIVE_UP_DAYS.
 // - Hold: otherwise.
+// A holding bought on a plan (Death Lotus before the Natural flask recipes) can carry its own
+// sellAt (the price to sell at) and until (the day to hold to): the plan wins over the usual,
+// which only looks back, and it isn't cut before that day.
 // Profit after the cut, at that price: a loss when cutting it
 const CUT_DAYS = 7;
 const GIVE_UP_DAYS = 14;
 const DIP = 0.8;
 export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10)) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return holdings.flatMap(({ id, units, paid, name, bought }) => {
+  return holdings.flatMap(({ id, units, paid, name, bought, sellAt, until }) => {
     const r = byId.get(id);
     if (!r?.usual || !r.now) return [];
-    const target = Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
+    const target = sellAt || Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
+    const patient = until && today < until;
     const flooded = (r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual)) && !r.clearing;
     const days = bought ? Math.floor((Date.parse(today) - Date.parse(bought)) / 86400000) : 0;
     const underPaid = target * (1 - cut) < paid;
@@ -260,7 +264,7 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
     if (r.now >= target && !flooded) {
       call = 'sell';
       why.push('back where it sells');
-    } else if (((underPaid || days >= CUT_DAYS) && !flooded && r.now >= DIP * target) || days >= GIVE_UP_DAYS) {
+    } else if (!patient && ((((underPaid || days >= CUT_DAYS) && !flooded && r.now >= DIP * target) || days >= GIVE_UP_DAYS))) {
       call = 'cut';
       why.push(underPaid ? 'even back at its usual it sells for less than you paid'
         : `held ${days} days and still not back`);
@@ -268,8 +272,9 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
       why.push(flooded ? 'still flooded: far more listed than usual, and the price down'
         : r.now < DIP * target ? `in a dip, ${Math.round((1 - r.now / target) * 100)}% under where it sells: not the time to sell`
           : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
-      why.push('the price to sell at follows its usual, checked every hour');
-      if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
+      if (!sellAt) why.push('the price to sell at follows its usual, checked every hour');
+      if (patient) why.push(`your plan: hold until ${new Date(until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, then it says cut the loss if it isn't there`);
+      else if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
     }
     const price = call === 'hold' ? target : r.now;
     return [{

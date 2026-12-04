@@ -217,6 +217,13 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   const mojoHeld = { id: 12804, units: 21, paid: 9900, bought: '2026-12-03' };
   assert.equal(cutRow(mojoHeld, mojo, '2026-12-12').call, 'hold'); // still flooded: not yet
   assert.equal(cutRow(mojoHeld, mojo, '2026-12-17').call, 'cut'); // two weeks: give up
+  // A plan: its own price and day; never cut before that day
+  const lotus = { id: 248822, now: 91000, usual: 66800, listed: 536, listedUsual: 353, sales: { avg: 70000 } };
+  const plan = { id: 248822, units: 5, paid: 88989, bought: '2026-12-04', sellAt: 110000, until: '2026-12-23' };
+  const p1 = cutRow(plan, lotus, '2026-12-04');
+  assert.deepEqual([p1.call, p1.usual], ['hold', 110000]);
+  assert.equal(cutRow(plan, { ...lotus, now: 112000 }, '2026-12-10').call, 'sell');
+  assert.equal(cutRow(plan, lotus, '2026-12-23').call, 'cut'); // the day came, and it isn't there
   assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
 });
 
