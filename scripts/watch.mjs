@@ -289,6 +289,12 @@ export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // B
 //   in an hour, its usual 3g50). Someone bought the cheap ones out; others relist and it falls
 //   back within hours, so it's no climb to ride. Not for a plan (sellAt): that has its own price.
 // - Ride: half sold and still climbing: hold the rest, and the price it sells at if it drops.
+// - Step down: a flip's price to sell at holds for STEP_FROM days, then comes down half the gain
+//   a day, to no loss on day TAKE_DAYS (the user's idea, 4 Dec: "1 day has passed, maybe a 25%
+//   cut"). Tested on a month of history (180 dips bought at 85% of usual, still cheap an hour
+//   on): most come back within a day, so stepping down from day 0 gave away 4 points; from day 2
+//   it costs 0.6, and the slow ones (15%) won 63% of the time instead of 41%, median +6% vs 0.
+//   Reached after a step down, it sells all: it isn't climbing. Not for a plan (sellAt).
 // - Take the small win: held TAKE_DAYS and it sells now for at least what was paid, after the
 //   cut. A flip is gold tied up; the user wants it back within 4–5 days, 7 at most (4 Dec),
 //   even when the win is small, to put into the next one.
@@ -302,6 +308,7 @@ export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // B
 //   worth now against what was paid (no cut: it isn't sold). Death Lotus from 4 Dec
 // peaks: { id: highest price to buy a few since it was bought } (scripts/fetch.mjs, from the
 // hourly week); the price now counts too. Profit after the cut, at the price it's sold at
+const STEP_FROM = 2;
 const TAKE_DAYS = 4;
 const MAX_DAYS = 7;
 const DIP = 0.8;
@@ -323,10 +330,13 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
     if (!r?.usual || !r.now) return [];
     const base = r.safe || r.usual;
     const usualTarget = Math.round(r.sales?.avg ? Math.min(base, r.sales.avg) : base);
-    const target = Math.min(sellAt || usualTarget, VENDOR_CAP[id] || Infinity);
+    let target = Math.min(sellAt || usualTarget, VENDOR_CAP[id] || Infinity);
     const patient = until && today < until;
     const flooded = (r.flood || isFlood(r, r.usual)) && !r.clearing;
     const days = bought ? Math.floor((Date.parse(today) - Date.parse(bought)) / 86400000) : 0;
+    const even = Math.ceil(paid / (1 - cut));
+    const stepped = !sellAt && days > STEP_FROM && target > even;
+    if (stepped) target = Math.round(Math.max(even, target - (target - even) * Math.min(1, (days - STEP_FROM) / (TAKE_DAYS - STEP_FROM))));
     const underPaid = target * (1 - cut) < paid;
     const peak = Math.max(peaks[id] || 0, r.now);
     const stop = Math.round(peak * TRAIL);
@@ -347,9 +357,10 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
         ? `${Math.round((r.now / target - 1) * 100)}% over where it sells: a jump, not a climb, so sell all before it falls back`
         : 'the highest it has been all week, and over where it sells: sell all');
     } else if (r.now >= target && !flooded) {
-      call = units >= 2 ? 'half' : 'sell';
-      if (units >= 2) n = Math.ceil(units / 2);
-      why.push(units >= 2 ? 'it got there: half locks the profit in, the rest can ride if it keeps climbing' : 'it got there');
+      call = units >= 2 && !stepped ? 'half' : 'sell';
+      if (call === 'half') n = Math.ceil(units / 2);
+      why.push(stepped ? `held ${days} days: the price came down to take a smaller win sooner, and it's there`
+        : units >= 2 ? 'it got there: half locks the profit in, the rest can ride if it keeps climbing' : 'it got there');
     } else if (!patient && days >= TAKE_DAYS && r.now * (1 - cut) >= paid) {
       call = 'sell';
       why.push(`held ${days} days: take the small win, the gold does more in the next flip`);
@@ -363,7 +374,7 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
           : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
       if (!sellAt) why.push('the price to sell at follows its usual, checked every hour');
       if (patient) why.push(`your plan: hold until ${day(until)}, then it says cut the loss if it isn't there`);
-      else if (bought) why.push(`held ${days} days: from day ${TAKE_DAYS} it says sell if it's no loss, by day ${MAX_DAYS} whatever the price`);
+      else if (bought) why.push(`held ${days} days: the price to sell at comes down after day ${STEP_FROM}, to no loss on day ${TAKE_DAYS}; by day ${MAX_DAYS} it sells whatever the price`);
     }
     if (VENDOR_CAP[id] && target === VENDOR_CAP[id]) why.push('the goblin black market sells it for 45–50g: nobody pays more here');
     const price = call === 'hold' ? target : call === 'ride' ? stop : r.now;

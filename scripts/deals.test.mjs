@@ -220,7 +220,14 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.ok(cutRow(dear, out, '2026-12-04').profit < 0);
   // Take the small win: from day 4, sell when it's no loss after the cut (3g00 → 2g85 over 2g70)
   const week = { id: 7076, units: 10, paid: 27000, bought: '2026-12-03' };
-  assert.equal(cutRow(week, out, '2026-12-06').call, 'hold'); // day 3: still waiting for 3g50
+  // Step down: full 3g50 to day 2; day 3 half way to no loss (2g84 21c): 3g17 11c; day 4 no loss
+  const wait = cutRow(week, out, '2026-12-05');
+  assert.deepEqual([wait.call, wait.usual], ['hold', 35000]);
+  const step = cutRow(week, out, '2026-12-06');
+  assert.deepEqual([step.call, step.usual], ['hold', 31711]); // 3g00 isn't there yet
+  const there = cutRow(week, { ...out, now: 32000 }, '2026-12-06');
+  assert.deepEqual([there.call, there.units], ['sell', 10]); // all of it: a step down isn't a climb
+  assert.equal(cutRow(week, { ...out, now: 32000 }, '2026-12-05').call, 'hold'); // day 2: not yet
   const small = cutRow(week, out, '2026-12-07');
   assert.deepEqual([small.call, small.units, small.usual], ['sell', 10, 30000]);
   assert.ok(small.profit > 0);
