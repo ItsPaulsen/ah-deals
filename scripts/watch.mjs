@@ -66,10 +66,10 @@ export const WATCH = [
   // What WoWSims' Forever presets use (2026-12-03; the hunter's and most casters'), and the
   // herbs they're made from. Some aren't made yet (their recipes come from raids): they show
   // once someone lists one
-  { id: 274274, note: 'Raid flask', name: 'Flask of Natural Aggression' },
-  { id: 274273, note: 'Raid flask', name: 'Flask of Natural Accuracy' },
-  { id: 274275, note: 'Raid flask', name: 'Flask of Natural Precision' },
-  { id: 274276, note: 'Raid flask', name: 'Flask of Natural Swiftness' },
+  { id: 274274, note: 'Raid flask', name: 'Flask of Natural Aggression', quality: 'uncommon' },
+  { id: 274273, note: 'Raid flask', name: 'Flask of Natural Accuracy', quality: 'uncommon' },
+  { id: 274275, note: 'Raid flask', name: 'Flask of Natural Precision', quality: 'uncommon' },
+  { id: 274276, note: 'Raid flask', name: 'Flask of Natural Swiftness', quality: 'uncommon' },
   { id: 250341, note: 'Raid elixir' },
   { id: 250335, note: 'Raid elixir' },
   { id: 21546, note: 'Raid elixir' },
@@ -93,6 +93,7 @@ export const WATCH = [
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
   { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
+  { id: 13464, note: 'Natural flask mat', name: 'Golden Sansam', hidden: true },
   // Priced for craft flips only (CRAFTS)
   { id: 15409, note: 'Leatherworking', name: 'Refined Deeprock Salt', hidden: true },
   { id: 8171, note: 'Leatherworking', name: 'Rugged Hide', hidden: true },
@@ -145,11 +146,12 @@ export const KIT = [
   { id: 250943, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
   { id: 13444, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
   { id: 13511, mats: [[13463, 30], [13467, 10], [13468, 1], [8925, 1]] }, // Flask of Distilled Wisdom: Dreamfoil, Icecap, Black Lotus, Crystal Vial
-  // The Natural flasks, once they're out: which one a hunter takes isn't settled, so all four
-  { id: 274273 },
-  { id: 274274 },
-  { id: 274275 },
-  { id: 274276 },
+  // The Natural flasks: which one a hunter takes isn't settled, so all four. Recipes from
+  // Wowhead's Forever tooltips (item 274277–274280, 2026-12-04): Alchemy 300, bind on pickup
+  { id: 274273, mats: [[248822, 1], [248821, 12], [13464, 9], [18256, 1]] }, // Accuracy: Death Lotus, Demonsage, Golden Sansam, Imbued Vial
+  { id: 274274, mats: [[248822, 1], [248821, 18], [13465, 6], [18256, 1]] }, // Aggression: Death Lotus, Demonsage, Mountain Silversage, Imbued Vial
+  { id: 274275, mats: [[248822, 1], [248823, 12], [13463, 9], [18256, 1]] }, // Precision: Death Lotus, Marefoil, Dreamfoil, Imbued Vial
+  { id: 274276, mats: [[248822, 1], [248823, 18], [13467, 6], [18256, 1]] }, // Swiftness: Death Lotus, Marefoil, Icecap, Imbued Vial
   { id: 13452, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
   { id: 250341, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
   { id: 20748, mats: [[14344, 2], [8831, 3], [18256, 1]] }, // Brilliant Mana Oil: Large Brilliant Shard, Purple Lotus, Imbued Vial (from the user)
@@ -398,7 +400,7 @@ export async function fetchWatch(daysFile) {
       console.log('Watch list: pulled two weeks for each item');
     }
 
-    const rows = WATCH.map(({ id, note, name, hidden }) => {
+    const rows = WATCH.map(({ id, note, name, hidden, quality }) => {
       const r = byId.get(id);
       const { week, days: daily, counts, peak } = fromHours(days.items?.[id] || []);
       const price = r?.current?.p10_unit || r?.current?.min_unit || 0;
@@ -408,7 +410,7 @@ export async function fetchWatch(daysFile) {
         note,
         ...(hidden && { hidden }),
         name: r?.item?.name || name || `Item ${id}`,
-        quality: (r?.item?.quality || 'common').toLowerCase(),
+        quality: (r?.item?.quality || quality || 'common').toLowerCase(), // quality: for one not listed yet
         now: price,
         listed,
         listedUsual: counts.length ? Math.round(median(counts)) : 0, // units listed at this hour, usually

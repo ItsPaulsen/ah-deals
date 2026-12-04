@@ -321,8 +321,10 @@ function rowHtml(d) {
 // price it's good at; and, when crafting is cheaper than buying it, that, as the thing to do.
 // Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
-// Things nobody has listed (the Natural flasks before they're out) aren't shown, as on Watch
+// Things nobody has listed aren't shown, as on Watch, unless their mats are known (the Natural
+// flasks before they're out): then what the mats cost, so you know what one will cost to make
 const CALL = {
+  none: () => 'Not on sale yet',
   buy: () => 'Buy now',
   // Over its good price, but climbing all week: buying now beats buying higher later
   soon: () => 'Buy now, rising',
@@ -333,8 +335,8 @@ const CALL = {
 function kitRow(d) {
   const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
   // Crafting only when it's the better buy, as the thing to do instead; else not said
-  const craft = d.mats?.cost && d.now && d.mats.cost < d.now
-    ? ` · craft for ${silver(d.mats.cost)} instead` : '';
+  const craft = !d.now && d.mats?.cost ? ` · mats cost ${silver(d.mats.cost)}`
+    : d.mats?.cost && d.now && d.mats.cost < d.now ? ` · craft for ${silver(d.mats.cost)} instead` : '';
   // The mats one by one on pointing at the line (vials say they're from a vendor)
   const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
   return `<li><div class="row row--watch">
@@ -372,7 +374,7 @@ function render() {
   $('note').innerHTML = NOTES[tab](data.rules);
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
-    : tab === 'kit' ? rows.filter((d) => d.now).map(kitRow).join('')
+    : tab === 'kit' ? rows.filter((d) => d.now || d.mats?.cost).map(kitRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
