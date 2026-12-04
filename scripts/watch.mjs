@@ -16,6 +16,7 @@
 import fs from 'node:fs/promises';
 import { isClearing, isFlood } from './floods.mjs';
 import { RISK } from './risk.mjs';
+import { sliding } from './sales.mjs';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
@@ -247,6 +248,8 @@ export function holdFlips(rows, { cut, minProfit }) {
     if (s.perDay < HOLD.minPerDay || s.rate < HOLD.minRate) return [];
     // Not into an undercut war: bought cheap, it would only sell after a fight (scripts/risk.mjs)
     if (r.trade?.churn >= RISK.war) return [];
+    // Not a slow slide with units piling up: those took over 2 days a third of the time (scripts/sales.mjs)
+    if (sliding(r)) return [];
     const base = r.safe || r.usual;
     const sell = Math.round(s.avg ? Math.min(base, s.avg) : base);
     const each = sell * (1 - cut) - r.now;

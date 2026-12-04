@@ -84,3 +84,45 @@ export function daysToSell(prices, price, n, boughtPerDay, listed = false) {
   const under = (prices || []).filter(([p]) => p < price).reduce((t, [, q]) => t + q, 0);
   return Math.round(((listed ? Math.max(under, n) : under + n) / boughtPerDay) * 10) / 10;
 }
+
+// Sliding: the lowest price now (the middle of the last 3 hours) over 6 hours before (the 3 hours
+// around then), from the hourly history. Null without both. A month of history (4 Dec 2026, 180
+// dips bought at 85% of usual or less, sold on the step-down; scratch entry.js): a dip that slid
+// down slowly (0.9–1: under 10% in 6 hours) with units piled up (1.5x usual or more) took over
+// 2 days to get back 33% of the time and lost 15%; every other dip 12% and 1%. Held in both
+// halves of the month. A sharp drop is someone dumping, and gets bought back; a slow slide
+// with more and more listed is the price moving down. holdFlips leaves these out (SLIDE)
+export function slideOf(history, key) {
+  const row = history.items?.[key] || [];
+  const mid = (xs) => { const v = xs.filter(Boolean).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; };
+  const now = mid(row.slice(-3));
+  const before = mid(row.slice(-9, -6));
+  return now && before ? Math.round((now / before) * 1000) / 1000 : null;
+}
+export const SLIDE = { from: 0.9, piled: 1.5 };
+export const sliding = (r) => r.slide >= SLIDE.from && r.slide < 1 && r.listedUsual > 0 && r.listed >= SLIDE.piled * r.listedUsual;
+
+// How many to buy: no more than PACE_DAYS of what's bought here, as a flip is sold within days
+// (holdingRows steps its price down after day 2). The cheapest first. prices: this hour's
+// listings for the item; a hold flip is bought at its price now. Unchanged without a pace.
+export const PACE_DAYS = 2;
+export function capToPace(f, prices, boughtPerDay, cut) {
+  const most = Math.floor(PACE_DAYS * boughtPerDay);
+  if (!boughtPerDay || f.units <= most) return f;
+  let units = 0;
+  let cost = 0;
+  let maxPrice = f.maxPrice;
+  if (f.hold) {
+    units = most;
+    cost = most * f.maxPrice;
+  } else {
+    for (const [p, q] of prices || []) {
+      if (p > f.maxPrice || units >= most) break;
+      const n = Math.min(q, most - units);
+      units += n;
+      cost += n * p;
+      maxPrice = p;
+    }
+  }
+  return { ...f, units, cost, maxPrice, profit: Math.round(units * f.usual * (1 - cut) - cost), of: f.units };
+}

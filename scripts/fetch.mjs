@@ -20,7 +20,7 @@ import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
-import { snapshot, boughtSince, tradeOf, daysToSell } from './sales.mjs';
+import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace } from './sales.mjs';
 import { riskOf, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -164,7 +164,7 @@ if (watch) {
 // Craft flips go with the flips, the best first
 // Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
 // How each trades here (scripts/sales.mjs): bought or taken down to undercut, the last 3 days
-for (const r of watch || []) r.trade = tradeOf(history, String(r.id));
+for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r.id)), slide: slideOf(history, String(r.id)) });
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user holds goes first: sell, cut the loss, keep holding, then raid kit stock, in that order. And no hold flips
@@ -177,6 +177,9 @@ const daysCache = await readJson('data/watch-days.json', { items: {} });
 const peaks = Object.fromEntries(holdings.map((h) => [h.id, Math.max(0, ...(daysCache.items?.[h.id] || [])
   .filter(([ts]) => !h.bought || ts.slice(0, 10) >= h.bought).map(([, p]) => p))]));
 const mine = watch ? holdingRows(watch, holdings, RULES, undefined, peaks).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
+// How many to buy: no more than 2 days of what's bought here (scripts/sales.mjs capToPace)
+flips.splice(0, flips.length, ...flips.map((f) => (f.craft ? f : capToPace(f, listings[String(f.id)], tradeOf(history, String(f.id))?.boughtPerDay, RULES.cut)))
+  .filter((f) => f.units >= 1 && f.profit >= RULES.minProfit));
 // Days to sell (scripts/sales.mjs): each buy at its sell price, each holding that says sell at
 // its price; from how fast things are bought here
 for (const f of [...flips, ...mine]) {
