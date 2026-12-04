@@ -266,7 +266,8 @@ function watchHtml(rows) {
 // should sell for more later on pointing at it
 const craftSub = (d) => `Craft ${d.units} · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
 // What the user holds (holdings.json) reads the same: sell this many now at the price now, or
-// hold them, to sell at this. Right: profit at that price, and what they cost. A loss in the
+// hold them, to sell at this. Right: profit at that price, and what each cost (the sub line's
+// prices are each, so the price paid is too: a total there read as a price each). A loss in the
 // warning colour, with a minus. Why on pointing at it
 // Hold says what it waits for: "Hold" with the price now beside it, so "sell at" reads as the
 // price to wait for, not a standing order ("sell once it's" was a mouthful). To the silver,
@@ -292,7 +293,7 @@ function mineHtml(d) {
     </div>
     <div class="row__money">
       <div class="row__profit${d.profit < 0 ? ' row__profit--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>
-      <div class="row__cost">paid ${money(d.units * d.paid)}</div>
+      <div class="row__cost">paid ${silver(d.paid)} each</div>
     </div>
   </div></li>`;
 }
