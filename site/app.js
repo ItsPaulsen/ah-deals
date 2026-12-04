@@ -128,7 +128,7 @@ function ago(ts) {
 let data = null;
 // The tab last shown, kept across reloads on this browser
 const TAB = 'ah-tab';
-const TABS = ['flips', 'watch', 'kit'];
+const TABS = ['flips', 'watch', 'kit', 'bought'];
 let tab = (() => { try { const t = localStorage.getItem(TAB); return TABS.includes(t) ? t : 'flips'; } catch { return 'flips'; } })();
 
 // The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
@@ -277,39 +277,29 @@ function watchHtml(rows) {
 // A hold flip too, but sold once the price is back, not now: "hold, then sell at". Why it
 // should sell for more later on pointing at it
 const craftSub = (d) => `Craft ${d.units} · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
-// What the user holds (holdings.json) reads the same: sell this many now at the price now, or
-// hold them, to sell at this. Right: profit at that price, and what each cost (the sub line's
-// prices are each, so the price paid is too: a total there read as a price each). A loss in the
-// warning colour, with a minus. Why on pointing at it
-// Hold says what it waits for: "Hold" with the price now beside it, so "sell at" reads as the
-// price to wait for, not a standing order ("sell once it's" was a mouthful). To the silver,
-// as the kit's prices: copper is noise beside a call
-// Cutting the loss is a sell too, said as one: the minus on the right shows what it costs.
-// Sell half: half now, the rest rides. Ride: the rest held while it climbs, with the price it's
-// sold at if it drops (a trailing stop). Keep: raid kit stock, never sold: what it's worth now
-const MINE_DO = {
-  sell: (d) => `Sell ${d.units} now · at ${silver(d.usual)} each`,
-  half: (d) => `Sell ${d.units} now · at ${silver(d.usual)} · hold ${d.held - d.units} while it climbs`,
-  cut: (d) => `Sell ${d.units} now · cut the loss at ${silver(d.usual)} each`,
-  ride: (d) => `Hold ${d.units} · climbing · sell if it drops to ${silver(d.usual)}`,
-  hold: (d) => `Hold ${d.units} · sell at ${silver(d.usual)} · now ${silver(d.now)}`,
-  keep: (d) => `Keep ${d.units} for your raid kit · now ${silver(d.now)}`,
-};
-// How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys and
-// on holdings that say sell. Within the day it's "sells today"; else rough days. None until
+// How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys. Within the day it's "sells today"; else rough days. None until
 // there's a day of pace
 const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
-const mineSub = (d) => MINE_DO[d.call](d) + sellsIn(d);
-function mineHtml(d) {
-  return `<li><div class="row">
+// The Bought tab (holdings.json): a Watch row for each thing bought, the newest first. No call
+// leads it (the user, 4 Dec: no "Sell 5", "Hold 10"): under the name how many, when, and what
+// was paid each; right, the price now each (the same unit as paid) and under it what they'd
+// make sold now, after the cut, in the ticker's place and size: green up, warning colour down.
+// Raid kit stock says so, last, as it isn't sold: its figure is what it's worth against paid
+const BOUGHT_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+function boughtRow(d) {
+  const sub = [`${d.units.toLocaleString('en-GB')} bought${d.bought ? ` ${BOUGHT_DAY.format(new Date(d.bought))}` : ''}`,
+    `paid ${silver(d.paid)} each`, d.keep && 'raid kit'].filter(Boolean).join(' · ');
+  const gain = d.profit === null ? '' : `<div class="row__gain${d.profit < 0 ? ' row__gain--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>`;
+  return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub" title="${esc(d.why.join(', '))}">${mineSub(d)}</div>
+      <div class="row__sub">${sub}</div>
     </div>
+    ${sparkline(d)}
     <div class="row__money">
-      <div class="row__profit${d.profit < 0 ? ' row__profit--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>
-      <div class="row__cost">paid ${silver(d.paid)} each</div>
+      <div class="row__now">${d.now ? silver(d.now) : ''}</div>
+      ${gain}
     </div>
   </div></li>`;
 }
@@ -320,7 +310,6 @@ function mineHtml(d) {
 const RISK_WORD = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
 const riskHtml = (r) => (r && r.level !== 'low' ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc(r.why.join(', '))}">${RISK_WORD[r.level]}</span>` : '');
 function rowHtml(d) {
-  if (d.mine) return mineHtml(d);
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
@@ -373,6 +362,7 @@ function kitRow(d) {
 
 function emptyText() {
   const r = data.rules;
+  if (tab === 'bought') return 'Nothing here yet. Tell Claude what you bought, how many and what you paid each, and it shows here.';
   if (tab !== 'flips') return 'Forever AH couldn’t be reached this hour. The watch list comes back next hour.';
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
@@ -403,6 +393,7 @@ const NOTES = {
   // TSM's terms: credit it, with a link, wherever its data is shown (the hold flips)
   flips: (r) => `${raidTip()}Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
   kit: () => `${kitTiming()}Good price: the lower of its usual and the 60-day value.`,
+  bought: (r) => `Price now: the lowest on the auction house. Beneath it, what they’d make sold now, after the ${Math.round(r.cut * 100)}% auction cut.`,
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
 
@@ -412,6 +403,7 @@ function render() {
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'watch' ? watchHtml(rows)
     : tab === 'kit' ? rows.filter((d) => d.now || d.mats?.cost).map(kitRow).join('')
+    : tab === 'bought' ? rows.map(boughtRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));

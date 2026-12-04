@@ -388,6 +388,24 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
   });
 }
 
+// The Bought tab: what the user bought (holdings.json), as it stands now. No calls (the user,
+// 4 Dec 2026: no "Sell 5", "Hold 10", "Keep 5" leading the row): how many, when, what was paid
+// each, the price now and what it would make sold now, after the cut. Raid kit stock isn't
+// sold, so its worth has no cut. The newest first. Each row carries its Watch row's line
+// rows: the watch rows (fetchWatch, with the bought items in extra)
+export function boughtRows(rows, holdings, { cut }) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return holdings.map(({ id, name, units, paid, bought, keep }) => {
+    const r = byId.get(id) || {};
+    const now = r.now || 0;
+    return {
+      id, name: r.name || name, quality: r.quality || 'common', icon: r.icon, units, paid, bought, keep: !!keep,
+      now, usual: r.usual, label: r.label, line: r.line, week: r.week, weekLow: r.weekLow, weekHigh: r.weekHigh,
+      profit: now ? Math.round(units * (now * (keep ? 1 : 1 - cut) - paid)) : null,
+    };
+  }).sort((a, b) => (b.bought || '').localeCompare(a.bought || ''));
+}
+
 // Hold flips leave out what the user already holds: buying more doubles the same bet
 export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !holdings.some((h) => h.id === f.id));
 
@@ -473,20 +491,23 @@ export function weekTiming(hours, ids) {
 }
 
 // Rows for the page, or null when Forever AH can't be reached (the page says so)
-export async function fetchWatch(daysFile) {
+// extra: more items to price, hidden from Watch (what the user bought: the Bought tab)
+export async function fetchWatch(daysFile, extra = []) {
   try {
-    const ids = WATCH.map((w) => w.id).join(',');
-    const market = await get(`/v1/houses/${HOUSE}/market?ids=${ids}&limit=${WATCH.length}`);
+    const list = [...WATCH, ...extra.filter((e) => !WATCH.some((w) => w.id === e.id)).map(({ id, name }) => ({ id, name, hidden: true }))];
+    const ids = list.map((w) => w.id).join(',');
+    const market = await get(`/v1/houses/${HOUSE}/market?ids=${ids}&limit=${list.length}`);
     const byId = new Map(market.rows.map((r) => [r.item.item_id, r]));
 
     // Two weeks, once a day, one item a second
     let days = {};
     try { days = JSON.parse(await fs.readFile(daysFile, 'utf8')); } catch { /* first run */ }
     const now = Math.floor(Date.now() / 1000);
-    if (days.v !== DAYS_VERSION || !days.fetched || now - days.fetched > DAYS_REFRESH) {
+    // Again too when an item is new to the list (something just bought)
+    if (days.v !== DAYS_VERSION || !days.fetched || now - days.fetched > DAYS_REFRESH || list.some(({ id }) => !days.items?.[id])) {
       const from = new Date((now - 15 * 86400) * 1000).toISOString();
       const items = {};
-      for (const { id } of WATCH) {
+      for (const { id } of list) {
         await sleep(1100);
         const h = await get(`/v1/houses/${HOUSE}/items/${id}/history?resolution=hour&from=${from}`).catch(() => null);
         items[id] = (h?.points || []).map((p) => [p.ts.slice(0, 13), p.p10_unit || p.min_unit || 0, p.quantity || 0]);
@@ -496,7 +517,7 @@ export async function fetchWatch(daysFile) {
       console.log('Watch list: pulled two weeks for each item');
     }
 
-    const rows = WATCH.map(({ id, note, name, hidden, quality }) => {
+    const rows = list.map(({ id, note, name, hidden, quality }) => {
       const r = byId.get(id);
       const { week, days: daily, counts, peak } = fromHours(days.items?.[id] || []);
       const price = r?.current?.p10_unit || r?.current?.min_unit || 0;

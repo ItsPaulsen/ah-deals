@@ -15,7 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows, craftFlips, holdFlips, weekTiming, RAID_IDS } from './watch.mjs';
+import { fetchWatch, kitRows, craftFlips, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, lineOf } from './sales.mjs';
@@ -114,7 +114,10 @@ const repeat = saved.fingerprint === fingerprint && saved.hours.length > 0;
 const history = repeat ? dropLastHour(saved) : saved;
 const { flips } = findDeals(listings, history, items);
 await fs.mkdir(file('data/'), { recursive: true });
-const watch = await fetchWatch(file('data/watch-days.json'));
+// What the user bought (holdings.json, by hand: [{ id, name, units, paid (each, copper), bought
+// (day), keep (raid kit stock) }]): priced with the watch list, shown on the Bought tab
+const holdings = await readJson('holdings.json', []);
+const watch = await fetchWatch(file('data/watch-days.json'), holdings);
 // What sells (TSM): on each watch row, for the hold flips
 const tsm = await fetchTsm(file('data/tsm.json'));
 for (const r of watch || []) { const s = salesFor(tsm, r.id); if (s) r.sales = s; }
@@ -169,9 +172,8 @@ if (watch) {
 for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r.id)), slide: slideOf(history, String(r.id)) });
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
-// What the user holds isn't tracked on the page any more (the user, 4 Dec 2026: typing in every
-// buy is too much to keep up; they remember what they paid). Held items flip like anything else.
-// holdingRows in scripts/watch.mjs stays for a Bought tab, if one ever fills itself in
+// What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
+// else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
 // The hourly fortnight of prices (data/watch-days.json), for the raid kit's timing
 const daysCache = await readJson('data/watch-days.json', { items: {} });
 // How many to buy: no more than 2 days of what's bought here (scripts/sales.mjs capToPace)
@@ -195,6 +197,7 @@ const page = {
   flips,
   watch,
   kit,
+  bought: watch ? boughtRows(watch, holdings, RULES) : [],
   // When in the week raid consumables are cheapest and dearest (scripts/watch.mjs), for the kit
   kitTiming: weekTiming(daysCache.items || {}, RAID_IDS),
 };

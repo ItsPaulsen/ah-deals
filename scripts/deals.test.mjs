@@ -431,3 +431,20 @@ test('line: 3 days hour by hour, each the middle of 3 hours, ending now; gaps ca
   assert.equal(line.at(-1), 300); // the middle of 300, 300, 280
   assert.equal(lineOf({ items: { 7: Array(5).fill(300) } }, '7', 280), null); // under 12 hours
 });
+
+import { boughtRows } from './watch.mjs';
+test('Bought: no call, the newest first; sold now after the cut, raid kit stock without it', () => {
+  const rows = [{ id: 1, name: 'Mojo', now: 9000, label: 'cheap' }, { id: 2, name: 'Lotus', now: 100000 }];
+  const holdings = [
+    { id: 1, units: 21, paid: 9900, bought: '2026-12-03' },
+    { id: 2, units: 5, paid: 88989, bought: '2026-12-04', keep: true },
+    { id: 3, name: 'Gone', units: 2, paid: 500, bought: '2026-12-01' },
+  ];
+  const out = boughtRows(rows, holdings, { cut: 0.05 });
+  assert.deepEqual(out.map((r) => r.id), [2, 1, 3]);
+  assert.equal(out[1].profit, Math.round(21 * (9000 * 0.95 - 9900))); // a loss
+  assert.equal(out[0].profit, 5 * (100000 - 88989));
+  assert.equal(out[2].profit, null); // nobody selling it now
+  assert.equal(out[2].name, 'Gone');
+  assert.ok(out.every((r) => !('call' in r)));
+});
