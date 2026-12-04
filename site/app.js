@@ -361,11 +361,6 @@ function show(page, key) {
   data = page;
   if (key) liveKey = key;
   $('meta').textContent = `Updated ${ago(page.snapshot)}`;
-  // Flip's tab counts the deals. Watch has none: its groups count themselves, right under it
-  for (const el of document.querySelectorAll('[data-count]')) {
-    const list = page[el.dataset.count] || [];
-    el.textContent = list.length ? String(list.length) : '';
-  }
   root.classList.add('is-unlocked');
   render();
 }

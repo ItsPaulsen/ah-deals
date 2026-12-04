@@ -260,8 +260,6 @@ h1, p { margin: 0; }
 .tab[aria-selected="true"] { color: var(--bone); }
 .tab[aria-selected="true"]::after { background: var(--bone); }
 /* The count beside the label: a size smaller, in even-width digits */
-.tab__count { font-size: 13px; font-variant-numeric: tabular-nums; opacity: 0.7; }
-.tab__count:empty { display: none; }
 
 /* ── Rows ──────────────────────────────────────────────────────────────── */
 .list { list-style: none; margin: 0; padding: 0; animation: fade-in 160ms ease-out; }
