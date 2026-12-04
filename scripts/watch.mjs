@@ -257,6 +257,9 @@ export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // B
 //   (soldHalf in holdings.json once done; one unit just sells).
 // - Sell the rest: after half is sold, once it's dropped TRAIL from its highest since it got
 //   there (a trailing stop: most of a rise, without guessing the top). Or the price is past it.
+// - Sell all: a jump, SPIKE or more over where it sells (Essence of Earth on 4 Dec: 2g87 to 4g75
+//   in an hour, its usual 3g50). Someone bought the cheap ones out; others relist and it falls
+//   back within hours, so it's no climb to ride. Not for a plan (sellAt): that has its own price.
 // - Ride: half sold and still climbing: hold the rest, and the price it sells at if it drops.
 // - Cut the loss: it isn't coming back above what was paid (where it sells, after the cut, is
 //   under the price paid), or it's been held CUT_DAYS and still isn't back. Not into a dip:
@@ -272,6 +275,7 @@ const CUT_DAYS = 7;
 const GIVE_UP_DAYS = 14;
 const DIP = 0.8;
 const TRAIL = 0.9;
+const SPIKE = 1.25;
 export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10), peaks = {}) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -305,6 +309,9 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
         call = 'ride';
         why.push('still climbing: the rest rides it', `sell if it drops 10% from its high, to ${Math.round(stop / 100) / 100}g`);
       }
+    } else if (!sellAt && r.now >= SPIKE * target) {
+      call = 'sell';
+      why.push(`${Math.round((r.now / target - 1) * 100)}% over where it sells: a jump, not a climb, so sell all before it falls back`);
     } else if (r.now >= target && !flooded) {
       call = units >= 2 ? 'half' : 'sell';
       if (units >= 2) n = Math.ceil(units / 2);
