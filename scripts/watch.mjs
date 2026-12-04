@@ -386,6 +386,44 @@ export function fromHours(hours, now = new Date().toISOString()) {
   return { week: days.slice(-7), days, counts: counts.slice(-7), peak };
 }
 
+// When in the week raid consumables are cheapest and dearest, from the hourly cache (the last
+// 2 weeks): each price against its item's own middle, gathered by day and part of the day in the
+// user's time (CET), waking hours only (08–23). A month of history (4 Dec 2026) showed ~11%
+// between Sunday evening (−5%) and Wednesday–Thursday afternoon (+6%): EU plays around 20:00
+// and posts on logging in, and raids from the Wednesday reset.
+// Null when the spread is under MIN_SPREAD (nothing worth waiting for) or there's too little.
+// hours: { id: [[hour ('2026-12-03T20', UTC), price, units], ...] }
+const PARTS = [[8, 12, 'morning'], [12, 18, 'afternoon'], [18, 23, 'evening']];
+const MIN_SPREAD = 0.04;
+const local = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', weekday: 'long', hour: 'numeric', hourCycle: 'h23' });
+export function partOfWeek(date) {
+  const p = Object.fromEntries(local.formatToParts(date).map(({ type, value }) => [type, value]));
+  const part = PARTS.find(([from, to]) => +p.hour >= from && +p.hour < to);
+  return part ? `${p.weekday} ${part[2]}` : null;
+}
+// The raid consumables it's measured on: the kit and the watch list's raid things
+export const RAID_IDS = [...new Set([...KIT.map((k) => k.id), ...WATCH.filter((w) => /^(Raid|Weapon|Explosive|Onyxia)/.test(w.note)).map((w) => w.id)])];
+export function weekTiming(hours, ids) {
+  const byPart = new Map();
+  for (const id of ids) {
+    const rows = (hours[id] || []).filter(([, price]) => price);
+    if (rows.length < 48) continue;
+    const mid = median(rows.map(([, price]) => price));
+    for (const [ts, price] of rows) {
+      const r = price / mid;
+      const part = partOfWeek(new Date(`${ts}:00:00Z`));
+      if (part && r > 1 / 3 && r < 3) byPart.set(part, [...(byPart.get(part) || []), r]);
+    }
+  }
+  const parts = [...byPart].filter(([, rs]) => rs.length >= 20).map(([part, rs]) => [part, median(rs) - 1]);
+  if (parts.length < 10) return null;
+  parts.sort((a, b) => a[1] - b[1]);
+  const [cheap, dear] = [parts[0], parts.at(-1)];
+  if (dear[1] - cheap[1] < MIN_SPREAD) return null;
+  const round = ([part, off]) => ({ part, off: Math.round(off * 100) });
+  return { cheap: round(cheap), dear: round(dear) };
+}
+
 // Rows for the page, or null when Forever AH can't be reached (the page says so)
 export async function fetchWatch(daysFile) {
   try {

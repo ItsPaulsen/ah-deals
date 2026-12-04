@@ -271,3 +271,20 @@ test('calls: rising for any watch item climbing all week and still up today, onc
   const calls = callsNow([up, fell], [{ id: 5, call: 'soon', now: 160 }]);
   assert.deepEqual(calls.filter((c) => c.call === 'rising').map((c) => c.id), [5]);
 });
+
+import { weekTiming, partOfWeek } from './watch.mjs';
+
+test('week timing: cheapest and dearest part of the week, in CET waking hours', () => {
+  assert.equal(partOfWeek(new Date('2026-12-06T19:00:00Z')), 'Sunday evening'); // 20:00 CET
+  assert.equal(partOfWeek(new Date('2026-12-06T02:00:00Z')), null); // 03:00: asleep
+  // Two weeks, hourly: 100 most of the time, 94 Sunday evenings, 106 Wednesday afternoons
+  const rows = [];
+  for (let t = Date.parse('2026-11-20T00:00:00Z'); t < Date.parse('2026-12-04T00:00:00Z'); t += 3600000) {
+    const part = partOfWeek(new Date(t));
+    rows.push([new Date(t).toISOString().slice(0, 13), part === 'Sunday evening' ? 94 : part === 'Wednesday afternoon' ? 106 : 100, 10]);
+  }
+  const both = { 1: rows, 2: rows.map(([h, p, q]) => [h, p * 2, q]) };
+  assert.deepEqual(weekTiming(both, [1, 2]), { cheap: { part: 'Sunday evening', off: -6 }, dear: { part: 'Wednesday afternoon', off: 6 } });
+  const flat = { 1: rows.map(([h, , q]) => [h, 100, q]) };
+  assert.equal(weekTiming(flat, [1]), null); // nothing worth waiting for
+});

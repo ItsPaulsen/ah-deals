@@ -17,7 +17,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld } from './watch.mjs';
+import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { riskOf } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
@@ -181,6 +181,8 @@ const page = {
   flips,
   watch,
   kit,
+  // When in the week raid consumables are cheapest and dearest (scripts/watch.mjs), for the kit
+  kitTiming: weekTiming(daysCache.items || {}, RAID_IDS),
 };
 await fs.mkdir(file('site/data/'), { recursive: true });
 await fs.writeFile(file('site/data/deals.enc.json'), JSON.stringify(await encrypt(password, page)));

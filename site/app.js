@@ -364,10 +364,29 @@ function emptyText() {
   return `Nothing is priced under ${Math.round(r.below * 100)}% of its usual price right now.`;
 }
 
+// When in the week raid consumables are cheapest and dearest (the last 2 weeks, in the user's
+// time: scripts/watch.mjs), so the kit says when to buy; and when that's now. Nothing while
+// the spread is too small to wait for (no kitTiming)
+const PART_OF_WEEK = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', weekday: 'long', hour: 'numeric', hourCycle: 'h23' });
+function partNow() {
+  const p = Object.fromEntries(PART_OF_WEEK.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  const part = [[8, 12, 'morning'], [12, 18, 'afternoon'], [18, 23, 'evening']].find(([a, b]) => +p.hour >= a && +p.hour < b);
+  return part ? `${p.weekday} ${part[2]}` : null;
+}
+function kitTiming() {
+  const t = data.kitTiming;
+  if (!t) return '';
+  const cheap = `${Math.abs(t.cheap.off)}% under their week`;
+  const now = partNow();
+  if (now === t.cheap.part) return `Now is the cheapest time of the week for raid consumables, ${cheap}. Dearest: ${t.dear.part}. `;
+  if (now === t.dear.part) return `Now is the dearest time of the week for raid consumables. Cheapest: ${t.cheap.part}, ${cheap}. `;
+  return `Raid consumables are cheapest ${t.cheap.part} (${cheap}) and dearest ${t.dear.part} (${t.dear.off}% over). `;
+}
+
 const NOTES = {
   // TSM's terms: credit it, with a link, wherever its data is shown (the hold flips)
   flips: (r) => `${raidTip()}Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
-  kit: () => 'Good price: the lower of its usual and the 60-day value.',
+  kit: () => `${kitTiming()}Good price: the lower of its usual and the 60-day value.`,
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
 
