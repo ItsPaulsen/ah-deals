@@ -265,7 +265,7 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
 });
 
-import { riskOf } from './risk.mjs';
+import { riskOf, offered } from './risk.mjs';
 
 test('risk: the riskiest reason decides, in plain words', () => {
   const sells = { avg: 36000, perDay: 300, rate: 0.6 };
@@ -275,6 +275,8 @@ test('risk: the riskiest reason decides, in plain words', () => {
   assert.equal(riskOf({ units: 5, usual: 35000, hold: true }, sells).level, 'medium');
   assert.deepEqual(riskOf({ units: 1, usual: 35000 }, { avg: 36000, perDay: 4, rate: 0.6 }), { level: 'high', why: ['sells slowly: about 4 a day across EU'] });
   assert.equal(riskOf({ units: 1, usual: 35000 }, null).level, 'high');
+  // High risk isn't offered; medium, low and unrated are
+  assert.deepEqual([{ risk: { level: 'high' } }, { risk: { level: 'medium' } }, { risk: { level: 'low' } }, {}].map(offered), [false, true, true, true]);
 });
 
 test('flips: lasted when it was as cheap an hour ago', () => {

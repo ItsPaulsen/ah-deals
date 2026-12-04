@@ -55,3 +55,8 @@ export function riskOf(f, sales) {
   const level = out.reduce((l, o) => (ORDER[o.level] > ORDER[l] ? o.level : l), 'low');
   return { level, why: out.filter((o) => o.level === level).map((o) => o.why) };
 }
+
+// High risk isn't offered at all: slow sellers, undercut wars, a week to sell (the user's call,
+// 4 Dec 2026: of 50 flips that evening 24 were high, mostly Craftsman's Writs selling under 20 a
+// day across EU). Unrated buys (TSM unreachable) stay: no rating isn't a bad rating
+export const offered = (f) => f.risk?.level !== 'high';

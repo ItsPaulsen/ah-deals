@@ -21,7 +21,7 @@ import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekT
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, lineOf } from './sales.mjs';
-import { riskOf, RISK } from './risk.mjs';
+import { riskOf, offered, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
 
@@ -197,7 +197,7 @@ flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.s
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
-flips.splice(0, flips.length, ...mine, ...notHeld(flips, holdings));
+flips.splice(0, flips.length, ...mine, ...notHeld(flips.filter(offered), holdings));
 
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
