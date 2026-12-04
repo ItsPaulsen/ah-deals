@@ -1,5 +1,5 @@
 // Calls: were they right? Once a day per item, each call the page makes (cheap, high, a flood
-// clearing, and the raid kit's "Buy now, rising") is noted with its price, then checked 3 and 7 days on. Kept
+// clearing, and rising: the raid kit's "Buy now, rising" and any watch item climbing all week) is noted with its price, then checked 3 and 7 days on. Kept
 // in log/calls.json (committed, as floods: a few KB a month). Read with `npm run learn`.
 //
 // Right means: cheap or clearing, the price went up; high, it went down; rising, it went on up (so
@@ -11,7 +11,18 @@ const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.le
 // The calls in this hour's rows: watch labels and the kit's rising ones
 export function callsNow(watch, kit) {
   const out = watch.filter((r) => r.now && (r.label === 'cheap' || r.label === 'high')).map((r) => ({ id: r.id, call: r.clearing ? 'clearing' : r.label, price: r.now }));
-  for (const r of kit || []) if (r.call === 'soon') out.push({ id: r.id, call: 'rising', price: r.now });
+  // Rising: every watch item climbing all week (the last 3 days 5% over the first 3, as the kit's
+  // "Buy now, rising"), and still at or over yesterday, not only the kit's. Logged, not shown
+  // yet: learn says whether things that rise here keep rising (momentum) before it's a buy
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const rising = (r) => r.now && r.week?.length >= 6 && r.now >= r.week.at(-1)
+    && mean(r.week.slice(-3)) > mean(r.week.slice(0, 3)) * 1.05;
+  const ids = new Set();
+  for (const r of [...(kit || []).filter((k) => k.call === 'soon'), ...watch.filter(rising)]) {
+    if (ids.has(r.id)) continue;
+    ids.add(r.id);
+    out.push({ id: r.id, call: 'rising', price: r.now });
+  }
   return out;
 }
 

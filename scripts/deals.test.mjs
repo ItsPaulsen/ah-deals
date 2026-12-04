@@ -238,3 +238,12 @@ test('flips: lasted when it was as cheap an hour ago', () => {
   const { flips } = findDeals({ 1: [[10000, 5]] }, h, items);
   assert.equal(flips[0].lasted, true);
 });
+
+import { callsNow } from './calls.mjs';
+
+test('calls: rising for any watch item climbing all week and still up today, once each', () => {
+  const up = { id: 5, now: 160, label: 'high', week: [94, 93, 95, 110, 131, 151, 149] };
+  const fell = { ...up, id: 6, now: 140 }; // under yesterday: not still rising
+  const calls = callsNow([up, fell], [{ id: 5, call: 'soon', now: 160 }]);
+  assert.deepEqual(calls.filter((c) => c.call === 'rising').map((c) => c.id), [5]);
+});
