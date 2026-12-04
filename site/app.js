@@ -171,25 +171,28 @@ function ticker(d) {
   return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
 
-// The week at a glance: each day's price, then today's, as one line. Green when cheap, red
-// when high, grey otherwise. Its words are for screen readers; no hover tooltip
+// The last 3 days at a glance: the lowest price hour by hour, smoothed over 3 hours, ending
+// now (scripts/sales.mjs lineOf). Before there's a line, the week: each day's price, then
+// today's. Green when cheap, red when high, grey otherwise. Its words are for screen readers;
+// no hover tooltip
 const SPARK = { w: 64, h: 24, pad: 2 };
 function sparkline(d) {
   const week = d.week || [];
-  if (week.length < 2 || !d.now) return '<span class="spark" aria-hidden="true"></span>';
+  if (!d.now || (!d.line && week.length < 2)) return '<span class="spark" aria-hidden="true"></span>';
   const { w, h, pad } = SPARK;
-  const points = [...week, d.now];
+  const points = d.line || [...week, d.now];
   const lo = Math.min(...points);
   const hi = Math.max(...points);
   const y = (v) => (hi === lo ? h / 2 : pad + (1 - (v - lo) / (hi - lo)) * (h - 2 * pad));
   const step = (w - 2 * pad) / (points.length - 1);
   const line = points.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const words = `This week ${plain(d.weekLow)} to ${plain(d.weekHigh)}, now ${plain(d.now)}`;
+  const words = d.line ? `Last 3 days ${plain(lo)} to ${plain(hi)}, now ${plain(d.now)}`
+    : `This week ${plain(d.weekLow)} to ${plain(d.weekHigh)}, now ${plain(d.now)}`;
   return `<svg class="spark spark--${esc(d.label)}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${words}">`
     + `<polyline points="${line}"/></svg>`;
 }
 
-// A row: the item and why it's watched; its week as a line; the price now and its ticker
+// A row: the item and why it's watched; its last 3 days as a line; the price now and its ticker
 // Supply beside the count: "1,413 for sale, usually ~400". "For sale", not "listed" (AH jargon)
 // nor a bare number (read as a price at a glance): the user's pick, 4 Dec. An arrow and a percentage
 // here read as a second price change (Mojo's +231% looked like its price), so plain numbers.

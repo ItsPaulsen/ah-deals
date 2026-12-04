@@ -128,3 +128,21 @@ export function capToPace(f, prices, boughtPerDay, cut) {
   const why = f.why && [...f.why, `${units} of ${f.units} cheap: about ${PACE_DAYS} days of what sells here`];
   return { ...f, units, cost, maxPrice, profit: Math.round(units * f.usual * (1 - cut) - cost), of: f.units, ...(why && { why }) };
 }
+
+// The row's line: the last LINE_HOURS of the lowest price, hour by hour, each the middle of it and
+// the 2 hours before (one odd listing doesn't spike it), ending with this hour. Hours it wasn't
+// listed carry the last price. 3 days: a flip's span (bought, then sold by about day 4; the
+// price steps down after day 2), and enough to show a jump, a slow slide or the evening dip
+// that a line of daily prices hides (the user's ask, 4 Dec). Null with under 12 hours.
+export const LINE_HOURS = 72;
+export function lineOf(history, key, lowestNow) {
+  const row = [...(history.items?.[key] || []), lowestNow || 0];
+  const out = [];
+  let last = 0;
+  for (let i = Math.max(0, row.length - LINE_HOURS); i < row.length; i++) {
+    const v = row.slice(Math.max(0, i - 2), i + 1).filter(Boolean).sort((a, b) => a - b);
+    if (v.length) last = v[v.length >> 1];
+    if (last) out.push(Math.round(last));
+  }
+  return out.length >= 12 ? out : null;
+}

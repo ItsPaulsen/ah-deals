@@ -416,3 +416,16 @@ test('flips: only goods people use up; no gear, junk, recipes, or items of unkno
   const cheap = Object.fromEntries([4, 5, 6, 7].map((id) => [id, [[40000, 5]]]));
   assert.equal(findDeals(cheap, h, items).flips.length, 0);
 });
+
+import { lineOf, LINE_HOURS } from './sales.mjs';
+
+test('line: 3 days hour by hour, each the middle of 3 hours, ending now; gaps carry on', () => {
+  const row = Array(100).fill(300);
+  row[90] = 50; // one odd cheap listing: smoothed away
+  row[95] = 0; // not listed: carries the last
+  const line = lineOf({ items: { 7: row } }, '7', 280);
+  assert.equal(line.length, LINE_HOURS);
+  assert.ok(line.every((p) => p >= 280));
+  assert.equal(line.at(-1), 300); // the middle of 300, 300, 280
+  assert.equal(lineOf({ items: { 7: Array(5).fill(300) } }, '7', 280), null); // under 12 hours
+});
