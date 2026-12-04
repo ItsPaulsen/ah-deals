@@ -233,10 +233,12 @@ export function holdFlips(rows, { cut, minProfit }) {
 }
 
 // What a vendor sells for: nobody pays more on the auction house, so it's a ceiling on any
-// price to sell at. From the user and Undermine (2026-12-04): the lotuses at 50g from a vendor,
-// 45g with a reputation discount; the lower, as anyone with the discount pays that. Blizzard's
-// own purchase_price for them (40s, 60s) is a placeholder: no ordinary vendor sells them
-export const VENDOR_CAP = { 13468: 450000, 248822: 450000 }; // Black Lotus, Death Lotus
+// price to sell at. Mister Graphed, the goblin black market in Powderfuse Port (Riverglades,
+// 78 51), sells Black Lotus, Death Lotus and Arcane Crystal for 50g each, without running out;
+// 45g with the Bartering perk's 10% off, so the lower (the user, Undermine, conquestcapped.com
+// and gamewave.fr, 2026-12-04; mostly written in beta). Blizzard's own purchase_price for them
+// (40s, 60s) is a placeholder
+export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // Black Lotus, Death Lotus, Arcane Crystal
 
 // What the user holds to sell (holdings.json, by hand: id, units, price paid each, day bought).
 // Each says what to do now, and at what price:
@@ -300,7 +302,7 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
       if (patient) why.push(`your plan: hold until ${day(until)}, then it says cut the loss if it isn't there`);
       else if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
     }
-    if (VENDOR_CAP[id] && target === VENDOR_CAP[id]) why.push('a vendor sells it for 45–50g: nobody pays more here');
+    if (VENDOR_CAP[id] && target === VENDOR_CAP[id]) why.push('the goblin black market sells it for 45–50g: nobody pays more here');
     const price = call === 'hold' ? target : call === 'ride' ? stop : r.now;
     return [{
       id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call,
