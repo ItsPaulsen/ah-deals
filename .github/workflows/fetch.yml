@@ -77,5 +77,6 @@ jobs:
           [ "${{ steps.gist.outcome }}" = "success" ] || git add site/data/deals.enc.json
           git diff --staged --quiet && exit 0
           git commit -m "Update deals"
-          git pull --rebase
+          # The deals file left out (it went to the gist) still differs: set aside for the pull
+          git pull --rebase --autostash
           git push
