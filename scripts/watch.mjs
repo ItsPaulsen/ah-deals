@@ -90,12 +90,23 @@ export const WATCH = [
   { id: 8836, note: 'Raid consumable herb', name: "Arthas' Tears" },
   { id: 8839, note: 'Raid consumable herb', name: 'Blindweed' },
   { id: 20747, note: 'Weapon oil', name: 'Lesser Mana Oil' },
+  // The user's own goods (Skinning, Leatherworking, the Salt Shaker): what they gather or make,
+  // so a jump says sell (Warbear Leather on 4 Dec: 0g70, its usual 0g46). From 4 Dec
+  { id: 249429, note: 'Your skins', name: 'Pristine Scale' },
+  { id: 249428, note: 'Your skins', name: 'Pristine Hide' },
+  { id: 249427, note: 'Your skins', name: 'Pristine Leather' },
+  { id: 248824, note: 'Your skins', name: 'Fel Hide' },
+  { id: 248825, note: 'Your skins', name: 'Fel Leather' },
+  { id: 8170, note: 'Your skins', name: 'Rugged Leather' },
+  { id: 15419, note: 'Your skins', name: 'Warbear Leather' },
+  { id: 15417, note: 'Your skins', name: 'Devilsaur Leather' },
+  { id: 15416, note: 'Your skins', name: 'Black Dragonscale' },
+  { id: 15409, note: 'Your salt', name: 'Refined Deeprock Salt' },
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
   { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
   { id: 13464, note: 'Natural flask mat', name: 'Golden Sansam', hidden: true },
   // Priced for craft flips only (CRAFTS)
-  { id: 15409, note: 'Leatherworking', name: 'Refined Deeprock Salt', hidden: true },
   { id: 8171, note: 'Leatherworking', name: 'Rugged Hide', hidden: true },
 ];
 

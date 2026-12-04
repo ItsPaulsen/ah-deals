@@ -20,6 +20,7 @@ import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
+import { snapshot, boughtSince } from './sales.mjs';
 import { riskOf } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -52,14 +53,14 @@ if (!single) throw new Error(`No auction data for ruleset ${ruleset}, house ${ho
 const auctions = [...(single.auctions || []), ...(stacks?.auctions || [])];
 
 const now = Math.floor(Date.now() / 1000);
+// Gear variants (a random suffix such as "of the Monkey") are priced apart, by their bonus
+const keyOf = (a) => `${a.item.id}${a.item.bonus_lists?.length ? `:${[...a.item.bonus_lists].sort((x, y) => x - y).join('.')}` : ''}`;
 const byKey = {};
 for (const a of auctions) {
   const qty = a.quantity || 1;
   const unit = a.unit_price || Math.floor((a.buyout || 0) / qty);
   if (!unit) continue; // bid only: can't be bought outright
-  // Gear variants (a random suffix such as "of the Monkey") are priced apart, by their bonus
-  const bonus = a.item.bonus_lists?.length ? `:${[...a.item.bonus_lists].sort((x, y) => x - y).join('.')}` : '';
-  const prices = (byKey[`${a.item.id}${bonus}`] ||= new Map());
+  const prices = (byKey[keyOf(a)] ||= new Map());
   prices.set(unit, (prices.get(unit) || 0) + qty);
 }
 const listings = {};
@@ -67,6 +68,10 @@ for (const [key, prices] of Object.entries(byKey)) {
   listings[key] = [...prices].sort((a, b) => a[0] - b[0]);
 }
 console.log(`${Object.keys(listings).length} items and variants, ${auctions.length} auctions`);
+
+// Units bought since the last snapshot, per item (scripts/sales.mjs)
+const auctionsNow = { ts: now, auctions: snapshot(auctions, keyOf) };
+const lowestNow = Object.fromEntries(Object.entries(listings).map(([key, ps]) => [key, ps[0][0]]));
 
 // ── Item names and vendor prices ──────────────────────────────────────────
 const items = await readJson('data/items.json', {});
@@ -195,8 +200,11 @@ await fs.writeFile(file('data/items.json'), JSON.stringify(items));
 if (repeat) {
   console.log('Same snapshot as last run: history unchanged');
 } else {
-  const next = { ...addHour(history, now, listings), fingerprint };
+  const bought = boughtSince(await readJson('data/auctions-last.json.gz', null, true), auctionsNow, lowestNow);
+  console.log(bought ? `Bought since the last snapshot: ${Object.values(bought).reduce((t, n) => t + n, 0)} units of ${Object.keys(bought).length} items` : 'Bought: no snapshot an hour before to compare');
+  const next = { ...addHour(history, now, listings, 14, bought), fingerprint };
   await fs.writeFile(file('data/history.json.gz'), gzipSync(JSON.stringify(next)));
+  await fs.writeFile(file('data/auctions-last.json.gz'), gzipSync(JSON.stringify(auctionsNow)));
 }
 
 // ── Weekly timing (scripts/weekparts.mjs) ─────────────────────────────────
@@ -217,5 +225,5 @@ if (!repeat && tsm) {
 function dropLastHour(h) {
   const drop = (rows) => Object.fromEntries(Object.entries(rows || {})
     .map(([key, row]) => [key, row.slice(0, -1)]).filter(([, row]) => row.some((p) => p > 0)));
-  return { hours: h.hours.slice(0, -1), items: drop(h.items), units: drop(h.units) };
+  return { hours: h.hours.slice(0, -1), items: drop(h.items), units: drop(h.units), sold: drop(h.sold) };
 }
