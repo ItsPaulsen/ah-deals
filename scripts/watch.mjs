@@ -232,38 +232,62 @@ export function holdFlips(rows, { cut, minProfit }) {
   });
 }
 
+// What a vendor sells for: nobody pays more on the auction house, so it's a ceiling on any
+// price to sell at. From the user and Undermine (2026-12-04): the lotuses at 50g from a vendor,
+// 45g with a reputation discount; the lower, as anyone with the discount pays that. Blizzard's
+// own purchase_price for them (40s, 60s) is a placeholder: no ordinary vendor sells them
+export const VENDOR_CAP = { 13468: 450000, 248822: 450000 }; // Black Lotus, Death Lotus
+
 // What the user holds to sell (holdings.json, by hand: id, units, price paid each, day bought).
-// Each says sell now, hold, or cut the loss, and at what price:
+// Each says what to do now, and at what price:
 // - Where it sells: the lower of its usual and what it sold for on average (TSM), as the hold
-//   flips. Checked every hour, so if the usual slides down for good, so does this.
-// - Sell: the price now has got there (listed at the price now).
+//   flips; or the holding's own sellAt (a plan). Never over a vendor's price (VENDOR_CAP).
+// - Sell half: it's got there. Half locks the profit in; the rest rides while it climbs
+//   (soldHalf in holdings.json once done; one unit just sells).
+// - Sell the rest: after half is sold, once it's dropped TRAIL from its highest since it got
+//   there (a trailing stop: most of a rise, without guessing the top). Or the price is past it.
+// - Ride: half sold and still climbing: hold the rest, and the price it sells at if it drops.
 // - Cut the loss: it isn't coming back above what was paid (where it sells, after the cut, is
 //   under the price paid), or it's been held CUT_DAYS and still isn't back. Not into a dip:
 //   a flood still growing, or the price under 80% of where it sells (guides set a floor of
-//   80–90% of market so nobody sells into a passing dip), unless it's been GIVE_UP_DAYS.
+//   80–90% of market so nobody sells into a passing dip), unless it's been GIVE_UP_DAYS. A
+//   plan (until) is never cut before its day.
 // - Hold: otherwise.
-// A holding bought on a plan (Death Lotus before the Natural flask recipes) can carry its own
-// sellAt (the price to sell at) and until (the day to hold to): the plan wins over the usual,
-// which only looks back, and it isn't cut before that day.
-// Profit after the cut, at that price: a loss when cutting it
+// peaks: { id: highest price to buy a few since it was bought } (scripts/fetch.mjs, from the
+// hourly week); the price now counts too. Profit after the cut, at the price it's sold at
 const CUT_DAYS = 7;
 const GIVE_UP_DAYS = 14;
 const DIP = 0.8;
-export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10)) {
+const TRAIL = 0.9;
+export function holdingRows(rows, holdings, { cut }, today = new Date().toISOString().slice(0, 10), peaks = {}) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return holdings.flatMap(({ id, units, paid, name, bought, sellAt, until }) => {
+  const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return holdings.flatMap(({ id, units, paid, name, bought, sellAt, until, soldHalf }) => {
     const r = byId.get(id);
     if (!r?.usual || !r.now) return [];
-    const target = sellAt || Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
+    const usualTarget = Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
+    const target = Math.min(sellAt || usualTarget, VENDOR_CAP[id] || Infinity);
     const patient = until && today < until;
     const flooded = (r.flood || isFlood(r, r.usual)) && !r.clearing;
     const days = bought ? Math.floor((Date.parse(today) - Date.parse(bought)) / 86400000) : 0;
     const underPaid = target * (1 - cut) < paid;
+    const peak = Math.max(peaks[id] || 0, r.now);
+    const stop = Math.round(peak * TRAIL);
     let call = 'hold';
+    let n = units;
     const why = [];
-    if (r.now >= target && !flooded) {
-      call = 'sell';
-      why.push('back where it sells');
+    if (soldHalf && peak >= target) {
+      if (r.now <= stop) {
+        call = 'sell';
+        why.push(`dropped from its high of ${Math.round(peak / 100) / 100}g: time to sell the rest`);
+      } else {
+        call = 'ride';
+        why.push('still climbing: the rest rides it', `sell if it drops 10% from its high, to ${Math.round(stop / 100) / 100}g`);
+      }
+    } else if (r.now >= target && !flooded) {
+      call = units >= 2 ? 'half' : 'sell';
+      if (units >= 2) n = Math.ceil(units / 2);
+      why.push(units >= 2 ? 'it got there: half locks the profit in, the rest can ride if it keeps climbing' : 'it got there');
     } else if (!patient && ((((underPaid || days >= CUT_DAYS) && !flooded && r.now >= DIP * target) || days >= GIVE_UP_DAYS))) {
       call = 'cut';
       why.push(underPaid ? 'even back at its usual it sells for less than you paid'
@@ -273,13 +297,14 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
         : r.now < DIP * target ? `in a dip, ${Math.round((1 - r.now / target) * 100)}% under where it sells: not the time to sell`
           : `${Math.round((1 - r.now / target) * 100)}% under where it sells`);
       if (!sellAt) why.push('the price to sell at follows its usual, checked every hour');
-      if (patient) why.push(`your plan: hold until ${new Date(until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, then it says cut the loss if it isn't there`);
+      if (patient) why.push(`your plan: hold until ${day(until)}, then it says cut the loss if it isn't there`);
       else if (bought) why.push(`if it isn't back in ${flooded ? GIVE_UP_DAYS : CUT_DAYS} days (held ${days}), it says cut the loss`);
     }
-    const price = call === 'hold' ? target : r.now;
+    if (VENDOR_CAP[id] && target === VENDOR_CAP[id]) why.push('a vendor sells it for 45–50g: nobody pays more here');
+    const price = call === 'hold' ? target : call === 'ride' ? stop : r.now;
     return [{
       id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call,
-      units, paid, usual: price, now: r.now, profit: Math.round(units * (price * (1 - cut) - paid)), why,
+      units: n, held: units, paid, usual: price, now: r.now, profit: Math.round(n * (price * (1 - cut) - paid)), why,
     }];
   });
 }

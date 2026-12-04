@@ -5,7 +5,8 @@
 //                          not in git: it's big and changes every hour)
 //   data/items.json        item names, quality and vendor price, looked up once per item
 //   data/watch-days.json   the watch list's two weeks of daily prices (scripts/watch.mjs)
-//   holdings.json          what the user holds to sell, by hand: [{ id, name, units, paid, bought }]
+//   holdings.json          what the user holds to sell, by hand: [{ id, name, units, paid, bought,
+//                          and optionally sellAt, until (a plan), soldHalf }]
 //   data/tsm.json          TradeSkillMaster's price files: what sells (scripts/tsm.mjs)
 //   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
 //
@@ -161,8 +162,13 @@ flips.sort((a, b) => b.profit - a.profit);
 // What the user holds goes first: sell, cut the loss, or keep holding, in that order. And no hold flips
 // for those (scripts/watch.mjs)
 const holdings = await readJson('holdings.json', []);
-const MINE_ORDER = { sell: 0, cut: 1, hold: 2 };
-const mine = watch ? holdingRows(watch, holdings, RULES).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
+const MINE_ORDER = { sell: 0, half: 1, cut: 2, ride: 3, hold: 4 };
+// The highest price to buy a few each holding has reached since it was bought, from the hourly
+// week (data/watch-days.json): what the trailing stop follows
+const daysCache = await readJson('data/watch-days.json', { items: {} });
+const peaks = Object.fromEntries(holdings.map((h) => [h.id, Math.max(0, ...(daysCache.items?.[h.id] || [])
+  .filter(([ts]) => !h.bought || ts.slice(0, 10) >= h.bought).map(([, p]) => p))]));
+const mine = watch ? holdingRows(watch, holdings, RULES, undefined, peaks).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf(f, salesFor(tsm, f.id));

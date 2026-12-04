@@ -257,12 +257,17 @@ const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span 
 // Hold says what it waits for: "Hold" with the price now beside it, so "sell at" reads as the
 // price to wait for, not a standing order ("sell once it's" was a mouthful). To the silver,
 // as the kit's prices: copper is noise beside a call
-// Cutting the loss is a sell too, said as one: the minus on the right shows what it costs
-const mineSub = (d) => (d.call === 'sell'
-  ? `<span class="row__do">Sell ${d.units} now</span> · at ${silver(d.usual)} each`
-  : d.call === 'cut'
-    ? `<span class="row__do">Sell ${d.units} now</span> · cut the loss at ${silver(d.usual)} each`
-    : `<span class="row__do">Hold ${d.units}</span> · sell at ${silver(d.usual)} · now ${silver(d.now)}`);
+// Cutting the loss is a sell too, said as one: the minus on the right shows what it costs.
+// Sell half: half now, the rest rides. Ride: the rest held while it climbs, with the price it's
+// sold at if it drops (a trailing stop)
+const MINE_DO = {
+  sell: (d) => `<span class="row__do">Sell ${d.units} now</span> · at ${silver(d.usual)} each`,
+  half: (d) => `<span class="row__do">Sell ${d.units} now</span> · at ${silver(d.usual)} · hold ${d.held - d.units} while it climbs`,
+  cut: (d) => `<span class="row__do">Sell ${d.units} now</span> · cut the loss at ${silver(d.usual)} each`,
+  ride: (d) => `<span class="row__do">Hold ${d.units}</span> · climbing · sell if it drops to ${silver(d.usual)}`,
+  hold: (d) => `<span class="row__do">Hold ${d.units}</span> · sell at ${silver(d.usual)} · now ${silver(d.now)}`,
+};
+const mineSub = (d) => MINE_DO[d.call](d);
 function mineHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}

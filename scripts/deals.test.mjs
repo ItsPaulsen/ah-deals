@@ -202,7 +202,7 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   assert.equal(m.call, 'hold');
   assert.match(m.why[0], /flooded/);
   const [back] = holdingRows([{ ...essence, now: 36000 }], held, rules);
-  assert.deepEqual([back.call, back.usual], ['sell', 36000]); // listed at the price now
+  assert.deepEqual([back.call, back.usual, back.units], ['half', 36000, 5]); // half, at the price now
   // Cut the loss: never back above what was paid, or a week on and not back; not into a growing flood
   const cutRow = (h, r, today) => holdingRows([r], [h], rules, today)[0];
   const dear = { id: 7076, units: 10, paid: 36000, bought: '2026-12-03' };
@@ -222,7 +222,13 @@ test('holdings: sell once it is back, hold while under or flooded, no more hold 
   const plan = { id: 248822, units: 5, paid: 88989, bought: '2026-12-04', sellAt: 110000, until: '2026-12-23' };
   const p1 = cutRow(plan, lotus, '2026-12-04');
   assert.deepEqual([p1.call, p1.usual], ['hold', 110000]);
-  assert.equal(cutRow(plan, { ...lotus, now: 112000 }, '2026-12-10').call, 'sell');
+  assert.equal(cutRow(plan, { ...lotus, now: 112000 }, '2026-12-10').call, 'half');
+  // Half sold: ride while it climbs, sell the rest 10% off its high; never over a vendor's 45g
+  const rest = { ...plan, units: 3, soldHalf: true };
+  const ride = holdingRows([{ ...lotus, now: 140000 }], [rest], rules, '2026-12-12', { 248822: 140000 })[0];
+  assert.deepEqual([ride.call, ride.usual], ['ride', 126000]);
+  assert.equal(holdingRows([{ ...lotus, now: 125000 }], [rest], rules, '2026-12-13', { 248822: 140000 })[0].call, 'sell');
+  assert.equal(cutRow({ ...plan, sellAt: 600000 }, lotus, '2026-12-04').usual, 450000);
   assert.equal(cutRow(plan, lotus, '2026-12-23').call, 'cut'); // the day came, and it isn't there
   assert.equal(notHeld([{ id: 7076, hold: true }, { id: 1, hold: true }, { id: 7076 }], held).length, 2);
 });
