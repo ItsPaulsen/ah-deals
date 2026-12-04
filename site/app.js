@@ -148,26 +148,29 @@ const raidNote = () => (Date.now() < RAIDS_OPEN ? 'Raids open Wednesday 9 Decemb
 const raidTip = () => (Date.now() < RAIDS_OPEN
   ? 'Raids open Wednesday 9 December: raid consumables usually peak that week and fall back after. Sell them then, don’t stock up now. ' : '');
 
-// The ticker under the price: how far today is from its usual (the last 2 weeks, recent days
-// counting more: scripts/watch.mjs), with
-// an arrow that follows the line: right and down when under, right and up when over. Coloured by the call, like the line
+// The ticker under the price: how far today is from the last 3 days, the same days as its line
+// (the user, 4 Dec: the game moves too fast for a 2-week number; Distilled Wisdom's flat line
+// beside +63% read wrong). The calls keep the longer history (scripts/watch.mjs): the number is
+// for scanning by eye. An arrow that follows the line: right and down when under, right and up
+// when over. Coloured by the call, like the line
 const median = (xs) => { const v = [...xs].sort((x, y) => x - y); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const ARROW = {
   down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 4v5H4"/></svg>',
   up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
 };
-// Today against its usual, as a fraction (-0.11 = 11% under); null without one (the week's
-// middle for data from before the usual was sent)
+// Today against the middle of its 3-day line, as a fraction (-0.11 = 11% under). Before there's
+// a line, against its usual (2 weeks), or the week's middle for older data; null without either
 const offWeek = (d) => {
-  const usual = d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
-  return d.now && usual ? d.now / usual - 1 : null;
+  const base = d.line?.length >= 2 ? median(d.line) : d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
+  return d.now && base ? d.now / base - 1 : null;
 };
 
 function ticker(d) {
   const off = offWeek(d);
   if (off === null) return '';
   const pct = Math.round(off * 100);
-  const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} its usual` : 'At its usual';
+  const than = d.line?.length >= 2 ? 'the last 3 days' : 'its usual';
+  const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} ${than}` : `At ${than}`;
   return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
 
