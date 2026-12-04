@@ -53,7 +53,9 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--stone); }
+/* The scrollbar's space is kept even when a tab is short enough not to scroll, so switching
+   tabs doesn't shift the page sideways */
+html { background: var(--stone); scrollbar-gutter: stable; }
 /* The band in whole pixels, so its top edge doesn't fall between two (80vh rarely is) */
 @supports (height: round(1px, 1px)) { :root { --band-height: round(80vh, 1px); } }
 
