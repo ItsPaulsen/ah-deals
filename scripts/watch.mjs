@@ -243,11 +243,14 @@ export function holdingRows(rows, holdings, { cut }) {
     const flooded = (r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual)) && !r.clearing;
     const sell = !!r.now && r.now >= target && !flooded;
     const price = sell ? r.now : target;
-    const why = flooded ? 'still flooded: far more listed than usual, and the price down'
-      : sell ? 'back at its usual price' : `${Math.round((1 - r.now / target) * 100)}% under where it sells`;
+    const why = [flooded ? 'still flooded: far more listed than usual, and the price down'
+      : sell ? 'back at its usual price' : `${Math.round((1 - r.now / target) * 100)}% under where it sells`];
+    // The price to wait for isn't fixed: it's checked every hour against the usual, so if the
+    // usual slides down for good, so does what it waits for
+    if (!sell) why.push('the price to sell at follows its usual, checked every hour');
     return [{
       id, name: r.name || name, quality: r.quality, icon: r.icon, mine: true, call: sell ? 'sell' : 'hold',
-      units, paid, usual: price, now: r.now, profit: Math.round(units * (price * (1 - cut) - paid)), why: [why],
+      units, paid, usual: price, now: r.now, profit: Math.round(units * (price * (1 - cut) - paid)), why,
     }];
   });
 }
