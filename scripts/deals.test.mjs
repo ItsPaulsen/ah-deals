@@ -315,3 +315,14 @@ test('weekly timing: parts of the week in CET, calls made Monday morning, checke
   assert.deepEqual([log.done[0].real, log.done[0].week], [0.43, '2026-11-30']);
   assert.deepEqual(timingSummary(log), { checked: 1, won: 1, middle: 0.43, predicted: 0.42 });
 });
+
+import { safePrice } from './watch.mjs';
+
+test('the price to count on: the usual, or lower after a fortnight that swung wide', () => {
+  // Mojo, 20 Nov to 3 Dec: a cheap week, then a dear one
+  const mojo = [12200, 11000, 10600, 10000, 11300, 13300, 19100, 21500, 25000, 21600, 23200, 20500, 22500, 16000];
+  assert.equal(safePrice(mojo, 19700), 13300);
+  const steady = [34000, 35000, 36000, 37000, 46000, 45000, 36000]; // Essence of Earth: 3g40–4g60
+  assert.equal(safePrice(steady, 35000), 35000);
+  assert.equal(safePrice(mojo.slice(0, 5), 11000), 11000); // too few days: the usual
+});

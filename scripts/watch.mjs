@@ -111,6 +111,18 @@ export function usualPrice(days) {
   return 0;
 }
 
+// The price to count on selling at, for holdings and hold flips: the usual, unless the last two
+// weeks swung wide (the dearest day at least SWING x the cheapest), then the 40th percentile of
+// those days. Mojo on 4 Dec: 1g00–1g20 for a week, 2g–2g50 the next, usual 1g97; it only sat
+// there for one week, so counting on it would wait for a price that may not come (and cut the
+// loss after 14 days instead of selling at a fine 1g30)
+const SWING = 1.6;
+export function safePrice(days, usual) {
+  const v = days.filter(Boolean).sort((a, b) => a - b);
+  if (v.length < 7 || v.at(-1) < SWING * v[0]) return usual;
+  return Math.min(usual, Math.round(v[Math.floor(0.4 * (v.length - 1))]));
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function get(path) {
@@ -221,7 +233,8 @@ export function holdFlips(rows, { cut, minProfit }) {
     const flooded = r.flood || isFlood(r, r.usual);
     if (!r.now || !r.usual || !s || r.hidden || r.label !== 'cheap' || (flooded && !r.clearing)) return [];
     if (s.perDay < HOLD.minPerDay || s.rate < HOLD.minRate) return [];
-    const sell = Math.round(s.avg ? Math.min(r.usual, s.avg) : r.usual);
+    const base = r.safe || r.usual;
+    const sell = Math.round(s.avg ? Math.min(base, s.avg) : base);
     const each = sell * (1 - cut) - r.now;
     if (each < HOLD.minGain * r.now) return [];
     const units = Math.min(Math.floor(s.perDay / 10), Math.floor(HOLD.budget / r.now));
@@ -291,7 +304,8 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
       }];
     }
     if (!r?.usual || !r.now) return [];
-    const usualTarget = Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
+    const base = r.safe || r.usual;
+    const usualTarget = Math.round(r.sales?.avg ? Math.min(base, r.sales.avg) : base);
     const target = Math.min(sellAt || usualTarget, VENDOR_CAP[id] || Infinity);
     const patient = until && today < until;
     const flooded = (r.flood || isFlood(r, r.usual)) && !r.clearing;
@@ -464,6 +478,7 @@ export async function fetchWatch(daysFile) {
         listedUsual: counts.length ? Math.round(median(counts)) : 0, // units listed at this hour, usually
         listedPeak: Math.max(peak, listed), // the most listed in the last 3 days
         usual: usualPrice(daily),
+        safe: safePrice(daily, usualPrice(daily)), // the price to count on selling at
         weekLow: week.length ? Math.min(...week) : 0,
         weekHigh: week.length ? Math.max(...week) : 0,
         week, // price to buy a few each day, oldest first: the row's line
