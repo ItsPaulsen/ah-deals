@@ -4,7 +4,8 @@
 //   data/history.json.gz   lowest price per item per hour, 14 days (kept in the Actions cache,
 //                          not in git: it's big and changes every hour)
 //   data/items.json        item names, quality and vendor price, looked up once per item
-//   data/watch-days.json   the watch list's week of daily prices (scripts/watch.mjs)
+//   data/watch-days.json   the watch list's two weeks of daily prices (scripts/watch.mjs)
+//   data/tsm.json          TradeSkillMaster's price files: what sells (scripts/tsm.mjs)
 //   site/data/deals.enc.json  what the page shows, encrypted with AH_PASSWORD
 //
 // Settings come from the environment (.env locally, secrets in the Action).
@@ -14,7 +15,8 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows, craftFlips } from './watch.mjs';
+import { fetchWatch, kitRows, craftFlips, holdFlips } from './watch.mjs';
+import { fetchTsm, salesFor } from './tsm.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
 
@@ -104,6 +106,9 @@ const history = repeat ? dropLastHour(saved) : saved;
 const { flips } = findDeals(listings, history, items);
 await fs.mkdir(file('data/'), { recursive: true });
 const watch = await fetchWatch(file('data/watch-days.json'));
+// What sells (TSM): on each watch row, for the hold flips
+const tsm = watch && await fetchTsm(file('data/tsm.json'));
+for (const r of watch || []) { const s = salesFor(tsm, r.id); if (s) r.sales = s; }
 
 // Floods (scripts/floods.mjs): noted each hour; a flooded row says so, and once enough have
 // cleared, how long they usually take
@@ -148,7 +153,8 @@ if (watch) {
   await fs.writeFile(file('log/calls.json'), `${JSON.stringify(calls)}\n`);
 }
 // Craft flips go with the flips, the best first
-if (watch) flips.push(...craftFlips(watch, RULES));
+// Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
+if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
 
 const page = {

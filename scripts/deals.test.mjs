@@ -165,3 +165,27 @@ test('flood clearing: was flooded, much of it gone, the price still low', () => 
   assert.equal(isClearing({ ...essence, now: 31000 }), false); // the price has nearly caught up (89%)
   assert.equal(isClearing({ ...essence, listedPeak: 350 }), false); // never was a flood
 });
+
+import { holdFlips } from './watch.mjs';
+import { parseCsv } from './tsm.mjs';
+
+test('tsm files: numbers by item, names with commas in quotes', () => {
+  const csv = 'itemId,name,avgSalePrice,saleRate,soldPerDay,updatedAt\n7076,Essence of Earth,36480,0.455,127.4,2026-12-03T01:02:23Z\n1,"Oil, Brilliant",5,0.5,2,x\n';
+  assert.deepEqual(parseCsv(csv), { 7076: { avgSalePrice: 36480, saleRate: 0.455, soldPerDay: 127.4 }, 1: { avgSalePrice: 5, saleRate: 0.5, soldPerDay: 2 } });
+});
+
+test('hold flips: cheap, sells well, worth the wait; not while a flood grows', () => {
+  const rules = { cut: 0.05, minProfit: 10000 };
+  const essence = { id: 7076, name: 'Essence of Earth', now: 25000, usual: 35000, label: 'cheap', clearing: true, flood: { days: null },
+    sales: { avg: 36480, perDay: 127.4, rate: 0.455 } };
+  const [f] = holdFlips([essence], rules);
+  assert.equal(f.units, 12); // a tenth of a day's sales, under 50g
+  assert.equal(f.usual, 35000); // the lower of usual and the sale average
+  assert.equal(f.profit, Math.round(12 * (35000 * 0.95 - 25000)));
+  assert.equal(holdFlips([{ ...essence, clearing: false }], rules).length, 0); // flood still growing
+  assert.equal(holdFlips([{ ...essence, sales: { ...essence.sales, rate: 0.2 } }], rules).length, 0); // barely sells
+  assert.equal(holdFlips([{ ...essence, now: 31000 }], rules).length, 0); // not worth holding
+  assert.equal(holdFlips([{ ...essence, label: 'normal' }], rules).length, 0);
+  assert.equal(holdFlips([{ ...essence, clearing: false, flood: null, listed: 968, listedUsual: 130 }], rules).length, 0); // 7x listed, not logged yet
+  assert.deepEqual(f.why, ['the flood is selling off', '29% under its usual', 'about 127 sell a day', '46% of listings sell']);
+});

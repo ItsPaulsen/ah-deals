@@ -196,7 +196,41 @@ export function craftFlips(rows, { cut, minProfit }) {
   });
 }
 
-const KIT_ORDER = { buy: 0, soon: 1, wait: 2, none: 3 };
+// Hold flips: buy what's cheap now and sell it in a few days, once it's back. Only what really
+// sells (TSM's sales, scripts/tsm.mjs): at least 20 a day across EU and a third of its listings,
+// so it doesn't sit on the auction house. Not while a flood is still growing (Mojo on 4 Dec:
+// 0g91 and falling, 7 times the usual listed); a flood clearing is the best of them.
+// Sold at the lower of its usual and what it sold for on average, after the cut, and only when
+// that's at least 15% over the price now: holding for days has to be worth it.
+// How many: no more than a tenth of a day's sales across EU (so they sell) or HOLD_BUDGET
+export const HOLD = { minPerDay: 20, minRate: 0.33, minGain: 0.15, budget: 500000 }; // budget: 50g
+export function holdFlips(rows, { cut, minProfit }) {
+  return rows.flatMap((r) => {
+    const s = r.sales;
+    const flooded = r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual);
+    if (!r.now || !r.usual || !s || r.hidden || r.label !== 'cheap' || (flooded && !r.clearing)) return [];
+    if (s.perDay < HOLD.minPerDay || s.rate < HOLD.minRate) return [];
+    const sell = Math.round(s.avg ? Math.min(r.usual, s.avg) : r.usual);
+    const each = sell * (1 - cut) - r.now;
+    if (each < HOLD.minGain * r.now) return [];
+    const units = Math.min(Math.floor(s.perDay / 10), Math.floor(HOLD.budget / r.now));
+    const profit = Math.round(units * each);
+    if (units < 1 || profit < minProfit) return [];
+    // Why it should sell for more later, in plain words for the row
+    const why = [
+      r.clearing ? 'the flood is selling off' : null,
+      `${Math.round((1 - r.now / r.usual) * 100)}% under its usual`,
+      `about ${Math.round(s.perDay)} sell a day`,
+      `${Math.round(s.rate * 100)}% of listings sell`,
+    ].filter(Boolean);
+    return [{
+      id: r.id, name: r.name, quality: r.quality, icon: r.icon, hold: true, clearing: !!r.clearing,
+      units, maxPrice: r.now, usual: sell, cost: units * r.now, profit, why,
+    }];
+  });
+}
+
+const KIT_ORDER ={ buy: 0, soon: 1, wait: 2, none: 3 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a

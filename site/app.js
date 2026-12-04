@@ -224,13 +224,15 @@ function watchHtml(rows) {
 // total to pay for it
 // A craft flip reads the same way: make this many, from these mats (their full names on
 // pointing at it), then sell
+// A hold flip too, but sold once the price is back, not now: "hold, then sell at". Why it
+// should sell for more later on pointing at it
 const craftSub = (d) => `<span class="row__do">Craft ${d.units}</span> · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
 function rowHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">${d.craft ? craftSub(d) : `<span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each`} · sell at ${money(d.usual)}</div>
+      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `<span class="row__do">Buy ${d.units.toLocaleString('en-GB')}</span> · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>
@@ -282,7 +284,8 @@ function emptyText() {
 }
 
 const NOTES = {
-  flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.`,
+  // TSM's terms: credit it, with a link, wherever its data is shown (the hold flips)
+  flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
   kit: () => 'Good price: the lower of its usual and the 60-day value.',
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
