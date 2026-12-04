@@ -190,8 +190,8 @@ function sparkline(d) {
 }
 
 // A row: the item and why it's watched; its week as a line; the price now and its ticker
-// Supply beside the count: "1,413, usually ~400", the count bare (the user: "listed" isn't
-// needed; what it counts on pointing at it). An arrow and a percentage
+// Supply beside the count: "1,413 for sale, usually ~400". "For sale", not "listed" (AH jargon)
+// nor a bare number (read as a price at a glance): the user's pick, 4 Dec. An arrow and a percentage
 // here read as a second price change (Mojo's +231% looked like its price), so plain numbers.
 // Only when it's well off its usual (a third either way): a small wobble says nothing
 // A usual is a rough thing: said to one figure (968 → 1,000, 427 → 400), not as a count
@@ -213,7 +213,7 @@ const clearing = '<span class="row__do">Buy now, flood clearing</span>';
 // The line under the name: flooded or clearing, then the units on the auction house. Not why it's watched: the list is
 // for knowing what to buy and sell, not what each thing is for
 function watchRow(d) {
-  const listed = d.listed ? `<span title="Units on the auction house">${d.listed.toLocaleString('en-GB')}</span>${supply(d)}` : '';
+  const listed = d.listed ? `${d.listed.toLocaleString('en-GB')} for sale${supply(d)}` : '';
   const sub = [d.clearing ? clearing : d.flood && flooded(d.flood), listed].filter(Boolean).join(' · ');
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
