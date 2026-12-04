@@ -61,17 +61,21 @@ function totals(rows) {
 // units: the units listed each hour, per item (not gear variants), from 4 Dec 2026: what
 // sellers hold back or pile in (a buyout: listed falls and the price jumps; a pile-in: listed
 // climbs after a jump), to learn from once there are weeks of it
-// sold: units estimated bought since the hour before (scripts/sales.mjs), per item, from 4 Dec;
-// null for an hour it couldn't be told (stored as 0 then, as hours it sold none)
-export function addHour(history, ts, listings, days = 14, sold = null) {
-  const next = { hours: [...history.hours, ts], items: {}, units: {}, sold: {} };
+// sold, cancelled: units estimated bought, and taken down, since the hour before
+// (scripts/sales.mjs boughtSince), per item, from 4 Dec. told: 1 for each hour that could be
+// told (a snapshot an hour before), 0 when not: then its sold and cancelled are 0 but unknown
+export function addHour(history, ts, listings, days = 14, moves = null) {
+  const next = { hours: [...history.hours, ts], items: {}, units: {}, sold: {}, cancelled: {} };
   const width = next.hours.length;
+  next.told = [...(history.told || new Array(width - 1).fill(0)), moves ? 1 : 0];
   for (const [id, row] of Object.entries(history.items)) next.items[id] = [...row, 0];
-  for (const key of ['units', 'sold']) for (const [id, row] of Object.entries(history[key] || {})) next[key][id] = [...row, 0];
-  for (const [id, n] of Object.entries(sold || {})) {
-    const row = next.sold[id] || new Array(width).fill(0);
-    row[width - 1] = n;
-    next.sold[id] = row;
+  for (const key of ['units', 'sold', 'cancelled']) for (const [id, row] of Object.entries(history[key] || {})) next[key][id] = [...row, 0];
+  for (const [key, from] of [['sold', moves?.bought], ['cancelled', moves?.cancelled]]) {
+    for (const [id, n] of Object.entries(from || {})) {
+      const row = next[key][id] || new Array(width).fill(0);
+      row[width - 1] = n;
+      next[key][id] = row;
+    }
   }
   for (const [id, prices] of Object.entries(listings)) {
     const row = next.items[id] || new Array(width).fill(0);
@@ -85,7 +89,8 @@ export function addHour(history, ts, listings, days = 14, sold = null) {
   const keepFrom = next.hours.findIndex((h) => h >= ts - days * 86400);
   if (keepFrom > 0) {
     next.hours = next.hours.slice(keepFrom);
-    for (const key of ['items', 'units', 'sold']) {
+    next.told = next.told.slice(keepFrom);
+    for (const key of ['items', 'units', 'sold', 'cancelled']) {
       for (const id of Object.keys(next[key])) {
         next[key][id] = next[key][id].slice(keepFrom);
         if (next[key][id].every((p) => p === 0)) delete next[key][id];

@@ -26,17 +26,49 @@ export function snapshot(auctions, keyOf) {
   return out;
 }
 
-// { key: units estimated bought } between the last snapshot and this one; null when there's no
-// last one, or it's too old to tell. lowest: { key: cheapest unit price now }
+// { bought: { key: units }, cancelled: { key: units } } between the last snapshot and this one;
+// null when there's no last one, or it's too old to tell. lowest: { key: cheapest unit price now }
+// Cancelled: gone with time left, priced over the cheapest left: a seller taking it down to post
+// lower (or a buyer who also took dearer ones: then it's a sale missed, the rarer case)
 export function boughtSince(last, now, lowest) {
   if (typeof last?.ts !== 'number' || now.ts - last.ts > MAX_GAP || now.ts <= last.ts) return null;
   const bought = {};
+  const cancelled = {};
+  const add = (to, key, n) => { to[key] = (to[key] || 0) + n; };
   for (const [id, [key, unit, qty, long]] of Object.entries(last.auctions)) {
     if (key.includes(':')) continue;
     const left = now.auctions[id];
     // Part of a stack bought: the same auction, fewer units (only buyers take some)
-    if (left) { if (left[2] < qty) bought[key] = (bought[key] || 0) + qty - left[2]; continue; }
-    if (long && (!lowest[key] || unit <= lowest[key])) bought[key] = (bought[key] || 0) + qty;
+    if (left) { if (left[2] < qty) add(bought, key, qty - left[2]); continue; }
+    if (!long) continue;
+    add(!lowest[key] || unit <= lowest[key] ? bought : cancelled, key, qty);
   }
-  return bought;
+  return { bought, cancelled };
+}
+
+// How an item trades here over the last `hours` hours that could be told (history: scripts/deals.mjs
+// addHour, with told, sold and cancelled), or null with under MIN_TOLD of them:
+//   boughtPerDay     units bought a day here
+//   cancelledPerDay  units taken down a day (mostly to undercut)
+//   churn            the share of what left that was taken down, not bought (0.7: undercut war)
+//   turnover         a day's buying over the units usually up (0.5: half the stock sells a day)
+const MIN_TOLD = 24;
+export function tradeOf(history, key, hours = 72) {
+  // Every row is as long as history.hours (addHour), so the last `hours` line up
+  const from = Math.max(0, history.hours.length - hours);
+  const told = (history.told || []).slice(from);
+  const n = told.filter(Boolean).length;
+  if (n < MIN_TOLD) return null;
+  const sum = (row) => (row || []).slice(from).reduce((t, v, i) => t + (told[i] ? v : 0), 0);
+  const bought = sum(history.sold?.[key]);
+  const cancelled = sum(history.cancelled?.[key]);
+  const units = (history.units?.[key] || []).slice(-hours).filter(Boolean).sort((a, b) => a - b);
+  const usualUnits = units.length ? units[units.length >> 1] : 0;
+  const perDay = (x) => Math.round((x * 24) / n * 10) / 10;
+  return {
+    boughtPerDay: perDay(bought),
+    cancelledPerDay: perDay(cancelled),
+    churn: bought + cancelled ? Math.round((cancelled / (bought + cancelled)) * 100) / 100 : null,
+    turnover: usualUnits ? Math.round(((bought * 24) / n / usualUnits) * 100) / 100 : null,
+  };
 }

@@ -327,7 +327,7 @@ test('the price to count on: the usual, or lower after a fortnight that swung wi
   assert.equal(safePrice(mojo.slice(0, 5), 11000), 11000); // too few days: the usual
 });
 
-import { snapshot, boughtSince } from './sales.mjs';
+import { snapshot, boughtSince, tradeOf } from './sales.mjs';
 
 test('bought: long auctions gone at or under the cheapest left; dearer ones may be undercut cancels', () => {
   const key = (a) => String(a.item.id);
@@ -344,9 +344,15 @@ test('bought: long auctions gone at or under the cheapest left; dearer ones may 
   ], key) };
   last.auctions[9] = ['7', 305, 10, 1]; // 10 at 3g05, 6 of them bought
   now.auctions[9] = ['7', 305, 4, 1];
-  assert.deepEqual(boughtSince(last, now, { 7: 305 }), { 7: 11, 8: 2 });
+  assert.deepEqual(boughtSince(last, now, { 7: 305 }), { bought: { 7: 11, 8: 2 }, cancelled: { 7: 4 } });
   assert.equal(boughtSince(last, { ...now, ts: 4 * 3600 }, { 7: 305 }), null); // too long between
   assert.equal(boughtSince(null, now, {}), null);
-  const h = addHour({ hours: [0], items: { 7: [300] } }, 3600, { 7: [[310, 1]] }, 14, { 7: 5 });
-  assert.deepEqual(h.sold, { 7: [0, 5] });
+  const h = addHour({ hours: [0], items: { 7: [300] } }, 3600, { 7: [[310, 1]] }, 14, { bought: { 7: 5 }, cancelled: { 7: 4 } });
+  assert.deepEqual([h.sold, h.cancelled, h.told], [{ 7: [0, 5] }, { 7: [0, 4] }, [0, 1]]);
+  // Three days of hours: each hour 2 bought and 6 taken down, 40 up: an undercut war
+  let w = { hours: [], items: {} };
+  for (let i = 0; i < 72; i++) w = addHour(w, i * 3600, { 7: [[300, 40]] }, 14, i ? { bought: { 7: 2 }, cancelled: { 7: 6 } } : null);
+  assert.deepEqual(tradeOf(w, '7'), { boughtPerDay: 48, cancelledPerDay: 144, churn: 0.75, turnover: 1.2 });
+  assert.equal(tradeOf(addHour({ hours: [], items: {} }, 0, { 7: [[300, 40]] }), '7'), null); // too few hours told
+  assert.equal(riskOf({ units: 5, usual: 300, trade: { churn: 0.85, boughtPerDay: 48 } }, { avg: 300, perDay: 500, rate: 0.5 }).level, 'high');
 });

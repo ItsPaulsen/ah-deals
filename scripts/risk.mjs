@@ -3,7 +3,8 @@
 // The riskiest reason decides it.
 //
 // sales: TSM's region sales (scripts/tsm.mjs): { avg, perDay, rate }; null when TSM has none
-// f:     the flip: units, usual (where it's sold), clearing (a flood selling off), hold (sold
+// f:     the flip: units, usual (where it's sold), trade (how it trades here, or null),
+//        clearing (a flood selling off), hold (sold
 //        in days, not now), lasted (a quick flip: as cheap an hour ago too; false when it's new
 //        this hour, and likely gone by the time it's seen)
 
@@ -15,6 +16,11 @@ export const RISK = {
   slowRate: 0.15,    // a smaller share of listings sell than this: high
   okRate: 0.25,      // under this: medium
   share: 0.1,        // buying more than this share of a day's EU sales: may take days to sell
+  // How it trades here (scripts/sales.mjs tradeOf): the share of what leaves the AH that's taken
+  // down to post lower rather than bought. First guesses (4 Dec 2026), to check against what
+  // learn shows once there are weeks of it: Essence of Earth's undercut war is the kind to avoid
+  war: 0.8,          // at or over: high, an undercut war
+  churn: 0.6,        // at or over: medium
 };
 
 const ORDER = { low: 0, medium: 1, high: 2 };
@@ -30,6 +36,13 @@ export function riskOf(f, sales) {
     if (f.units > Math.max(1, sales.perDay * RISK.share)) add('medium', `${f.units} is a lot: about ${Math.round(sales.perDay)} sell a day across EU`);
     if (sales.avg && f.usual > sales.avg * 1.1) add('medium', `sells for ${Math.round((f.usual / sales.avg - 1) * 100)}% more here than it usually sells for`);
   }
+  const t = f.trade;
+  if (t?.churn !== null && t?.churn !== undefined) {
+    const pct = `${Math.round(t.churn * 100)}% of what leaves is taken down to undercut, not bought`;
+    if (t.churn >= RISK.war) add('high', `an undercut war here: ${pct}`);
+    else if (t.churn >= RISK.churn) add('medium', `lots of undercutting here: ${pct}`);
+  }
+  if (t && f.units > Math.max(1, t.boughtPerDay)) add('medium', `about ${Math.round(t.boughtPerDay)} bought a day here`);
   if (f.lasted === false) add('medium', 'only just listed: someone may buy it first');
   if (f.clearing) add('medium', 'a flood is selling off: it may dip again');
   if (f.hold) add('medium', 'you hold it for days: prices move fast this early in the game');

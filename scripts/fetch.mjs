@@ -20,7 +20,7 @@ import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, craftFlips, holdFlips, holdingRows, notHeld, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
-import { snapshot, boughtSince } from './sales.mjs';
+import { snapshot, boughtSince, tradeOf } from './sales.mjs';
 import { riskOf } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -163,6 +163,8 @@ if (watch) {
 }
 // Craft flips go with the flips, the best first
 // Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
+// How each trades here (scripts/sales.mjs): bought or taken down to undercut, the last 3 days
+for (const r of watch || []) r.trade = tradeOf(history, String(r.id));
 if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user holds goes first: sell, cut the loss, keep holding, then raid kit stock, in that order. And no hold flips
@@ -177,7 +179,7 @@ const peaks = Object.fromEntries(holdings.map((h) => [h.id, Math.max(0, ...(days
 const mine = watch ? holdingRows(watch, holdings, RULES, undefined, peaks).sort((a, b) => MINE_ORDER[a.call] - MINE_ORDER[b.call]) : [];
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
-if (tsm) for (const f of flips) f.risk = riskOf(f, salesFor(tsm, f.id));
+if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...mine, ...notHeld(flips, holdings));
 
 const page = {
@@ -200,9 +202,10 @@ await fs.writeFile(file('data/items.json'), JSON.stringify(items));
 if (repeat) {
   console.log('Same snapshot as last run: history unchanged');
 } else {
-  const bought = boughtSince(await readJson('data/auctions-last.json.gz', null, true), auctionsNow, lowestNow);
-  console.log(bought ? `Bought since the last snapshot: ${Object.values(bought).reduce((t, n) => t + n, 0)} units of ${Object.keys(bought).length} items` : 'Bought: no snapshot an hour before to compare');
-  const next = { ...addHour(history, now, listings, 14, bought), fingerprint };
+  const moves = boughtSince(await readJson('data/auctions-last.json.gz', null, true), auctionsNow, lowestNow);
+  const total = (m) => Object.values(m).reduce((t, n) => t + n, 0);
+  console.log(moves ? `Since the last snapshot: ${total(moves.bought)} units bought, ${total(moves.cancelled)} taken down` : 'Bought: no snapshot an hour before to compare');
+  const next = { ...addHour(history, now, listings, 14, moves), fingerprint };
   await fs.writeFile(file('data/history.json.gz'), gzipSync(JSON.stringify(next)));
   await fs.writeFile(file('data/auctions-last.json.gz'), gzipSync(JSON.stringify(auctionsNow)));
 }
@@ -225,5 +228,5 @@ if (!repeat && tsm) {
 function dropLastHour(h) {
   const drop = (rows) => Object.fromEntries(Object.entries(rows || {})
     .map(([key, row]) => [key, row.slice(0, -1)]).filter(([, row]) => row.some((p) => p > 0)));
-  return { hours: h.hours.slice(0, -1), items: drop(h.items), units: drop(h.units), sold: drop(h.sold) };
+  return { hours: h.hours.slice(0, -1), items: drop(h.items), units: drop(h.units), sold: drop(h.sold), cancelled: drop(h.cancelled), told: (h.told || []).slice(0, -1) };
 }
