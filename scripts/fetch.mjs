@@ -209,6 +209,7 @@ if (!repeat && tsm) {
   for (const [key, ps] of Object.entries(listings)) if (!key.includes(':') && (salesFor(tsm, key)?.perDay || 0) >= 20) prices[key] = ps[0][0];
   const next = addToRecord(record, now, prices);
   await fs.writeFile(file('data/weekparts.json'), JSON.stringify(next));
+  console.log(`Weekly timing: ${Object.keys(prices).length} busy items this hour, ${Object.keys(next.weeks).length} weeks kept`);
   const timing = updateTiming(await readJson('log/timing.json', { open: {}, done: [] }), next, now);
   await fs.writeFile(file('log/timing.json'), `${JSON.stringify(timing)}\n`);
 }
