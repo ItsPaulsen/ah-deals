@@ -124,5 +124,7 @@ export function capToPace(f, prices, boughtPerDay, cut) {
       maxPrice = p;
     }
   }
-  return { ...f, units, cost, maxPrice, profit: Math.round(units * f.usual * (1 - cut) - cost), of: f.units };
+  // The row just says how many; why fewer goes in the hover text, for whoever wonders
+  const why = f.why && [...f.why, `${units} of ${f.units} cheap: about ${PACE_DAYS} days of what sells here`];
+  return { ...f, units, cost, maxPrice, profit: Math.round(units * f.usual * (1 - cut) - cost), of: f.units, ...(why && { why }) };
 }

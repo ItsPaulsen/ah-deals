@@ -400,6 +400,7 @@ test('slide: the last 3 hours against 6 hours before; buys capped at 2 days of b
   assert.equal(c.profit, Math.round(40 * 400 * 0.95 - 8400));
   assert.equal(capToPace(flip, prices, null, 0.05), flip); // no pace yet: as it was
   assert.equal(capToPace(flip, prices, 60, 0.05), flip); // sells fast enough
-  const hold = capToPace({ hold: true, units: 12, maxPrice: 25000, usual: 35000 }, [], 3.4, 0.05);
+  const hold = capToPace({ hold: true, units: 12, maxPrice: 25000, usual: 35000, why: ['29% under its usual'] }, [], 3.4, 0.05);
   assert.deepEqual([hold.units, hold.cost], [6, 150000]);
+  assert.deepEqual(hold.why, ['29% under its usual', '6 of 12 cheap: about 2 days of what sells here']);
 });
