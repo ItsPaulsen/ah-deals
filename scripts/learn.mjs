@@ -9,7 +9,7 @@ const read = async (f, empty) => { try { return JSON.parse(await fs.readFile(new
 const calls = await read('calls.json', { open: [], done: [] });
 const floods = await read('floods.json', { open: {}, done: [] });
 
-const WORDS = { cheap: 'Cheap (price went up after)', high: 'High (price went down after)', rising: 'Rising (kept rising after)' };
+const WORDS = { cheap: 'Cheap (price went up after)', clearing: 'Flood clearing (price went up after)', high: 'High (price went down after)', rising: 'Rising (kept rising after)' };
 console.log(`Calls: ${calls.open.length} waiting, ${calls.done.length} checked a week on`);
 for (const [call, s] of Object.entries(summary(calls))) {
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');

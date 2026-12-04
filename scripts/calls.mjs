@@ -1,8 +1,8 @@
-// Calls: were they right? Once a day per item, each call the page makes (cheap, high, and the
-// raid kit's "Buy now, rising") is noted with its price, then checked 3 and 7 days on. Kept
+// Calls: were they right? Once a day per item, each call the page makes (cheap, high, a flood
+// clearing, and the raid kit's "Buy now, rising") is noted with its price, then checked 3 and 7 days on. Kept
 // in log/calls.json (committed, as floods: a few KB a month). Read with `npm run learn`.
 //
-// Right means: cheap, the price went up; high, it went down; rising, it went on up (so
+// Right means: cheap or clearing, the price went up; high, it went down; rising, it went on up (so
 // buying then beat waiting).
 
 const DAY = 86400;
@@ -10,7 +10,7 @@ const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.le
 
 // The calls in this hour's rows: watch labels and the kit's rising ones
 export function callsNow(watch, kit) {
-  const out = watch.filter((r) => r.now && (r.label === 'cheap' || r.label === 'high')).map((r) => ({ id: r.id, call: r.label, price: r.now }));
+  const out = watch.filter((r) => r.now && (r.label === 'cheap' || r.label === 'high')).map((r) => ({ id: r.id, call: r.clearing ? 'clearing' : r.label, price: r.now }));
   for (const r of kit || []) if (r.call === 'soon') out.push({ id: r.id, call: 'rising', price: r.now });
   return out;
 }
@@ -40,7 +40,7 @@ const right = (c, after) => (c.call === 'high' ? after < c.price : after > c.pri
 // middle price change after 7 (as a fraction)
 export function summary(log) {
   const out = {};
-  for (const call of ['cheap', 'high', 'rising']) {
+  for (const call of ['cheap', 'clearing', 'high', 'rising']) {
     const all = [...log.done, ...log.open].filter((c) => c.call === call);
     const at3 = all.filter((c) => c.after3 !== undefined);
     const at7 = log.done.filter((c) => c.call === call);

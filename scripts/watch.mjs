@@ -6,16 +6,20 @@
 // so one cheap auction doesn't make an item look cheap, and today and the week are the same
 // kind of price.
 // Hourly: one market request for every item (price now, units listed, 60-day value).
-// Daily: each item's last week, hour by hour (price to buy a few, units listed), cached in
+// Daily: each item's last two weeks, hour by hour (price to buy a few, units listed), cached in
 // data/watch-days.json. Each day's price is the middle of its hours; units listed are
 // compared with the same hour on the days before, as more are listed in the evening.
+// Usual price: the last 14 days, recent days counting more, one odd day not moving it (as TSM's
+// market value). A plain week's middle lagged a slow slide: Essence of Earth's "usual 3g50"
+// when it had sat near 3g20 for a fortnight.
 
 import fs from 'node:fs/promises';
+import { isClearing } from './floods.mjs';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
 const DAYS_REFRESH = 20 * 3600; // re-pull the week once it's this old (seconds)
-const DAYS_VERSION = 3; // the cache's shape: [hour ('2026-12-03T20'), price to buy a few, units listed]
+const DAYS_VERSION = 4; // the cache's shape: [hour ('2026-12-03T20'), price to buy a few, units listed]
 
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
@@ -94,6 +98,18 @@ export const WATCH = [
   { id: 8171, note: 'Leatherworking', name: 'Rugged Hide', hidden: true },
 ];
 
+// The usual price from daily prices (oldest first): their weighted middle, each day counting
+// half as much as the one a week after it. A middle, so one odd day can't move it
+const HALF_LIFE = 7; // days
+export function usualPrice(days) {
+  const v = days.map((p, i) => [p, 0.5 ** ((days.length - 1 - i) / HALF_LIFE)]).filter(([p]) => p).sort((a, b) => a[0] - b[0]);
+  if (v.length < 3) return 0;
+  const half = v.reduce((t, [, w]) => t + w, 0) / 2;
+  let acc = 0;
+  for (const [p, w] of v) { acc += w; if (acc >= half) return Math.round(p); }
+  return 0;
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function get(path) {
@@ -142,12 +158,12 @@ export const KIT = [
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-// When to buy: at or under a good price (the lower of the week's usual and the 60-day value),
+// When to buy: at or under a good price (the lower of the usual price and the 60-day value),
 // now too when it's been climbing all week ("Buy now, rising": waiting costs more) (the last 3 days 5% over the first 3), else wait.
 // Not listed yet: none
-export function kitCall(now, week, value60 = 0) {
+export function kitCall(now, week, value60 = 0, usual = 0) {
   if (!now) return { call: 'none', good: 0 };
-  const usual = week.length >= 3 ? median(week) : 0;
+  usual ||= week.length >= 3 ? median(week) : 0;
   const good = Math.round(usual && value60 ? Math.min(usual, value60) : usual || value60);
   if (!good || now <= good) return { call: good ? 'buy' : 'wait', good };
   const rising = week.length >= 4 && mean(week.slice(-3)) > mean(week.slice(0, 3)) * 1.05;
@@ -197,27 +213,30 @@ export function kitRows(rows) {
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
     return {
       ...r,
-      ...kitCall(r.now, r.week, r.value60),
+      ...kitCall(r.now, r.week, r.value60, r.usual),
       mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
 }
 
-// From an item's hours: the last 7 whole days' prices (each the middle of its hours; today's
-// is still moving), and the units listed at this hour on each earlier day
-function fromHours(hours) {
-  const now = new Date().toISOString();
+// From an item's hours: the last 14 whole days' prices (each the middle of its hours; today's
+// is still moving), the units listed at this hour on each earlier day, and the most listed in
+// the last 3 days (for a flood clearing)
+export function fromHours(hours, now = new Date().toISOString()) {
   const today = now.slice(0, 10);
   const hour = now.slice(11, 13);
   const byDay = new Map();
   const counts = [];
+  const since = new Date(Date.parse(now) - 3 * 86400000).toISOString().slice(0, 13);
+  let peak = 0;
   for (const [ts, price, qty] of hours) {
+    if (ts >= since) peak = Math.max(peak, qty);
     if (ts.startsWith(today)) continue;
     if (price) byDay.set(ts.slice(0, 10), [...(byDay.get(ts.slice(0, 10)) || []), price]);
     if (qty && ts.slice(11, 13) === hour) counts.push(qty);
   }
-  const week = [...byDay.keys()].sort().slice(-7).map((d) => Math.round(median(byDay.get(d))));
-  return { week, counts: counts.slice(-7) };
+  const days = [...byDay.keys()].sort().slice(-14).map((d) => Math.round(median(byDay.get(d))));
+  return { week: days.slice(-7), days, counts: counts.slice(-7), peak };
 }
 
 // Rows for the page, or null when Forever AH can't be reached (the page says so)
@@ -227,12 +246,12 @@ export async function fetchWatch(daysFile) {
     const market = await get(`/v1/houses/${HOUSE}/market?ids=${ids}&limit=${WATCH.length}`);
     const byId = new Map(market.rows.map((r) => [r.item.item_id, r]));
 
-    // The week, once a day, one item a second
+    // Two weeks, once a day, one item a second
     let days = {};
     try { days = JSON.parse(await fs.readFile(daysFile, 'utf8')); } catch { /* first run */ }
     const now = Math.floor(Date.now() / 1000);
     if (days.v !== DAYS_VERSION || !days.fetched || now - days.fetched > DAYS_REFRESH) {
-      const from = new Date((now - 8 * 86400) * 1000).toISOString();
+      const from = new Date((now - 15 * 86400) * 1000).toISOString();
       const items = {};
       for (const { id } of WATCH) {
         await sleep(1100);
@@ -241,28 +260,34 @@ export async function fetchWatch(daysFile) {
       }
       days = { v: DAYS_VERSION, fetched: now, items };
       await fs.writeFile(daysFile, JSON.stringify(days));
-      console.log('Watch list: pulled the week for each item');
+      console.log('Watch list: pulled two weeks for each item');
     }
 
     const rows = WATCH.map(({ id, note, name, hidden }) => {
       const r = byId.get(id);
-      const { week, counts } = fromHours(days.items?.[id] || []);
+      const { week, days: daily, counts, peak } = fromHours(days.items?.[id] || []);
       const price = r?.current?.p10_unit || r?.current?.min_unit || 0;
-      return {
+      const listed = r?.current?.quantity || 0;
+      const row = {
         id,
         note,
         ...(hidden && { hidden }),
         name: r?.item?.name || name || `Item ${id}`,
         quality: (r?.item?.quality || 'common').toLowerCase(),
         now: price,
-        listed: r?.current?.quantity || 0,
+        listed,
         listedUsual: counts.length ? Math.round(median(counts)) : 0, // units listed at this hour, usually
+        listedPeak: Math.max(peak, listed), // the most listed in the last 3 days
+        usual: usualPrice(daily),
         weekLow: week.length ? Math.min(...week) : 0,
         weekHigh: week.length ? Math.max(...week) : 0,
         week, // price to buy a few each day, oldest first: the row's line
         value60: r?.stats?.historical_value || 0,
         label: price ? label(price, week, r?.stats?.historical_value) : 'none',
       };
+      // A flood clearing is the time to buy: shown with the cheap ones, whatever its week
+      if (isClearing(row)) Object.assign(row, { clearing: true, label: 'cheap' });
+      return row;
     });
     return rows.sort((a, b) => (ORDER[a.label] ?? 3) - (ORDER[b.label] ?? 3));
   } catch (err) {

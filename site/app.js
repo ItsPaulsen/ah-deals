@@ -111,21 +111,26 @@ const RAIDS_OPEN = Date.UTC(2026, 11, 9);
 // Under the card, on the Watch tab: when raids open, while that's still ahead
 const raidNote = () => (Date.now() < RAIDS_OPEN ? 'Raids open Wednesday 9 December. ' : '');
 
-// The ticker under the price: how far today is from the week's usual (its middle day), with
+// The ticker under the price: how far today is from its usual (the last 2 weeks, recent days
+// counting more: scripts/watch.mjs), with
 // an arrow that follows the line: right and down when under, right and up when over. Coloured by the call, like the line
 const median = (xs) => { const v = [...xs].sort((x, y) => x - y); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const ARROW = {
   down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 4v5H4"/></svg>',
   up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
 };
-// Today against the week's usual, as a fraction (-0.11 = 11% under); null without a week
-const offWeek = (d) => (d.now && d.week?.length >= 2 ? d.now / median(d.week) - 1 : null);
+// Today against its usual, as a fraction (-0.11 = 11% under); null without one (the week's
+// middle for data from before the usual was sent)
+const offWeek = (d) => {
+  const usual = d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
+  return d.now && usual ? d.now / usual - 1 : null;
+};
 
 function ticker(d) {
   const off = offWeek(d);
   if (off === null) return '';
   const pct = Math.round(off * 100);
-  const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} its usual this week` : 'At its usual this week';
+  const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} its usual` : 'At its usual';
   return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
 
@@ -162,11 +167,15 @@ function supply(d) {
 // Flooded (far more listed than usual, the price down): said first, with how long floods take to clear once enough have (scripts/floods.mjs)
 const flooded = (f) => (f.days ? `Flooded, usually back in ${f.days} day${f.days === 1 ? '' : 's'}` : 'Flooded');
 
-// The line under the name: flooded, then units listed. Not why it's watched: the list is
+// A flood clearing (scripts/floods.mjs): the call to act on, so said as the job, in the text
+// colour, as the kit's "Buy now"
+const clearing = '<span class="row__do">Buy now, flood clearing</span>';
+
+// The line under the name: flooded or clearing, then units listed. Not why it's watched: the list is
 // for knowing what to buy and sell, not what each thing is for
 function watchRow(d) {
   const listed = d.listed ? `${d.listed.toLocaleString('en-GB')} listed${supply(d)}` : '';
-  const sub = [d.flood && flooded(d.flood), listed].filter(Boolean).join(' · ');
+  const sub = [d.clearing ? clearing : d.flood && flooded(d.flood), listed].filter(Boolean).join(' · ');
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
@@ -197,8 +206,9 @@ function watchHtml(rows) {
     // The strongest call first, by the ticker's own number: the most under in Cheap now, the
     // most over in High now; Usual price from under to over. No week yet: last
     const dir = g.label === 'high' ? -1 : 1;
+    // A flood clearing first of all: it's the one with a reason to buy today
     const items = rows.filter((d) => d.label === g.label && !d.hidden)
-      .sort((a, b) => (offWeek(a) ?? Infinity * dir) * dir - (offWeek(b) ?? Infinity * dir) * dir);
+      .sort((a, b) => (!!b.clearing - !!a.clearing) || (offWeek(a) ?? Infinity * dir) * dir - (offWeek(b) ?? Infinity * dir) * dir);
     if (!items.length) continue;
     const open = !folded.has(g.label);
     html += `<li class="group${open ? '' : ' is-shut'}">`
@@ -273,7 +283,7 @@ function emptyText() {
 
 const NOTES = {
   flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.`,
-  kit: () => 'Good price: the lower of this week’s usual and the 60-day value.',
+  kit: () => 'Good price: the lower of its usual and the 60-day value.',
   watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
 };
 

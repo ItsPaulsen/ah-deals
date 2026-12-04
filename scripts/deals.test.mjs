@@ -72,8 +72,8 @@ import { kitCall, kitRows } from './watch.mjs';
 
 test('raid kit: buy at a good price, soon when climbing, else wait', () => {
   const flat = [100, 100, 100, 100, 100];
-  assert.deepEqual(kitCall(95, flat, 120), { call: 'buy', good: 100 });
-  assert.deepEqual(kitCall(110, flat, 90), { call: 'wait', good: 90 });
+  assert.deepEqual(kitCall(95, flat, 120, 100), { call: 'buy', good: 100 });
+  assert.deepEqual(kitCall(110, flat, 90, 100), { call: 'wait', good: 90 });
   assert.equal(kitCall(130, [80, 85, 90, 100, 110, 120], 0).call, 'soon');
   assert.equal(kitCall(0, flat).call, 'none');
 });
@@ -128,4 +128,40 @@ test('calls: noted once a day, checked 3 and 7 days on', () => {
   assert.deepEqual(log.done, [{ id: 1, call: 'cheap', price: 100, day: 0, after3: 120, after7: 90 }]);
   const s = summary(log).cheap;
   assert.deepEqual([s.right3, s.checked3, s.right7, s.checked7, s.change7], [1, 1, 0, 1, -0.1]);
+});
+
+import { usualPrice, fromHours } from './watch.mjs';
+
+test('usual price: two weeks, recent days count more, one odd day does not move it', () => {
+  assert.equal(usualPrice([300, 300]), 0); // too few days
+  assert.equal(usualPrice(Array(14).fill(320)), 320);
+  // A slow slide (Essence of Earth): the old high days count less than the recent ones
+  const slide = [380, 375, 370, 360, 350, 340, 335, 330, 325, 322, 320, 318, 315, 312];
+  assert.ok(usualPrice(slide) < 340);
+  // One spike day does nothing
+  assert.equal(usualPrice([320, 320, 320, 320, 320, 320, 900]), 320);
+});
+
+test('hours: 14 days of prices, the week for the line, the most listed in 3 days', () => {
+  const hours = [];
+  for (let d = 1; d <= 16; d++) {
+    const day = `2026-11-${String(d + 10).padStart(2, '0')}`;
+    hours.push([`${day}T10`, 100 + d, d === 15 ? 950 : 200], [`${day}T11`, 100 + d, 200]);
+  }
+  const h = fromHours(hours, '2026-11-26T11:30:00Z');
+  assert.equal(h.days.length, 14); // the 26th is today: left out
+  assert.equal(h.week.length, 7);
+  assert.equal(h.days.at(-1), 115);
+  assert.equal(h.peak, 950);
+});
+
+import { isClearing } from './floods.mjs';
+
+test('flood clearing: was flooded, much of it gone, the price still low', () => {
+  const essence = { now: 25000, usual: 35000, listed: 418, listedUsual: 225, listedPeak: 1137 };
+  assert.equal(isClearing(essence), true);
+  assert.equal(isClearing({ ...essence, listed: 923, listedPeak: 923 }), false); // still flooding
+  assert.equal(isClearing({ ...essence, listed: 968, listedUsual: 130, listedPeak: 1924 }), false); // half gone, still 7x (Mojo)
+  assert.equal(isClearing({ ...essence, now: 31000 }), false); // the price has nearly caught up (89%)
+  assert.equal(isClearing({ ...essence, listedPeak: 350 }), false); // never was a flood
 });
