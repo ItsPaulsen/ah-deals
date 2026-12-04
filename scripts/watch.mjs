@@ -14,7 +14,7 @@
 // when it had sat near 3g20 for a fortnight.
 
 import fs from 'node:fs/promises';
-import { isClearing } from './floods.mjs';
+import { isClearing, isFlood } from './floods.mjs';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
@@ -209,7 +209,7 @@ export const HOLD = { minPerDay: 20, minRate: 0.25, minGain: 0.15, budget: 50000
 export function holdFlips(rows, { cut, minProfit }) {
   return rows.flatMap((r) => {
     const s = r.sales;
-    const flooded = r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual);
+    const flooded = r.flood || isFlood(r, r.usual);
     if (!r.now || !r.usual || !s || r.hidden || r.label !== 'cheap' || (flooded && !r.clearing)) return [];
     if (s.perDay < HOLD.minPerDay || s.rate < HOLD.minRate) return [];
     const sell = Math.round(s.avg ? Math.min(r.usual, s.avg) : r.usual);
@@ -256,7 +256,7 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
     if (!r?.usual || !r.now) return [];
     const target = sellAt || Math.round(r.sales?.avg ? Math.min(r.usual, r.sales.avg) : r.usual);
     const patient = until && today < until;
-    const flooded = (r.flood || (r.listedUsual && r.listed >= 2 * r.listedUsual)) && !r.clearing;
+    const flooded = (r.flood || isFlood(r, r.usual)) && !r.clearing;
     const days = bought ? Math.floor((Date.parse(today) - Date.parse(bought)) / 86400000) : 0;
     const underPaid = target * (1 - cut) < paid;
     let call = 'hold';
