@@ -18,7 +18,7 @@ import { encrypt } from './box.mjs';
 import { fetchWatch, kitRows, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
-import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, lineOf, freshDip } from './sales.mjs';
+import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, freshDip } from './sales.mjs';
 import { riskOf, offered, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -153,8 +153,6 @@ await pool(noIcon, 16, async (id) => {
 });
 if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
 for (const d of shown) d.icon = items[d.id]?.icon || '';
-// Each row's line: the last 3 days, hour by hour, from our own hourly record (scripts/sales.mjs)
-for (const r of watch || []) { const line = lineOf(history, String(r.id), listings[String(r.id)]?.[0]?.[0]); if (line) r.line = line; }
 // Cheap only when it's a dip against those 3 days too, not a new level (scripts/sales.mjs freshDip)
 for (const r of watch || []) if (r.label === 'cheap' && !r.clearing && !freshDip(r)) r.label = 'normal';
 // The raid kit, from the watch rows (icons and all)

@@ -16,7 +16,7 @@
 import fs from 'node:fs/promises';
 import { isClearing, isFlood } from './floods.mjs';
 import { RISK } from './risk.mjs';
-import { sliding } from './sales.mjs';
+import { sliding, lineOf } from './sales.mjs';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
@@ -491,10 +491,23 @@ export async function fetchWatch(daysFile, extra = []) {
       await fs.writeFile(daysFile, JSON.stringify(days));
       console.log('Watch list: pulled two weeks for each item');
     }
+    // Each hour between the full pulls: this hour's price and units, from the market call above
+    // (no extra requests), so the hours stay current for the lines (the user, 5 Dec: 1w didn't fill)
+    const hourNow = new Date(now * 1000).toISOString().slice(0, 13);
+    const keepFrom = new Date((now - 15 * 86400) * 1000).toISOString().slice(0, 13);
+    for (const { id } of list) {
+      const c = byId.get(id)?.current;
+      const price = c?.p10_unit || c?.min_unit || 0;
+      if (!price) continue;
+      const hours = (days.items[id] || []).filter(([ts]) => ts >= keepFrom && ts !== hourNow);
+      days.items[id] = [...hours, [hourNow, price, c.quantity || 0]];
+    }
+    await fs.writeFile(daysFile, JSON.stringify(days));
 
     const rows = list.map(({ id, note, name, hidden, quality }) => {
       const r = byId.get(id);
       const { week, days: daily, counts, peak } = fromHours(days.items?.[id] || []);
+      const line = lineOf(days.items?.[id], hourNow);
       const price = r?.current?.p10_unit || r?.current?.min_unit || 0;
       const listed = r?.current?.quantity || 0;
       const row = {
@@ -511,7 +524,8 @@ export async function fetchWatch(daysFile, extra = []) {
         safe: safePrice(daily, usualPrice(daily)), // the price to count on selling at
         weekLow: week.length ? Math.min(...week) : 0,
         weekHigh: week.length ? Math.max(...week) : 0,
-        week, // price to buy a few each day, oldest first: the row's line
+        week, // price to buy a few each day, oldest first: the line before there are hours
+        ...(line && { line }), // the last week, hour by hour (scripts/sales.mjs lineOf)
         value60: r?.stats?.historical_value || 0,
         label: price ? label(price, week, r?.stats?.historical_value) : 'none',
       };

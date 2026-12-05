@@ -129,18 +129,23 @@ export function capToPace(f, prices, boughtPerDay, cut) {
   return { ...f, units, cost, maxPrice, profit: Math.round(units * f.usual * (1 - cut) - cost), of: f.units, ...(why && { why }) };
 }
 
-// The row's line: the last LINE_HOURS (a week) of the lowest price, hour by hour, each the middle of it and
-// the 2 hours before (one odd listing doesn't spike it), ending with this hour. Hours it wasn't
-// listed carry the last price. The page draws the last day, 3 days (the default: a flip's span)
-// or the week of it, as the user picks (5 Dec); hourly shows a jump, a slow slide or the evening
-// dip that a line of daily prices hides (4 Dec). Null with under 12 hours.
+// The row's line: the last LINE_HOURS (a week) of the price to buy a few (as the row's price),
+// hour by hour, each the middle of it and the 2 hours before (one odd hour doesn't spike it),
+// ending this hour. From forever-ah's hourly history, kept current each hour (watch.mjs
+// fetchWatch). Hours it wasn't listed carry the last price. The page draws the last day, 3 days
+// (the default: a flip's span) or the week of it, as the user picks (5 Dec). Null with under
+// 12 hours. hours: [[hour ('2026-12-03T20', UTC), price, units], ...], oldest first
 export const LINE_HOURS = 168;
-export function lineOf(history, key, lowestNow) {
-  const row = [...(history.items?.[key] || []), lowestNow || 0];
+export function lineOf(hours, hourNow) {
+  if (!hours?.length || !hourNow) return null;
+  const at = new Map(hours.map(([ts, p]) => [ts, p]));
+  const end = Date.parse(`${hourNow}:00:00Z`);
+  const raw = [];
+  for (let k = LINE_HOURS + 1; k >= 0; k--) raw.push(at.get(new Date(end - k * 3600000).toISOString().slice(0, 13)) || 0);
   const out = [];
   let last = 0;
-  for (let i = Math.max(0, row.length - LINE_HOURS); i < row.length; i++) {
-    const v = row.slice(Math.max(0, i - 2), i + 1).filter(Boolean).sort((a, b) => a - b);
+  for (let i = 2; i < raw.length; i++) {
+    const v = raw.slice(i - 2, i + 1).filter(Boolean).sort((a, b) => a - b);
     if (v.length) last = v[v.length >> 1];
     if (last) out.push(Math.round(last));
   }

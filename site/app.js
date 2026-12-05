@@ -3,6 +3,7 @@
 // can't be read back, kept in IndexedDB.
 
 import { itemTips, itemTooltip, tooltipBody } from './item-tips.mjs';
+import { menu } from './menu.mjs';
 
 // The data: from a secret gist the hourly run writes (scripts/publish-gist.mjs), so new data
 // isn't a Vercel deploy; the copy deployed with the site when the gist can't be reached. The
@@ -134,7 +135,11 @@ let tab = (() => { try { const t = localStorage.getItem(TAB); return TABS.includ
 // 3 days by default: a flip's span. The data holds a week of hours (scripts/sales.mjs lineOf);
 // the calls (cheap, high) don't change with it, they keep their own rules
 const RANGE = 'ah-range';
-const RANGES = { '1d': { hours: 24, words: 'last day' }, '3d': { hours: 72, words: 'last 3 days' }, '1w': { hours: 168, words: 'last week' } };
+const RANGES = {
+  '1d': { hours: 24, words: 'last day', label: '1 day' },
+  '3d': { hours: 72, words: 'last 3 days', label: '3 days' },
+  '1w': { hours: 168, words: 'last week', label: '1 week' },
+};
 const LINED = ['watch', 'kit', 'bought']; // the tabs that draw lines
 let range = (() => { try { const r = localStorage.getItem(RANGE); return RANGES[r] ? r : '3d'; } catch { return '3d'; } })();
 // The row's line over the chosen period, or null before there's one
@@ -419,7 +424,7 @@ function render() {
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
   }
-  $('range').closest('.range').hidden = !LINED.includes(tab);
+  $('range').hidden = !LINED.includes(tab);
 }
 
 let liveKey = null; // the key that opened the page, kept to open new data with
@@ -465,11 +470,17 @@ itemTips({
   side: () => 'right',
 });
 
-$('range').value = range;
-$('range').addEventListener('change', (e) => {
-  range = e.target.value;
-  try { localStorage.setItem(RANGE, range); } catch { /* storage blocked */ }
-  if (data) render();
+menu($('range'), {
+  label: 'Lines over',
+  value: range,
+  options: Object.entries(RANGES).map(([value, r]) => ({ value, label: r.label })),
+  compactIcon: 'clock',
+  align: 'end',
+  onChange: (v) => {
+    range = v;
+    try { localStorage.setItem(RANGE, range); } catch { /* storage blocked */ }
+    if (data) render();
+  },
 });
 
 for (const t of document.querySelectorAll('.tab')) {

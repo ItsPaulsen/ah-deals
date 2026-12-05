@@ -409,15 +409,18 @@ test('flips: only goods people use up; no gear, junk, recipes, or items of unkno
 
 import { lineOf, LINE_HOURS } from './sales.mjs';
 
-test('line: a week hour by hour, each the middle of 3 hours, ending now; gaps carry on', () => {
-  const row = Array(200).fill(300);
-  row[190] = 50; // one odd cheap listing: smoothed away
-  row[195] = 0; // not listed: carries the last
-  const line = lineOf({ items: { 7: row } }, '7', 280);
+test('line: a week hour by hour, each the middle of 3 hours, ending this hour; gaps carry on', () => {
+  const hourOf = (k) => new Date(Date.UTC(2026, 11, 5, 10) - k * 3600000).toISOString().slice(0, 13);
+  const hours = Array.from({ length: 200 }, (_, i) => [hourOf(199 - i), 300, 10]); // oldest first
+  hours[190][1] = 50; // one odd cheap hour: smoothed away
+  hours.splice(195, 1); // an hour not listed: carries the last
+  hours[hours.length - 1][1] = 280;
+  const line = lineOf(hours, hourOf(0));
   assert.equal(line.length, LINE_HOURS);
   assert.ok(line.every((p) => p >= 280));
   assert.equal(line.at(-1), 300); // the middle of 300, 300, 280
-  assert.equal(lineOf({ items: { 7: Array(5).fill(300) } }, '7', 280), null); // under 12 hours
+  assert.equal(lineOf(hours.slice(-5), hourOf(0)), null); // under 12 hours
+  assert.equal(lineOf([], hourOf(0)), null);
 });
 
 import { boughtRows } from './watch.mjs';
