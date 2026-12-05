@@ -15,10 +15,10 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fetchWatch, kitRows, craftFlips, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
+import { fetchWatch, kitRows, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
-import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, lineOf } from './sales.mjs';
+import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, lineOf, freshDip } from './sales.mjs';
 import { riskOf, offered, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls } from './calls.mjs';
@@ -155,6 +155,8 @@ if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
 for (const d of shown) d.icon = items[d.id]?.icon || '';
 // Each row's line: the last 3 days, hour by hour, from our own hourly record (scripts/sales.mjs)
 for (const r of watch || []) { const line = lineOf(history, String(r.id), listings[String(r.id)]?.[0]?.[0]); if (line) r.line = line; }
+// Cheap only when it's a dip against those 3 days too, not a new level (scripts/sales.mjs freshDip)
+for (const r of watch || []) if (r.label === 'cheap' && !r.clearing && !freshDip(r)) r.label = 'normal';
 // The raid kit, from the watch rows (icons and all)
 const kit = watch && kitRows(watch);
 
@@ -166,22 +168,21 @@ if (watch) {
   calls = updateCalls(calls, callsNow(watch, kit), prices, now);
   await fs.writeFile(file('log/calls.json'), `${JSON.stringify(calls)}\n`);
 }
-// Craft flips go with the flips, the best first
-// Hold flips: cheap now, sold once it's back (scripts/watch.mjs)
+// Hold flips go with the flips, the best first: cheap now, sold once it's back (scripts/watch.mjs)
 // How each trades here (scripts/sales.mjs): bought or taken down to undercut, the last 3 days
 for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r.id)), slide: slideOf(history, String(r.id)) });
-if (watch) flips.push(...craftFlips(watch, RULES), ...holdFlips(watch, RULES));
+if (watch) flips.push(...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
 // The hourly fortnight of prices (data/watch-days.json), for the raid kit's timing
 const daysCache = await readJson('data/watch-days.json', { items: {} });
 // How many to buy: no more than 2 days of what's bought here (scripts/sales.mjs capToPace)
-flips.splice(0, flips.length, ...flips.map((f) => (f.craft ? f : capToPace(f, listings[String(f.id)], tradeOf(history, String(f.id))?.boughtPerDay, RULES.cut)))
+flips.splice(0, flips.length, ...flips.map((f) => capToPace(f, listings[String(f.id)], tradeOf(history, String(f.id))?.boughtPerDay, RULES.cut))
   .filter((f) => f.units >= 1 && f.profit >= RULES.minProfit));
 // Days to sell (scripts/sales.mjs): each buy at its sell price, from how fast things are bought here
 for (const f of flips) {
-  if (!f.craft) f.days = daysToSell(listings[String(f.id)], f.usual, f.units, tradeOf(history, String(f.id))?.boughtPerDay, true);
+  f.days = daysToSell(listings[String(f.id)], f.usual, f.units, tradeOf(history, String(f.id))?.boughtPerDay, true);
 }
 // Hold flips that would take over a week to sell aren't worth the wait (scripts/risk.mjs)
 flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));

@@ -95,18 +95,6 @@ test('raid kit: mats cost only when every mat is listed', () => {
   assert.equal(kitRows(rows.slice(0, 2)).find((r) => r.id === 13452).mats.cost, 0);
 });
 
-import { craftFlips } from './watch.mjs';
-
-test('craft flips: salt and a Rugged Hide cure into 2 hides, after the cut', () => {
-  const row = (id, now) => ({ id, name: `I${id}`, now, quality: 'common', icon: '' });
-  const rules = { cut: 0.05, minProfit: 10000 };
-  const [f] = craftFlips([row(15407, 200000), row(15409, 50000), row(8171, 40000)], rules);
-  assert.equal(f.cost, 90000);
-  assert.equal(f.profit, 2 * 200000 * 0.95 - 90000);
-  assert.equal(craftFlips([row(15407, 50000), row(15409, 50000), row(8171, 40000)], rules).length, 0);
-  assert.equal(craftFlips([row(15407, 200000), row(8171, 40000)], rules).length, 0);
-});
-
 import { updateFloods, backInDays } from './floods.mjs';
 
 test('floods: start at double the listings and a lower price, end when the price is back', () => {
@@ -447,4 +435,13 @@ test('Bought: no call, the newest first; sold now after the cut, raid kit stock 
   assert.equal(out[2].profit, null); // nobody selling it now
   assert.equal(out[2].name, 'Gone');
   assert.ok(out.every((r) => !('call' in r)));
+});
+
+import { freshDip } from './sales.mjs';
+
+test('cheap: a dip against its 3 days too, not a new level', () => {
+  const line = [4400, 4380, 4390, 4400];
+  assert.equal(freshDip({ now: 4390, line }), false); // salt, flat for 3 days at its low: 0%
+  assert.equal(freshDip({ now: 4100, line }), true); // 6% under its 3 days
+  assert.equal(freshDip({ now: 4390 }), true); // no line yet: the week decides
 });

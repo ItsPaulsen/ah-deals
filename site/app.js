@@ -275,11 +275,8 @@ function watchHtml(rows) {
 // Flip rows read as the job: buy this many, paying at most this each, then sell at the
 // usual price. All in grey, as the line under a name is everywhere (every row has a call, so
 // white on each would be no emphasis). Right: profit, and the total to pay for it
-// A craft flip reads the same way: make this many, from these mats (their full names on
-// pointing at it), then sell
 // A hold flip too, but sold once the price is back, not now: "hold, then sell at". Why it
 // should sell for more later on pointing at it
-const craftSub = (d) => `Craft ${d.units} · <span title="${esc(d.mats.map(([n, , name]) => `${n} ${name}`).join(', '))}">from ${esc(d.mats.map(([n, short]) => `${n} ${short}`).join(' + '))}</span>`;
 // How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys. Within the day it's "sells today"; else rough days. None until
 // there's a day of pace
 const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
@@ -317,7 +314,7 @@ function rowHtml(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>${d.craft ? craftSub(d) : `Buy ${d.units.toLocaleString('en-GB')} · max ${money(d.maxPrice)} each`} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
+      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy ${d.units.toLocaleString('en-GB')} · max ${money(d.maxPrice)} each · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(d.profit)}</div>

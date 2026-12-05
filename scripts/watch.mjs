@@ -108,8 +108,6 @@ export const WATCH = [
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
   { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
   { id: 13464, note: 'Natural flask mat', name: 'Golden Sansam', hidden: true },
-  // Priced for craft flips only (CRAFTS)
-  { id: 8171, note: 'Leatherworking', name: 'Rugged Hide', hidden: true },
 ];
 
 // The usual price from daily prices (oldest first): their weighted middle, each day counting
@@ -204,31 +202,8 @@ export function kitCall(now, week, value60 = 0, usual = 0) {
   return { call: climbedWeek(week) ? 'dip' : 'wait', good };
 }
 
-// Craft flips: things the user can make and sell for more than their mats. From the user:
-// a Refined Deeprock Salt and a Rugged Hide cure into 2 Cured Rugged Hides.
-// mats: [item id, count, short name for the row]
-export const CRAFTS = [
-  { id: 15407, makes: 2, mats: [[15409, 1, 'salt'], [8171, 1, 'Rugged Hide']] },
-];
-
-// The craft flips worth one craft's trip: mats at the price to buy a few, sold at the
-// product's, after the auction cut. None while a mat or the product isn't listed
-export function craftFlips(rows, { cut, minProfit }) {
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  return CRAFTS.flatMap(({ id, makes, mats }) => {
-    const out = byId.get(id);
-    const parts = mats.map(([mid, n, short]) => ({ n, short, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
-    if (!out?.now || parts.some((m) => !m.price)) return [];
-    const cost = parts.reduce((t, m) => t + m.n * m.price, 0);
-    const profit = Math.round(makes * out.now * (1 - cut) - cost);
-    if (profit < minProfit) return [];
-    return [{
-      id, name: out.name, quality: out.quality, icon: out.icon, craft: true,
-      units: makes, usual: out.now, cost, profit,
-      mats: parts.map(({ n, short, name }) => [n, short, name]),
-    }];
-  });
-}
+// No craft flips: the user turns salt into Cured Rugged Hide (or not) on their own (5 Dec: "i dont
+// want you to tell me").
 
 // Hold flips: buy what's cheap now and sell it in a few days, once it's back. Only what really
 // sells (TSM's sales, scripts/tsm.mjs): at least 20 a day across EU and a third of its listings,

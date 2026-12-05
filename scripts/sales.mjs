@@ -146,3 +146,17 @@ export function lineOf(history, key, lowestNow) {
   }
   return out.length >= 12 ? out : null;
 }
+
+// Cheap means a dip, not a new level: under every day of its week (watch.mjs label) and also at
+// least 5% under the middle of its 3-day line, the % the row shows beside it. Refined Deeprock
+// Salt, 5 Dec: slid for days, then flat for 3 at its new low: "Cheap now" beside 0%. A month of
+// history (scratch entry3.js): dips within 5% of their 3 days took over 2 days 27% of the time
+// and lost 18% (only 11 of them); the rest 14% and 2%. A flood clearing stays cheap (tested)
+export const FRESH = 0.95;
+export function freshDip(r) {
+  if (!r.line?.length || !r.now) return true;
+  const v = [...r.line].sort((a, b) => a - b);
+  const m = v.length >> 1;
+  const mid = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  return r.now <= FRESH * mid;
+}
