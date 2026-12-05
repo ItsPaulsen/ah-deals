@@ -136,11 +136,13 @@ export function safePrice(days, usual) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Rate limited (429): wait as asked, longer each time. Six tries: with three, a run's two-week
+// pull lost random items (Black Lotus, Dreamfoil on 5 Dec), left without a line all day
 async function get(path) {
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     const res = await fetch(API + path, { headers: { 'User-Agent': 'ah-deals (personal, hourly)' } });
     if (res.status === 429) {
-      await sleep((Number(res.headers.get('retry-after')) || 5) * 1000);
+      await sleep(Math.max(Number(res.headers.get('retry-after')) || 5, 5 * (attempt + 1)) * 1000);
       continue;
     }
     if (!res.ok) throw new Error(`Forever AH ${path}: ${res.status}`);
@@ -479,17 +481,27 @@ export async function fetchWatch(daysFile, extra = []) {
     try { days = JSON.parse(await fs.readFile(daysFile, 'utf8')); } catch { /* first run */ }
     const now = Math.floor(Date.now() / 1000);
     // Again too when an item is new to the list (something just bought)
-    if (days.v !== DAYS_VERSION || !days.fetched || now - days.fetched > DAYS_REFRESH || list.some(({ id }) => !days.items?.[id])) {
+    // All of them every DAYS_REFRESH, or when the cache's shape changed. Between those, only the
+    // ones with under a day of hours: new to the list (something just bought), or missed last
+    // time. A pull that fails keeps what the item had
+    const full = days.v !== DAYS_VERSION || !days.fetched || now - days.fetched > DAYS_REFRESH;
+    const thin = list.filter(({ id }) => (days.items?.[id]?.length || 0) < 24);
+    const pull = full ? list : thin;
+    if (pull.length) {
       const from = new Date((now - 15 * 86400) * 1000).toISOString();
-      const items = {};
-      for (const { id } of list) {
-        await sleep(1100);
+      const items = full && days.v !== DAYS_VERSION ? {} : { ...(days.items || {}) };
+      let missed = 0;
+      // Gently: one every 2 seconds (forever-ah is free and asks for about one a second; 75 items
+      // once every 20 hours, else only the few that are thin)
+      for (const { id } of pull) {
+        await sleep(2000);
         const h = await get(`/v1/houses/${HOUSE}/items/${id}/history?resolution=hour&from=${from}`).catch(() => null);
-        items[id] = (h?.points || []).map((p) => [p.ts.slice(0, 13), p.p10_unit || p.min_unit || 0, p.quantity || 0]);
+        if (h?.points) items[id] = h.points.map((p) => [p.ts.slice(0, 13), p.p10_unit || p.min_unit || 0, p.quantity || 0]);
+        else missed++;
       }
-      days = { v: DAYS_VERSION, fetched: now, items };
+      days = { v: DAYS_VERSION, fetched: full ? now : days.fetched, items };
       await fs.writeFile(daysFile, JSON.stringify(days));
-      console.log('Watch list: pulled two weeks for each item');
+      console.log(`Watch list: pulled two weeks for ${pull.length - missed} items${missed ? `, ${missed} missed (again next run)` : ''}`);
     }
     // Each hour between the full pulls: this hour's price and units, from the market call above
     // (no extra requests), so the hours stay current for the lines (the user, 5 Dec: 1w didn't fill)
