@@ -165,3 +165,17 @@ export function freshDip(r) {
   const mid = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   return r.now <= FRESH * mid;
 }
+
+// Steady: its week of hours never strays more than STEADY from its middle, so there's nothing to
+// act on (the user, 5 Dec: "items that are so very consistent it doesnt matter, we dont care to
+// see", like their salt). On 5 Dec the Watch list split cleanly: 7 items within ±15% all week
+// (Arcanite Bar, Mooncloth, Nexus Crystal, Cured Rugged Hide, Enchanted Leather, Refined
+// Deeprock Salt, Rugged Leather), the next at ±19%, most ±30% and more. Watch leaves these out
+// until they move. Needs a full week of the line
+export const STEADY = 0.15;
+export function steady(line) {
+  if (!line || line.length < LINE_HOURS) return false;
+  const v = [...line].sort((a, b) => a - b);
+  const mid = v[v.length >> 1];
+  return v[0] >= mid * (1 - STEADY) && v.at(-1) <= mid * (1 + STEADY);
+}

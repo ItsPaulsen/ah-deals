@@ -276,7 +276,8 @@ function watchHtml(rows) {
     // most over in High now; Usual price from under to over. No week yet: last
     const dir = g.label === 'high' ? -1 : 1;
     // A flood clearing first of all: it's the one with a reason to buy today
-    const items = rows.filter((d) => d.label === g.label && !d.hidden)
+    // Steady ones (a week within ±15%: scripts/sales.mjs steady) are left out until they move
+    const items = rows.filter((d) => d.label === g.label && !d.hidden && !(d.steady && d.label === 'normal'))
       .sort((a, b) => (!!b.clearing - !!a.clearing) || (offWeek(a) ?? Infinity * dir) * dir - (offWeek(b) ?? Infinity * dir) * dir);
     if (!items.length) continue;
     const open = !folded.has(g.label);
@@ -297,14 +298,12 @@ function watchHtml(rows) {
 // there's a day of pace
 const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
 // The Bought tab (holdings.json): a Watch row for each thing bought, the newest first. No call
-// leads it (the user, 4 Dec: no "Sell 5", "Hold 10"): under the name how many, when, and what
-// was paid each; right, the price now each (the same unit as paid) and under it what they'd
-// make sold now, after the cut, in the ticker's place and size: green up, warning colour down.
-// Raid kit stock says so, last, as it isn't sold: its figure is what it's worth against paid
-const BOUGHT_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+// leads it (the user, 4 Dec: no "Sell 5", "Hold 10"): under the name how many and what was paid
+// each, no date or what it's for (5 Dec); right, the price now each (the same unit as paid) and
+// under it what they'd make sold now, after the cut, in the ticker's place and size: green up,
+// warning colour down. Raid kit stock's figure is what it's worth against paid
 function boughtRow(d) {
-  const sub = [`${d.units.toLocaleString('en-GB')} bought${d.bought ? ` ${BOUGHT_DAY.format(new Date(d.bought))}` : ''}`,
-    `paid ${silver(d.paid)} each`, d.keep && 'raid kit'].filter(Boolean).join(' · ');
+  const sub = `${d.units.toLocaleString('en-GB')} bought · paid ${silver(d.paid)} each`;
   const gain = d.profit === null ? '' : `<div class="row__gain${d.profit < 0 ? ' row__gain--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>`;
   return `<li><div class="row row--watch">
     ${iconHtml(d)}

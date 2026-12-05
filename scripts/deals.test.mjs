@@ -449,3 +449,13 @@ test('cheap: a dip against its 3 days too, not a new level', () => {
   assert.equal(freshDip({ now: 4390 }), true); // no line yet: the week decides
   assert.equal(freshDip({ now: 4390, line: [...Array(96).fill(5000), ...line] }), true); // the 3 days, not the week before them
 });
+
+import { steady } from './sales.mjs';
+
+test('steady: a full week within 15% of its middle; left off Watch until it moves', () => {
+  const week = Array.from({ length: LINE_HOURS }, (_, i) => 4400 + (i % 10) * 40); // 4400–4760
+  assert.equal(steady(week), true);
+  assert.equal(steady([...week.slice(1), 3400]), false); // dropped 25%: it moved
+  assert.equal(steady(week.slice(-72)), false); // under a week: can't tell
+  assert.equal(steady(null), false);
+});

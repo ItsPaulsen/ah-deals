@@ -16,7 +16,7 @@
 import fs from 'node:fs/promises';
 import { isClearing, isFlood } from './floods.mjs';
 import { RISK } from './risk.mjs';
-import { sliding, lineOf } from './sales.mjs';
+import { sliding, lineOf, steady } from './sales.mjs';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
@@ -526,6 +526,7 @@ export async function fetchWatch(daysFile, extra = []) {
         weekHigh: week.length ? Math.max(...week) : 0,
         week, // price to buy a few each day, oldest first: the line before there are hours
         ...(line && { line }), // the last week, hour by hour (scripts/sales.mjs lineOf)
+        ...(steady(line) && { steady: true }), // nothing to act on: left off Watch until it moves
         value60: r?.stats?.historical_value || 0,
         label: price ? label(price, week, r?.stats?.historical_value) : 'none',
       };
