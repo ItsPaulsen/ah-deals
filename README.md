@@ -9,7 +9,7 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
 
 ## What it lists
 
-- **Flip:** items at 70% or less of their usual price. Usual is the median lowest price over
+- **Flip:** items at 80% or less of their usual price (no gear, recipes, junk or smelted bars). Usual is the median lowest price over
   the last 14 days. Each row shows how many to buy, up to what price, the cost, and the profit
   after the 5% auction cut if you resell at the usual price. Flips show up after 12 hours of
   history.

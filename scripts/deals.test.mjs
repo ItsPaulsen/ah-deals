@@ -10,6 +10,7 @@ const items = {
   5: { name: 'Cat Figurine', quality: 'common', sell: 0, cls: 15 },
   6: { name: 'Plans: Thorium Belt', quality: 'uncommon', sell: 0, cls: 9 },
   7: { name: 'Looked up before classes', quality: 'common', sell: 0 },
+  8: { name: 'Iron Bar', quality: 'common', sell: 0, cls: 7 },
 };
 
 // 15 hours of steady prices: Mojo 2g, Elixir 40g, Thing 1g
@@ -21,7 +22,7 @@ function steadyHistory() {
   return h;
 }
 
-test('flips buy everything under 70% of usual, profit after the cut', () => {
+test('flips buy everything under 80% of usual, profit after the cut', () => {
   const listings = { 1: [[12000, 40], [13000, 30], [19000, 10]], 2: [[250000, 2], [400000, 5]] };
   const { flips } = findDeals(listings, steadyHistory(), items);
   assert.deepEqual(flips.map((f) => f.name), ['Powerful Mojo', 'Elixir of the Mongoose']);
@@ -399,11 +400,11 @@ test('slide: the last 3 hours against 6 hours before; buys capped at 2 days of b
   assert.deepEqual(hold.why, ['29% under its usual', '6 of 12 cheap: about 2 days of what sells here']);
 });
 
-test('flips: only goods people use up; no gear, junk, recipes, or items of unknown class', () => {
+test('flips: only goods people use up; no gear, junk, recipes, smelted bars, or items of unknown class', () => {
   let h = { hours: [], items: {} };
-  const steady = Object.fromEntries([4, 5, 6, 7].map((id) => [id, [[400000, 5]]]));
+  const steady = Object.fromEntries([4, 5, 6, 7, 8].map((id) => [id, [[400000, 5]]]));
   for (let i = 0; i < 15; i++) h = addHour(h, 1000000 + i * 3600, steady);
-  const cheap = Object.fromEntries([4, 5, 6, 7].map((id) => [id, [[40000, 5]]]));
+  const cheap = Object.fromEntries([4, 5, 6, 7, 8].map((id) => [id, [[40000, 5]]]));
   assert.equal(findDeals(cheap, h, items).flips.length, 0);
 });
 

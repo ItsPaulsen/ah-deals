@@ -4,7 +4,11 @@
 // the auction cut. Usual = the median of the lowest price in each earlier hour it was listed.
 
 export const RULES = {
-  below: 0.7,        // flip when priced at or under 70% of usual
+  // 80% (5 Dec, was 70%): tested on a month of history (170 items, bought when a dip held an
+  // hour, sold on the step-down): ~93% won at every line from 60% to 85%; 70% found 2 a day at
+  // a median +45%, 80% 4.6 a day at +25%, about 40% more in all, and fewer slow ones. 85% made
+  // a little more again but on a +19% median, thin against undercuts and a usual that's off
+  below: 0.8,        // flip when priced at or under 80% of usual
   minHistory: 12,    // earlier hours an item must have been listed before it can flip
   minProfit: 10000,  // 1g: smaller profits aren't worth the trip
   cut: 0.05,         // the faction auction house's cut on a sale
@@ -18,6 +22,9 @@ export const RULES = {
 // The user, 4 Dec: "these wont sell ... maybe just remove all gear items". An item whose class
 // isn't known yet (looked up before the class was kept) is left out until it is.
 export const FLIP_CLASSES = new Set([0, 5, 6, 7]);
+// Nor smelted bars (Iron Bar, Thorium Bar): the user, 5 Dec, "remove smelted bars"; every
+// miner smelts and posts them. By name, as the item data kept has no subclass
+const BAR = / Bar$/;
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -36,7 +43,7 @@ export function findDeals(listings, history, items, rules = RULES) {
   for (const [key, prices] of Object.entries(listings)) {
     const id = key.split(':')[0];
     const info = items[id] || {};
-    if (!FLIP_CLASSES.has(info.cls)) continue;
+    if (!FLIP_CLASSES.has(info.cls) || BAR.test(info.name || '')) continue;
     const base = { id: Number(id), name: info.name || `Item ${id}`, quality: info.quality || 'common' };
 
     const past = (history.items[key] || []).filter((p) => p > 0);
