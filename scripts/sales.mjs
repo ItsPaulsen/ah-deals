@@ -129,12 +129,12 @@ export function capToPace(f, prices, boughtPerDay, cut) {
   return { ...f, units, cost, maxPrice, profit: Math.round(units * f.usual * (1 - cut) - cost), of: f.units, ...(why && { why }) };
 }
 
-// The row's line: the last LINE_HOURS of the lowest price, hour by hour, each the middle of it and
+// The row's line: the last LINE_HOURS (a week) of the lowest price, hour by hour, each the middle of it and
 // the 2 hours before (one odd listing doesn't spike it), ending with this hour. Hours it wasn't
-// listed carry the last price. 3 days: a flip's span (bought, then sold by about day 4; the
-// price steps down after day 2), and enough to show a jump, a slow slide or the evening dip
-// that a line of daily prices hides (the user's ask, 4 Dec). Null with under 12 hours.
-export const LINE_HOURS = 72;
+// listed carry the last price. The page draws the last day, 3 days (the default: a flip's span)
+// or the week of it, as the user picks (5 Dec); hourly shows a jump, a slow slide or the evening
+// dip that a line of daily prices hides (4 Dec). Null with under 12 hours.
+export const LINE_HOURS = 168;
 export function lineOf(history, key, lowestNow) {
   const row = [...(history.items?.[key] || []), lowestNow || 0];
   const out = [];
@@ -155,7 +155,7 @@ export function lineOf(history, key, lowestNow) {
 export const FRESH = 0.95;
 export function freshDip(r) {
   if (!r.line?.length || !r.now) return true;
-  const v = [...r.line].sort((a, b) => a - b);
+  const v = r.line.slice(-72).sort((a, b) => a - b);
   const m = v.length >> 1;
   const mid = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   return r.now <= FRESH * mid;

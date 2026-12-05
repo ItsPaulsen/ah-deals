@@ -130,6 +130,15 @@ let data = null;
 const TAB = 'ah-tab';
 const TABS = ['flips', 'watch', 'kit', 'bought'];
 let tab = (() => { try { const t = localStorage.getItem(TAB); return TABS.includes(t) ? t : 'flips'; } catch { return 'flips'; } })();
+// How far back the lines and the % beside them go: the user's pick, kept on this browser (5 Dec).
+// 3 days by default: a flip's span. The data holds a week of hours (scripts/sales.mjs lineOf);
+// the calls (cheap, high) don't change with it, they keep their own rules
+const RANGE = 'ah-range';
+const RANGES = { '1d': { hours: 24, words: 'last day' }, '3d': { hours: 72, words: 'last 3 days' }, '1w': { hours: 168, words: 'last week' } };
+const LINED = ['watch', 'kit', 'bought']; // the tabs that draw lines
+let range = (() => { try { const r = localStorage.getItem(RANGE); return RANGES[r] ? r : '3d'; } catch { return '3d'; } })();
+// The row's line over the chosen period, or null before there's one
+const lineFor = (d) => { const l = d.line?.slice(-RANGES[range].hours); return l?.length >= 2 ? l : null; };
 
 // The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
 // aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
@@ -158,10 +167,11 @@ const ARROW = {
   down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 4v5H4"/></svg>',
   up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
 };
-// Today against the middle of its 3-day line, as a fraction (-0.11 = 11% under). Before there's
+// Today against the middle of its line over the chosen period (1d, 3d, 1w), as a fraction (-0.11 = 11% under). Before there's
 // a line, against its usual (2 weeks), or the week's middle for older data; null without either
 const offWeek = (d) => {
-  const base = d.line?.length >= 2 ? median(d.line) : d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
+  const line = lineFor(d);
+  const base = line ? median(line) : d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
   return d.now && base ? d.now / base - 1 : null;
 };
 
@@ -169,12 +179,12 @@ function ticker(d) {
   const off = offWeek(d);
   if (off === null) return '';
   const pct = Math.round(off * 100);
-  const than = d.line?.length >= 2 ? 'the last 3 days' : 'its usual';
+  const than = lineFor(d) ? `the ${RANGES[range].words}` : 'its usual';
   const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} ${than}` : `At ${than}`;
   return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
 
-// The last 3 days at a glance: the lowest price hour by hour, smoothed over 3 hours, ending
+// The chosen period at a glance (3 days unless the user picks 1 day or a week): the lowest price hour by hour, smoothed over 3 hours, ending
 // now (scripts/sales.mjs lineOf). Before there's a line, the week: each day's price, then
 // today's. Green when cheap, red when high, grey otherwise. Its words are for screen readers;
 // no hover tooltip.
@@ -186,9 +196,10 @@ function ticker(d) {
 const SPARK = { w: 64, h: 24, pad: 2, span: Math.log(2) };
 function sparkline(d) {
   const week = d.week || [];
-  if (!d.now || (!d.line && week.length < 2)) return '<span class="spark" aria-hidden="true"></span>';
+  const line = lineFor(d);
+  if (!d.now || (!line && week.length < 2)) return '<span class="spark" aria-hidden="true"></span>';
   const { w, h, pad } = SPARK;
-  const points = d.line || [...week, d.now];
+  const points = line || [...week, d.now];
   const lo = Math.min(...points);
   const hi = Math.max(...points);
   const ln = (v) => Math.log(Math.max(v, 1));
@@ -196,14 +207,14 @@ function sparkline(d) {
   const half = Math.max(SPARK.span, ln(hi) - ln(lo)) / 2;
   const y = (v) => pad + (1 - (ln(v) - (mid - half)) / (2 * half)) * (h - 2 * pad);
   const step = (w - 2 * pad) / (points.length - 1);
-  const line = points.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const words = d.line ? `Last 3 days ${plain(lo)} to ${plain(hi)}, now ${plain(d.now)}`
+  const path = points.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const words = line ? `The ${RANGES[range].words} ${plain(lo)} to ${plain(hi)}, now ${plain(d.now)}`
     : `This week ${plain(d.weekLow)} to ${plain(d.weekHigh)}, now ${plain(d.now)}`;
   return `<svg class="spark spark--${esc(d.label)}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${words}">`
-    + `<polyline points="${line}"/></svg>`;
+    + `<polyline points="${path}"/></svg>`;
 }
 
-// A row: the item and why it's watched; its last 3 days as a line; the price now and its ticker
+// A row: the item and why it's watched; its chosen period as a line; the price now and its ticker
 // Supply beside the count: "1,413 for sale, usually ~400". "For sale", not "listed" (AH jargon)
 // nor a bare number (read as a price at a glance): the user's pick, 4 Dec. An arrow and a percentage
 // here read as a second price change (Mojo's +231% looked like its price), so plain numbers.
@@ -408,6 +419,7 @@ function render() {
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
   }
+  $('range').closest('.range').hidden = !LINED.includes(tab);
 }
 
 let liveKey = null; // the key that opened the page, kept to open new data with
@@ -451,6 +463,13 @@ itemTips({
     );
   },
   side: () => 'right',
+});
+
+$('range').value = range;
+$('range').addEventListener('change', (e) => {
+  range = e.target.value;
+  try { localStorage.setItem(RANGE, range); } catch { /* storage blocked */ }
+  if (data) render();
 });
 
 for (const t of document.querySelectorAll('.tab')) {

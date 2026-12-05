@@ -178,7 +178,7 @@ h1, p { margin: 0; }
   cursor: pointer;
   transition: background 150ms var(--ease);
 }
-.login button:focus-visible, .lock-btn:focus-visible, .tab:focus-visible, .row:focus-visible {
+.login button:focus-visible, .lock-btn:focus-visible, .tab:focus-visible, .range__select:focus-visible, .row:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -261,6 +261,41 @@ h1, p { margin: 0; }
 }
 .tab[aria-selected="true"] { color: var(--bone); }
 .tab[aria-selected="true"]::after { background: var(--bone); }
+/* The lines' period, at the far right of the tab row: a native select dressed as a tab label
+   (grey, the same size and weight, the row's full height), its chevron after it as the
+   groups' toggles have. Text, not a field: it sits in the tab row, which has no fields */
+.range { position: relative; display: flex; align-items: center; margin-left: auto; }
+.range[hidden] { display: none; }
+.range__select {
+  appearance: none;
+  height: 56px;
+  padding: 0 20px 0 0; /* 12px from the text to the chevron's stroke, as the groups' count */
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 150ms var(--ease);
+}
+.range__select option { background: var(--panel); color: var(--bone); }
+.range__chevron {
+  position: absolute;
+  right: -4px; /* its stroke sits 4px in: flush with the amounts, as the groups' chevrons */
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color 150ms var(--ease);
+}
 /* The count beside the label: a size smaller, in even-width digits */
 
 /* ── Rows ──────────────────────────────────────────────────────────────── */
@@ -513,6 +548,7 @@ h1, p { margin: 0; }
   .login button:hover { background: var(--field-hover); }
   .lock-btn:hover { color: var(--bone); background: var(--field); }
   .tab[aria-selected="false"]:hover { color: var(--bone); }
+  .range:hover .range__select, .range:hover .range__chevron { color: var(--bone); }
   /* Only the group headers do something; rows are read, not clicked. As shadcn's accordion:
      no band, the title underlines (offset as the note's link) */
   .group__toggle:hover .group__title { text-decoration: underline; text-underline-offset: 2px; }

@@ -49,6 +49,15 @@
           <button class="tab" role="tab" data-tab="watch" aria-selected="false" aria-controls="list">Watch</button>
           <button class="tab" role="tab" data-tab="kit" aria-selected="false" aria-controls="list">Raid kit</button>
           <button class="tab" role="tab" data-tab="bought" aria-selected="false" aria-controls="list">Bought</button>
+          <!-- How far back the lines and the % beside them go: on the tabs that draw lines -->
+          <div class="range" hidden>
+            <select class="range__select" id="range" aria-label="Lines and % over the last">
+              <option value="1d">1d</option>
+              <option value="3d">3d</option>
+              <option value="1w">1w</option>
+            </select>
+            <svg class="range__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+          </div>
         </div>
         <script>
           // The tab last open, selected from the first paint (app.js does the rest once the data
@@ -58,6 +67,10 @@
             if (['flips', 'watch', 'kit', 'bought'].includes(t)) {
               for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
             }
+            // The lines' period shows on the tabs with lines; its stored pick, set before paint too
+            document.querySelector('.range').hidden = !['watch', 'kit', 'bought'].includes(t);
+            const r = localStorage.getItem('ah-range');
+            if (['1d', '3d', '1w'].includes(r)) document.getElementById('range').value = r;
           } catch {}
         </script>
         <ul class="list" id="list"></ul>

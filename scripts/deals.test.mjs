@@ -409,10 +409,10 @@ test('flips: only goods people use up; no gear, junk, recipes, or items of unkno
 
 import { lineOf, LINE_HOURS } from './sales.mjs';
 
-test('line: 3 days hour by hour, each the middle of 3 hours, ending now; gaps carry on', () => {
-  const row = Array(100).fill(300);
-  row[90] = 50; // one odd cheap listing: smoothed away
-  row[95] = 0; // not listed: carries the last
+test('line: a week hour by hour, each the middle of 3 hours, ending now; gaps carry on', () => {
+  const row = Array(200).fill(300);
+  row[190] = 50; // one odd cheap listing: smoothed away
+  row[195] = 0; // not listed: carries the last
   const line = lineOf({ items: { 7: row } }, '7', 280);
   assert.equal(line.length, LINE_HOURS);
   assert.ok(line.every((p) => p >= 280));
@@ -444,4 +444,5 @@ test('cheap: a dip against its 3 days too, not a new level', () => {
   assert.equal(freshDip({ now: 4390, line }), false); // salt, flat for 3 days at its low: 0%
   assert.equal(freshDip({ now: 4100, line }), true); // 6% under its 3 days
   assert.equal(freshDip({ now: 4390 }), true); // no line yet: the week decides
+  assert.equal(freshDip({ now: 4390, line: [...Array(96).fill(5000), ...line] }), true); // the 3 days, not the week before them
 });
