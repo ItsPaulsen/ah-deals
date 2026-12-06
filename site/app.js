@@ -142,8 +142,14 @@ const RANGES = {
 };
 const LINED = ['watch', 'kit', 'bought']; // the tabs that draw lines
 let range = (() => { try { const r = localStorage.getItem(RANGE); return RANGES[r] ? r : '3d'; } catch { return '3d'; } })();
-// The row's line over the chosen period, or null before there's one
-const lineFor = (d) => { const l = d.line?.slice(-RANGES[range].hours); return l?.length >= 2 ? l : null; };
+// The row's line over the chosen period, or null before there's one. It ends at the price now,
+// the price the row shows: its hours are smoothed over 3 (scripts/sales.mjs lineOf), which hid a
+// jump in the last hour or two (the user, 6 Dec: Arthas' Tears at +181% beside a flat line)
+const lineFor = (d) => {
+  const l = d.line?.slice(-RANGES[range].hours);
+  if (!(l?.length >= 2)) return null;
+  return d.now ? [...l.slice(0, -1), d.now] : l;
+};
 
 // The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
 // aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
@@ -162,7 +168,7 @@ const raidNote = () => (Date.now() < RAIDS_OPEN ? 'Raids open Wednesday 9 Decemb
 const raidTip = () => (Date.now() < RAIDS_OPEN
   ? 'Raids open Wednesday 9 December: raid consumables usually peak that week and fall back after. Sell them then, don’t stock up now. ' : '');
 
-// The ticker under the price: how far today is from the last 3 days, the same days as its line
+// The ticker under the price: the change over the chosen period, from the start of its line to now
 // (the user, 4 Dec: the game moves too fast for a 2-week number; Distilled Wisdom's flat line
 // beside +63% read wrong). The calls keep the longer history (scripts/watch.mjs): the number is
 // for scanning by eye. An arrow that follows the line: right and down when under, right and up
@@ -172,11 +178,13 @@ const ARROW = {
   down: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 4v5H4"/></svg>',
   up: '<svg class="tick__arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg>',
 };
-// Today against the middle of its line over the chosen period (1d, 3d, 1w), as a fraction (-0.11 = 11% under). Before there's
-// a line, against its usual (2 weeks), or the week's middle for older data; null without either
+// The change over the chosen period (1d, 3d, 1w): the price now against the line's first point,
+// as a fraction (-0.11 = down 11%). The way Coinbase and stock apps do it, so the % is the line's
+// start to its end (the user, 6 Dec: against the period's middle read wrong). Before there's a
+// line, against its usual (2 weeks), or the week's middle for older data; null without either
 const offWeek = (d) => {
   const line = lineFor(d);
-  const base = line ? median(line) : d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
+  const base = line ? line[0] : d.usual || (d.week?.length >= 2 ? median(d.week) : 0);
   return d.now && base ? d.now / base - 1 : null;
 };
 
@@ -184,8 +192,9 @@ function ticker(d) {
   const off = offWeek(d);
   if (off === null) return '';
   const pct = Math.round(off * 100);
-  const than = lineFor(d) ? `the ${RANGES[range].words}` : 'its usual';
-  const words = pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} ${than}` : `At ${than}`;
+  const words = lineFor(d)
+    ? (pct ? `${pct < 0 ? 'Down' : 'Up'} ${Math.abs(pct)}% over the ${RANGES[range].words}` : `No change over the ${RANGES[range].words}`)
+    : (pct ? `${Math.abs(pct)}% ${pct < 0 ? 'under' : 'over'} its usual` : 'At its usual');
   return `<div class="tick tick--${esc(d.label)}" role="img" aria-label="${words}">${pct ? ARROW[pct < 0 ? 'down' : 'up'] : ''}${Math.abs(pct)}%</div>`;
 }
 
