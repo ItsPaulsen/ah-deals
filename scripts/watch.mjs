@@ -192,16 +192,16 @@ const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const climbedWeek = (week) => week.length >= 4 && mean(week.slice(-3)) > mean(week.slice(0, 3)) * 1.05;
 export const stillRising = (now, week) => !!now && climbedWeek(week) && now >= 0.97 * week.at(-1);
 
-// When to buy: at or under a good price, its usual (mostly the last week: usualPrice). Not the
-// 60-day value any more: it held the good price at old prices (the user, 7 Dec)
-// Else wait for it. No "Buy now, rising" or "Wait, dipping" any more (7 Dec): the calls log had
-// "rising" right 38% of the time after 3 days, and a month of history found no momentum edge.
-// Not listed yet: none
-export function kitCall(now, week, usual = 0) {
-  if (!now) return { call: 'none', good: 0 };
-  const good = Math.round(usual || (week.length >= 3 ? median(week) : 0));
-  if (!good || now <= good) return { call: good ? 'buy' : 'wait', good };
-  return { call: 'wait', good };
+// When to buy raid kit: now, unless it jumped today. The kit is things the user needs anyway, so
+// the only question is whether waiting a day saves much. Tested 7 Dec (a month, potions,
+// elixirs, flasks and herbs): "Wait for its usual" came back within 3 days only 33% of the time,
+// and when it didn't, the price 3 days on was a median 20% higher; waiting for the middle of the
+// last 2 days, 55%. After a 30% day (jumpOf) it fell back next day 87% of the time (herbs 94%),
+// a median 26% down. So: jumped, wait a day; else buy now. Not listed yet: none.
+// (Was: wait for a good price, and before that "Buy now, rising" / "Wait, dipping".)
+export function kitCall(now, line) {
+  if (!now) return { call: 'none' };
+  return { call: jumpOf(now, line) ? 'jumped' : 'buy' };
 }
 
 // No craft flips: the user turns salt into Cured Rugged Hide (or not) on their own (5 Dec: "i dont
@@ -217,7 +217,7 @@ export function kitCall(now, week, usual = 0) {
 // minRate: TSM's flipping example buys above 0.20; a bit more, as these are held for days.
 // minGain: guides aim for 15–30% after the cut
 export const HOLD = { minPerDay: 20, minRate: 0.25, minGain: 0.15, budget: 500000 }; // budget: 50g
-export function holdFlips(rows, { cut, minProfit }) {
+export function holdFlips(rows, { cut, minProfit, minPrice = 0, minEach = 0 }) {
   return rows.flatMap((r) => {
     const s = r.sales;
     const flooded = r.flood || isFlood(r, r.usual);
@@ -230,7 +230,7 @@ export function holdFlips(rows, { cut, minProfit }) {
     const base = r.safe || r.usual;
     const sell = Math.round(s.avg ? Math.min(base, s.avg) : base);
     const each = sell * (1 - cut) - r.now;
-    if (each < HOLD.minGain * r.now) return [];
+    if (each < HOLD.minGain * r.now || r.now < minPrice || each < minEach) return [];
     const units = Math.min(Math.floor(s.perDay / 10), Math.floor(HOLD.budget / r.now));
     const profit = Math.round(units * each);
     if (units < 1 || profit < minProfit) return [];
@@ -403,9 +403,9 @@ export function boughtRows(rows, holdings, rules, today = new Date().toISOString
 // Hold flips leave out what the user already holds: buying more doubles the same bet
 export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !holdings.some((h) => h.id === f.id));
 
-const KIT_ORDER = { buy: 0, wait: 1, none: 2 };
+const KIT_ORDER = { buy: 0, jumped: 1, none: 2 };
 
-// The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
+// The kit's rows, from the watch rows: each with its call (buy now, or wait a day after a jump) and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
 // vendor, at the user's price there (2026-12-03, sold 5 at a time: 22s 50c and 2g 70s for 5)
 const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400] };
@@ -420,7 +420,7 @@ export function kitRows(rows) {
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
     return {
       ...r,
-      ...kitCall(r.now, r.week, r.usual),
+      ...kitCall(r.now, r.line),
       mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);

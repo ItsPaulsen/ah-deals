@@ -16,6 +16,12 @@ export const RULES = {
   // recent usual (recentUsual) needs
   minHistory: 72,    // earlier hours an item must have been listed before it can be a buy
   minProfit: 10000,  // 1g: smaller profits aren't worth the trip
+  // Worth it per unit (the user, 7 Dec: "copper and silver for nothing ... we would need to be 100
+  // and sell 100 to just earn 1 gold ... that is also a risk factor"): many cheap units means many
+  // listings, deposits and undercuts for a little gold. At least 1g each to buy, and 20s profit
+  // each after the cut, so 5 make a gold
+  minPrice: 10000,   // 1g each
+  minEach: 2000,     // 20s profit each
   cut: 0.05,         // the faction auction house's cut on a sale
   top: 50,           // rows per list
 };
@@ -30,6 +36,8 @@ export const FLIP_CLASSES = new Set([0, 5, 6, 7]);
 // Nor smelted bars (Iron Bar, Thorium Bar): the user, 5 Dec, "remove smelted bars"; every
 // miner smelts and posts them. By name, as the item data kept has no subclass
 const BAR = / Bar$/;
+// Never Waylaid Crates (the user, 7 Dec): opened for their contents, not bought to resell
+const NEVER = /^Waylaid Crate/;
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -77,7 +85,7 @@ export function findDeals(listings, history, items, rules = RULES) {
   for (const [key, prices] of Object.entries(listings)) {
     const id = key.split(':')[0];
     const info = items[id] || {};
-    if (!FLIP_CLASSES.has(info.cls) || BAR.test(info.name || '')) continue;
+    if (!FLIP_CLASSES.has(info.cls) || BAR.test(info.name || '') || NEVER.test(info.name || '')) continue;
     const base = { id: Number(id), name: info.name || `Item ${id}`, quality: info.quality || 'common' };
 
     const past = (history.items[key] || []).filter((p) => p > 0);
@@ -89,6 +97,7 @@ export function findDeals(listings, history, items, rules = RULES) {
     const t = totals(cheap);
     const profit = Math.round(t.units * usual * (1 - rules.cut) - t.cost);
     if (profit < rules.minProfit) continue;
+    if (t.maxPrice < rules.minPrice || profit / t.units < rules.minEach) continue;
     // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.
     // Data comes hourly and the user isn't always on: a listing that just appeared is often
     // bought within minutes (scripts/risk.mjs)

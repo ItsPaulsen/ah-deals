@@ -78,10 +78,10 @@ import { kitCall, kitRows } from './watch.mjs';
 
 test('raid kit: buy at a good price, soon when climbing, else wait', () => {
   const flat = [100, 100, 100, 100, 100];
-  assert.deepEqual(kitCall(95, flat, 100), { call: 'buy', good: 100 });
-  assert.deepEqual(kitCall(110, flat, 100), { call: 'wait', good: 100 });
-  assert.equal(kitCall(130, [80, 85, 90, 100, 110, 120]).call, 'wait'); // rising is no reason to buy (7 Dec)
-  assert.equal(kitCall(0, flat).call, 'none');
+  const line = Array(48).fill(100);
+  assert.equal(kitCall(110, line).call, 'buy'); // over its usual: waiting rarely brings it back (7 Dec)
+  assert.equal(kitCall(140, line).call, 'jumped'); // up 40% on a day ago: wait a day
+  assert.equal(kitCall(0, line).call, 'none');
 });
 
 test('raid kit: mats cost only when every mat is listed', () => {
@@ -498,4 +498,17 @@ test('Bought: the odd row that should sell says so; held a week, it sells whatev
   const back = [{ ...rows[0], now: 12500 }];
   assert.equal(boughtRows(back, h, { cut: 0.05 }, '2026-12-05')[0].call, 'half'); // got there
   assert.ok(!('call' in boughtRows(rows, [{ ...h[0], keep: true }], { cut: 0.05 }, '2026-12-10')[0])); // kit stock: kept
+});
+
+test('no buys worth copper: at least 1g each and 20s profit each; never Waylaid Crates', () => {
+  let h = { hours: [], items: {} };
+  for (let i = 0; i < 75; i++) h = addHour(h, 1000000 + i * 3600, { 20: [[1000, 500]], 21: [[30000, 10]], 22: [[50000, 10]] });
+  const its = {
+    20: { name: 'Linen Cloth', quality: 'common', cls: 7 },
+    21: { name: 'Waylaid Crate: Expert Parts', quality: 'common', cls: 7 },
+    22: { name: 'Elemental Fire', quality: 'common', cls: 7 },
+  };
+  // 10s usual, bought at 5s: 500 of them would make 21g, but 4s75 each is copper work
+  const { flips } = findDeals({ 20: [[500, 500]], 21: [[15000, 10]], 22: [[30000, 10]] }, h, its);
+  assert.deepEqual(flips.map((f) => f.name), ['Elemental Fire']);
 });

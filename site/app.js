@@ -270,8 +270,8 @@ function rowHtml(d) {
 }
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
-// call reads as the job, in grey as the Buy tab's rows (every row has one). When it's a good price, the
-// price it's good at; and, when crafting is cheaper than buying it, that, as the thing to do.
+// call reads as the job, in grey as the Buy tab's rows (every row has one): buy now, or wait a
+// day when it just jumped; and, when crafting is cheaper than buying it, that, as the thing to do.
 // Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
 // Things nobody has listed aren't shown, as on Watch, unless their mats are known (the Natural
@@ -279,10 +279,12 @@ const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 
 const CALL = {
   none: () => 'Not on sale yet',
   buy: () => 'Buy now',
-  wait: (d) => `Wait for ${silver(d.good)}`,
+  // Up 30% or more on a day ago: it almost always falls back the next day (scripts/watch.mjs kitCall)
+  jumped: () => 'Wait a day, it jumped',
+  // From data older than 7 Dec, for the hour until the next run
+  wait: (d) => (d.good ? `Wait for ${silver(d.good)}` : 'Buy now'),
 };
 function kitRow(d) {
-  const good = d.call === 'buy' ? ` · good under ${silver(d.good)}` : '';
   // Crafting only when it's the better buy, as the thing to do instead; else not said
   const craft = !d.now && d.mats?.cost ? ` · mats cost ${silver(d.mats.cost)}`
     : d.mats?.cost && d.now && d.mats.cost < d.now ? ` · craft for ${silver(d.mats.cost)} instead` : '';
@@ -292,7 +294,7 @@ function kitRow(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}>${(CALL[d.call] || CALL.wait)(d) /* a call this page doesn't know (data from older code, 7 Dec): wait */}${good}${craft}</div>
+      <div class="row__sub"${title}>${(CALL[d.call] || CALL.buy)(d) /* a call this page doesn't know (data from other code): buy */}${craft}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">
