@@ -15,7 +15,6 @@ export const RISK = {
   slowPerDay: 20,    // fewer sold a day across EU than this: slow
   slowRate: 0.15,    // a smaller share of listings sell than this: high
   okRate: 0.25,      // under this: medium
-  share: 0.1,        // buying more than this share of a day's EU sales: may take days to sell
   // How it trades here (scripts/sales.mjs tradeOf): the share of what leaves the AH that's taken
   // down to post lower rather than bought. First guesses (4 Dec 2026), to check against what
   // learn shows once there are weeks of it: Essence of Earth's undercut war is the kind to avoid
@@ -37,8 +36,9 @@ export function riskOf(f, sales) {
     if (sales.perDay < RISK.slowPerDay) add('high', `sells slowly: about ${Math.round(sales.perDay)} a day across EU`);
     if (sales.rate < RISK.slowRate) add('high', `only ${Math.round(sales.rate * 100)}% of listings sell`);
     else if (sales.rate < RISK.okRate) add('medium', `only ${Math.round(sales.rate * 100)}% of listings sell`);
-    if (f.units > Math.max(1, sales.perDay * RISK.share)) add('medium', `${f.units} is a lot: about ${Math.round(sales.perDay)} sell a day across EU`);
-    if (sales.avg && f.usual > sales.avg * 1.1) add('medium', `sells for ${Math.round((f.usual / sales.avg - 1) * 100)}% more here than it usually sells for`);
+    // No more "N is a lot" or "sells for N% more here" (7 Dec): the user picks how many, and the
+    // usual is measured on this house, where the 85% buys were tested; an EU average is another
+    // market. On 4 Dec those two made most of the medium ratings that emptied the list
   }
   const t = f.trade;
   if (t?.churn !== null && t?.churn !== undefined) {

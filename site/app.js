@@ -226,7 +226,10 @@ const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sell
 // under it what they'd make sold now, after the cut, in the ticker's place and size: green up,
 // warning colour down. Raid kit stock's figure is what it's worth against paid
 function boughtRow(d) {
-  const sub = `${d.units.toLocaleString('en-GB')} bought · paid ${silver(d.paid)} each`;
+  // Up 30% or more on a day ago: sell now, it almost always falls back (scripts/watch.mjs jumpOf).
+  // The one call on this tab, on the odd row, so in the text colour (grey subtitles otherwise)
+  const sell = d.jump ? `<span class="row__do">Sell now, up ${Math.round(d.jump * 100)}% today</span> · ` : '';
+  const sub = `${sell}${d.units.toLocaleString('en-GB')} bought · paid ${silver(d.paid)} each`;
   const gain = d.profit === null ? '' : `<div class="row__gain${d.profit < 0 ? ' row__gain--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>`;
   return `<li><div class="row row--watch">
     ${iconHtml(d)}

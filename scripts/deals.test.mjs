@@ -256,7 +256,7 @@ test('risk: the riskiest reason decides, in plain words', () => {
   const sells = { avg: 36000, perDay: 300, rate: 0.6 };
   assert.equal(riskOf({ units: 5, usual: 35000, lasted: true }, sells).level, 'low');
   assert.equal(riskOf({ units: 5, usual: 35000, lasted: false }, sells).level, 'medium'); // may be gone
-  assert.equal(riskOf({ units: 50, usual: 35000 }, sells).level, 'medium'); // a lot for its sales
+  assert.equal(riskOf({ units: 50, usual: 35000, lasted: true }, sells).level, 'low'); // the amount is the user's call (7 Dec)
   assert.equal(riskOf({ units: 5, usual: 35000, hold: true }, sells).level, 'medium');
   assert.deepEqual(riskOf({ units: 1, usual: 35000 }, { avg: 36000, perDay: 4, rate: 0.6 }), { level: 'high', why: ['sells slowly: about 4 a day across EU'] });
   assert.equal(riskOf({ units: 1, usual: 35000 }, null).level, 'high');
@@ -471,4 +471,12 @@ test('hold buys wait until the cheap call has proved itself in the log', () => {
   assert.equal(holdsEarned({ open: c(21, 11), done: [] }), false); // 7 Dec: about half
   assert.equal(holdsEarned({ open: c(20, 18), done: [] }), false); // too few
   assert.equal(holdsEarned({ open: c(40, 28), done: [] }), true);  // 70% of 40
+});
+
+import { jumpOf } from './watch.mjs';
+test('a holding up 30% on a day ago says sell now', () => {
+  const line = Array(48).fill(100);
+  assert.equal(jumpOf(140, line), 0.4);
+  assert.equal(jumpOf(125, line), 0);
+  assert.equal(jumpOf(140, line.slice(0, 10)), 0); // too short to tell
 });

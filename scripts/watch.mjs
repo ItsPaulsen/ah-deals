@@ -369,6 +369,17 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
 // each, the price now and what it would make sold now, after the cut. Raid kit stock isn't
 // sold, so its worth has no cut. The newest first. Each row carries its Watch row's line
 // rows: the watch rows (fetchWatch, with the bought items in extra)
+// The one call it makes, on the odd row: up JUMP or more on a day ago, sell now. Tested 7 Dec (a
+// month, 6-hour middles): after a 30% day, the next day was lower 87% of the time (herbs 94%),
+// a median 26–28% down: mostly resets, bought out and relisted high, then undercut. As a
+// fraction over a day ago (0.4 = up 40%), or 0. The line is hourly, a 3-hour middle
+export const JUMP = 0.3;
+export function jumpOf(now, line) {
+  if (!now || !line || line.length < 30) return 0;
+  const before = median(line.slice(-30, -24));
+  const up = before ? now / before - 1 : 0;
+  return up >= JUMP ? Math.round(up * 100) / 100 : 0;
+}
 export function boughtRows(rows, holdings, { cut }) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return holdings.map(({ id, name, units, paid, bought, keep }) => {
@@ -378,6 +389,7 @@ export function boughtRows(rows, holdings, { cut }) {
       id, name: r.name || name, quality: r.quality || 'common', icon: r.icon, units, paid, bought, keep: !!keep,
       now, usual: r.usual, label: r.label, line: r.line, week: r.week, weekLow: r.weekLow, weekHigh: r.weekHigh,
       profit: now ? Math.round(units * (now * (keep ? 1 : 1 - cut) - paid)) : null,
+      jump: keep ? 0 : jumpOf(now, r.line),
     };
   }).sort((a, b) => (b.bought || '').localeCompare(a.bought || ''));
 }

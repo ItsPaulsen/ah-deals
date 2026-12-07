@@ -410,6 +410,7 @@ h1, p { margin: 0; }
 .row__title .row__name { min-width: 0; }
 .row__risk { flex: none; color: var(--muted); font-size: 13px; line-height: 18px; }
 .row__risk--high { color: var(--warn); }
+.row__do { color: var(--bone); }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
