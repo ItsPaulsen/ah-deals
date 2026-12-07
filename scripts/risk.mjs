@@ -37,8 +37,9 @@ export function riskOf(f, sales) {
     if (sales.rate < RISK.slowRate) add('high', `only ${Math.round(sales.rate * 100)}% of listings sell`);
     else if (sales.rate < RISK.okRate) add('medium', `only ${Math.round(sales.rate * 100)}% of listings sell`);
     // No more "N is a lot" or "sells for N% more here" (7 Dec): the user picks how many, and the
-    // usual is measured on this house, where the 85% buys were tested; an EU average is another
-    // market. On 4 Dec those two made most of the medium ratings that emptied the list
+    // usual is measured on this house, where the 85% buys were tested; TSM's average is across
+    // every EU Forever realm, and a check against it was never tested. On 4 Dec those two made
+    // most of the medium ratings that emptied the list
   }
   const t = f.trade;
   if (t?.churn !== null && t?.churn !== undefined) {

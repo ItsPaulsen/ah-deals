@@ -254,17 +254,17 @@ function boughtRow(d) {
 // pointing at it (scripts/risk.mjs). Only low risk is offered now, so low says nothing: a tag
 // on every row is noise
 const RISK_WORD = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
-const riskHtml = (r) => (r && r.level !== 'low' ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc(r.why.join(', '))}">${RISK_WORD[r.level]}</span>` : '');
+const riskHtml = (r) => (r && r.level !== 'low' ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc((r.why || []).join(', '))}">${RISK_WORD[r.level] || ''}</span>` : '');
 function rowHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
+      <div class="row__sub"${d.hold && d.why?.length ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(Math.round(d.profit / d.units))}</div>
-      <div class="row__cost">each · +${Math.round((d.profit / d.cost) * 100)}%</div>
+      <div class="row__cost">each${d.cost ? ` · +${Math.round((d.profit / d.cost) * 100)}%` : ''}</div>
     </div>
   </div></li>`;
 }
