@@ -65,3 +65,14 @@ export function summary(log) {
   }
   return out;
 }
+
+// Hold buys (watch.mjs holdFlips) rest on the "cheap" call coming true, so they're only offered
+// once the log shows it does: at least PROOF.min cheap and clearing calls checked after 3 days,
+// PROOF.rate of them right. On 7 Dec it stood at 10 of 21 (48%): a coin flip, so off. The 85%
+// buys are offered as before: tested on a month of history (scripts/deals.mjs RULES)
+export const PROOF = { min: 30, rate: 0.6 };
+export function holdsEarned(log) {
+  const s = summary(log);
+  const checked = s.cheap.checked3 + s.clearing.checked3;
+  return checked >= PROOF.min && (s.cheap.right3 + s.clearing.right3) / checked >= PROOF.rate;
+}

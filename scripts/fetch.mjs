@@ -21,7 +21,7 @@ import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, freshDip } from './sales.mjs';
 import { riskOf, offered, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
-import { callsNow, updateCalls } from './calls.mjs';
+import { callsNow, updateCalls, holdsEarned } from './calls.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -159,8 +159,8 @@ for (const r of watch || []) if (r.label === 'cheap' && !r.clearing && !freshDip
 const kit = watch && kitRows(watch);
 
 // Calls (scripts/calls.mjs): each noted once a day, checked 3 and 7 days on
+let calls = { open: [], done: [] };
 if (watch) {
-  let calls = { open: [], done: [] };
   try { calls = JSON.parse(await fs.readFile(file('log/calls.json'), 'utf8')); } catch { /* none yet */ }
   const prices = Object.fromEntries(watch.filter((r) => r.now).map((r) => [r.id, r.now]));
   calls = updateCalls(calls, callsNow(watch, kit), prices, now);
@@ -169,7 +169,7 @@ if (watch) {
 // Hold flips go with the flips, the best first: cheap now, sold once it's back (scripts/watch.mjs)
 // How each trades here (scripts/sales.mjs): bought or taken down to undercut, the last 3 days
 for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r.id)), slide: slideOf(history, String(r.id)) });
-if (watch) flips.push(...holdFlips(watch, RULES));
+if (watch && holdsEarned(calls)) flips.push(...holdFlips(watch, RULES));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)

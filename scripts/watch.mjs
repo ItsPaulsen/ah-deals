@@ -193,15 +193,14 @@ export const stillRising = (now, week) => !!now && climbedWeek(week) && now >= 0
 
 // When to buy: at or under a good price, its usual (mostly the last week: usualPrice). Not the
 // 60-day value any more: it held the good price at old prices (the user, 7 Dec)
-// now too when it's still rising ("Buy now, rising": waiting costs more). Rose all week but
-// turned down since: "Wait, dipping" (it may come down more). Else wait for the good price.
+// Else wait for it. No "Buy now, rising" or "Wait, dipping" any more (7 Dec): the calls log had
+// "rising" right 38% of the time after 3 days, and a month of history found no momentum edge.
 // Not listed yet: none
 export function kitCall(now, week, usual = 0) {
   if (!now) return { call: 'none', good: 0 };
   const good = Math.round(usual || (week.length >= 3 ? median(week) : 0));
   if (!good || now <= good) return { call: good ? 'buy' : 'wait', good };
-  if (stillRising(now, week)) return { call: 'soon', good };
-  return { call: climbedWeek(week) ? 'dip' : 'wait', good };
+  return { call: 'wait', good };
 }
 
 // No craft flips: the user turns salt into Cured Rugged Hide (or not) on their own (5 Dec: "i dont
@@ -386,7 +385,7 @@ export function boughtRows(rows, holdings, { cut }) {
 // Hold flips leave out what the user already holds: buying more doubles the same bet
 export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !holdings.some((h) => h.id === f.id));
 
-const KIT_ORDER = { buy: 0, soon: 1, dip: 2, wait: 3, none: 4 };
+const KIT_ORDER = { buy: 0, wait: 1, none: 2 };
 
 // The kit's rows, from the watch rows: each with its call, its good price and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a

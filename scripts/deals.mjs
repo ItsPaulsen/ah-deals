@@ -33,6 +33,27 @@ const median = (xs) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
+// The usual price, leaning on the last days: each day's middle lowest price (24-hour blocks back
+// from now), weighted half as much a week further back, and the weighted middle of those (as
+// watch.mjs usualPrice). A plain 14-day median lagged a moving market: after raid week, as
+// consumables fall back, it would still sit high and call the slide a buy. Tested 7 Dec (month
+// of history, buys at 85%): won 93% either way, but fewer lost over 10% (1.9% vs 3.7%), and more
+// found. 0 with under 3 days listed: then the plain median
+const HALF_LIFE = 7;
+export function recentUsual(hours) {
+  const days = [];
+  for (let end = hours.length; end > 0; end -= 24) {
+    const v = hours.slice(Math.max(0, end - 24), end).filter((p) => p > 0);
+    days.unshift(v.length ? median(v) : 0);
+  }
+  const w = days.map((p, i) => [p, 0.5 ** ((days.length - 1 - i) / HALF_LIFE)]).filter(([p]) => p).sort((a, b) => a[0] - b[0]);
+  if (w.length < 3) return 0;
+  const half = w.reduce((t, [, x]) => t + x, 0) / 2;
+  let acc = 0;
+  for (const [p, x] of w) { acc += x; if (acc >= half) return p; }
+  return 0;
+}
+
 // listings: { key: [[unitPrice, quantity], ...] } sorted cheapest first. The key is the item
 //           id, or "id:bonus" for a gear variant
 // history:  { hours: [ts...], items: { itemId: [lowest price per hour, 0 = not listed] } },
@@ -49,7 +70,7 @@ export function findDeals(listings, history, items, rules = RULES) {
 
     const past = (history.items[key] || []).filter((p) => p > 0);
     if (past.length < rules.minHistory) continue;
-    const usual = median(past);
+    const usual = recentUsual(history.items[key] || []) || median(past);
     const cheap = prices.filter(([p]) => p <= usual * rules.below);
     if (!cheap.length) continue;
     const t = totals(cheap);

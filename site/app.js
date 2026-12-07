@@ -271,10 +271,6 @@ const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 
 const CALL = {
   none: () => 'Not on sale yet',
   buy: () => 'Buy now',
-  // Over its good price, but climbing all week: buying now beats buying higher later
-  soon: () => 'Buy now, rising',
-  // Rose all week, but turned down since yesterday: it may come down more
-  dip: () => 'Wait, dipping',
   wait: (d) => `Wait for ${silver(d.good)}`,
 };
 function kitRow(d) {
