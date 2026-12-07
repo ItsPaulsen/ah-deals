@@ -13,10 +13,10 @@ const items = {
   8: { name: 'Iron Bar', quality: 'common', sell: 0, cls: 7 },
 };
 
-// 15 hours of steady prices: Mojo 2g, Elixir 40g, Thing 1g
+// 75 hours of steady prices: Mojo 2g, Elixir 40g, Thing 1g
 function steadyHistory() {
   let h = { hours: [], items: {} };
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 75; i++) {
     h = addHour(h, 1000000 + i * 3600, { 1: [[20000, 50]], 2: [[400000, 5]], 3: [[10000, 20]] });
   }
   return h;
@@ -266,7 +266,7 @@ test('risk: the riskiest reason decides, in plain words', () => {
 
 test('flips: lasted when it was as cheap an hour ago', () => {
   let h = { hours: [], items: {} };
-  for (let i = 0; i < 14; i++) h = addHour(h, 1000000 + i * 3600, { 1: [[i === 13 ? 10000 : 20000, 50]] });
+  for (let i = 0; i < 74; i++) h = addHour(h, 1000000 + i * 3600, { 1: [[i === 73 ? 10000 : 20000, 50]] });
   const { flips } = findDeals({ 1: [[10000, 5]] }, h, items);
   assert.equal(flips[0].lasted, true);
 });
@@ -421,14 +421,14 @@ test('line: a week hour by hour, each the middle of 3 hours, ending this hour; g
 });
 
 import { boughtRows } from './watch.mjs';
-test('Bought: no call, the newest first; sold now after the cut, raid kit stock without it', () => {
+test('Bought: no call unless it says sell, the newest first; sold now after the cut, raid kit stock without it', () => {
   const rows = [{ id: 1, name: 'Mojo', now: 9000, label: 'cheap' }, { id: 2, name: 'Lotus', now: 100000 }];
   const holdings = [
     { id: 1, units: 21, paid: 9900, bought: '2026-12-03' },
     { id: 2, units: 5, paid: 88989, bought: '2026-12-04', keep: true },
     { id: 3, name: 'Gone', units: 2, paid: 500, bought: '2026-12-01' },
   ];
-  const out = boughtRows(rows, holdings, { cut: 0.05 });
+  const out = boughtRows(rows, holdings, { cut: 0.05 }, '2026-12-04');
   assert.deepEqual(out.map((r) => r.id), [2, 1, 3]);
   assert.equal(out[1].profit, Math.round(21 * (9000 * 0.95 - 9900))); // a loss
   assert.equal(out[0].profit, 5 * (100000 - 88989));
@@ -479,4 +479,23 @@ test('a holding up 30% on a day ago says sell now', () => {
   assert.equal(jumpOf(140, line), 0.4);
   assert.equal(jumpOf(125, line), 0);
   assert.equal(jumpOf(140, line.slice(0, 10)), 0); // too short to tell
+});
+
+test('a buy never counts on selling over a vendor price (Black Lotus at 45g)', () => {
+  let h = { hours: [], items: {} };
+  for (let i = 0; i < 75; i++) h = addHour(h, 1000000 + i * 3600, { 13468: [[600000, 5]] }); // usual 60g
+  const lotus = { 13468: { name: 'Black Lotus', quality: 'uncommon', sell: 1000, cls: 7 } };
+  // 40g is 67% of its 60g usual, but 89% of the 45g vendor price: not a buy
+  assert.equal(findDeals({ 13468: [[400000, 5]] }, h, lotus).flips.length, 0);
+  assert.equal(findDeals({ 13468: [[300000, 5]] }, h, lotus).flips[0].usual, 450000);
+});
+
+test('Bought: the odd row that should sell says so; held a week, it sells whatever the price', () => {
+  const rows = [{ id: 1, name: 'Mojo', now: 9000, usual: 12000, week: [] }];
+  const h = [{ id: 1, units: 21, paid: 9900, bought: '2026-12-03' }];
+  assert.ok(!('call' in boughtRows(rows, h, { cut: 0.05 }, '2026-12-05')[0])); // day 2, under where it sells: hold
+  assert.equal(boughtRows(rows, h, { cut: 0.05 }, '2026-12-10')[0].call, 'cut'); // day 7
+  const back = [{ ...rows[0], now: 12500 }];
+  assert.equal(boughtRows(back, h, { cut: 0.05 }, '2026-12-05')[0].call, 'half'); // got there
+  assert.ok(!('call' in boughtRows(rows, [{ ...h[0], keep: true }], { cut: 0.05 }, '2026-12-10')[0])); // kit stock: kept
 });

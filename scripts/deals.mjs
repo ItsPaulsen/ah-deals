@@ -10,7 +10,11 @@ export const RULES = {
   // a little more again but on a +19% median, thin against undercuts and a usual that's off.
   // 85% (7 Dec): the user found the list always empty; the win rate held at 85% in that test
   below: 0.85,       // buy when priced at or under 85% of usual
-  minHistory: 12,    // earlier hours an item must have been listed before it can flip
+  // 72 (7 Dec, was 12): three days listed before an item can be a buy. A new zone's goods (Mount
+  // Hyjal opens 9 Dec) are dearest their first 1–3 days and fall as everyone farms them: with
+  // 12 hours, the launch price was "usual" and the slide a buy. Three days is also the least the
+  // recent usual (recentUsual) needs
+  minHistory: 72,    // earlier hours an item must have been listed before it can be a buy
   minProfit: 10000,  // 1g: smaller profits aren't worth the trip
   cut: 0.05,         // the faction auction house's cut on a sale
   top: 50,           // rows per list
@@ -32,6 +36,14 @@ const median = (xs) => {
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
+
+// What a vendor sells for: nobody pays more on the auction house, so it's a ceiling on any
+// price to sell at. Mister Graphed, the goblin black market in Powderfuse Port (Riverglades,
+// 78 51), sells Black Lotus, Death Lotus and Arcane Crystal for 50g each, without running out;
+// 45g with the Bartering perk's 10% off, so the lower (the user, Undermine, conquestcapped.com
+// and gamewave.fr, 2026-12-04; mostly written in beta). Blizzard's own purchase_price for them
+// (40s, 60s) is a placeholder. Here for buys and holdings alike (watch.mjs)
+export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // Black Lotus, Death Lotus, Arcane Crystal
 
 // The usual price, leaning on the last days: each day's middle lowest price (24-hour blocks back
 // from now), weighted half as much a week further back, and the weighted middle of those (as
@@ -70,7 +82,8 @@ export function findDeals(listings, history, items, rules = RULES) {
 
     const past = (history.items[key] || []).filter((p) => p > 0);
     if (past.length < rules.minHistory) continue;
-    const usual = recentUsual(history.items[key] || []) || median(past);
+    // Never over what a vendor sells it for (the goblin black market's lotus): nobody pays more here
+    const usual = Math.min(recentUsual(history.items[key] || []) || median(past), VENDOR_CAP[id] || Infinity);
     const cheap = prices.filter(([p]) => p <= usual * rules.below);
     if (!cheap.length) continue;
     const t = totals(cheap);

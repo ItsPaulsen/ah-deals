@@ -225,10 +225,15 @@ const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sell
 // each, no date or what it's for (5 Dec); right, the price now each (the same unit as paid) and
 // under it what they'd make sold now, after the cut, in the ticker's place and size: green up,
 // warning colour down. Raid kit stock's figure is what it's worth against paid
+const SELL = { sell: 'Sell now', half: 'Sell half now', cut: 'Sell now, cut the loss' };
 function boughtRow(d) {
-  // Up 30% or more on a day ago: sell now, it almost always falls back (scripts/watch.mjs jumpOf).
-  // The one call on this tab, on the odd row, so in the text colour (grey subtitles otherwise)
-  const sell = d.jump ? `<span class="row__do">Sell now, up ${Math.round(d.jump * 100)}% today</span> · ` : '';
+  // The calls on this tab, only on the odd row that should sell, so in the text colour (grey
+  // subtitles otherwise): up 30% or more on a day ago (it almost always falls back: jumpOf), else
+  // the hold-and-sell rules (holdingRows: got there, a small win from day 4, cut by day 7). Why
+  // on pointing at it
+  const said = d.jump ? `Sell now, up ${Math.round(d.jump * 100)}% today` : SELL[d.call];
+  const why = !d.jump && d.why?.length ? ` title="${esc(d.why.join(', '))}"` : '';
+  const sell = said ? `<span class="row__do"${why}>${said}</span> · ` : '';
   const sub = `${sell}${d.units.toLocaleString('en-GB')} bought · paid ${silver(d.paid)} each`;
   const gain = d.profit === null ? '' : `<div class="row__gain${d.profit < 0 ? ' row__gain--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>`;
   return `<li><div class="row row--watch">
@@ -287,7 +292,7 @@ function kitRow(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}>${CALL[d.call](d)}${good}${craft}</div>
+      <div class="row__sub"${title}>${(CALL[d.call] || CALL.wait)(d) /* a call this page doesn't know (data from older code, 7 Dec): wait */}${good}${craft}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">

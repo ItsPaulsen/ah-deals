@@ -16,6 +16,7 @@
 import fs from 'node:fs/promises';
 import { isClearing, isFlood } from './floods.mjs';
 import { RISK } from './risk.mjs';
+import { VENDOR_CAP } from './deals.mjs';
 import { sliding, lineOf, steady } from './sales.mjs';
 
 const API = 'https://forever-ah.com';
@@ -247,13 +248,7 @@ export function holdFlips(rows, { cut, minProfit }) {
   });
 }
 
-// What a vendor sells for: nobody pays more on the auction house, so it's a ceiling on any
-// price to sell at. Mister Graphed, the goblin black market in Powderfuse Port (Riverglades,
-// 78 51), sells Black Lotus, Death Lotus and Arcane Crystal for 50g each, without running out;
-// 45g with the Bartering perk's 10% off, so the lower (the user, Undermine, conquestcapped.com
-// and gamewave.fr, 2026-12-04; mostly written in beta). Blizzard's own purchase_price for them
-// (40s, 60s) is a placeholder
-export const VENDOR_CAP = { 13468: 450000, 248822: 450000, 12363: 450000 }; // Black Lotus, Death Lotus, Arcane Crystal
+// VENDOR_CAP: what a vendor sells for, a ceiling on any price to sell at (scripts/deals.mjs)
 
 // What the user holds to sell (holdings.json, by hand: id, units, price paid each, day bought).
 // Each says what to do now, and at what price:
@@ -342,10 +337,10 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
         : units >= 2 ? 'it got there: half locks the profit in, the rest can ride if it keeps climbing' : 'it got there');
     } else if (!patient && days >= TAKE_DAYS && r.now * (1 - cut) >= paid) {
       call = 'sell';
-      why.push(`held ${days} days: take the small win, the gold does more in the next flip`);
+      why.push(`held ${days} days: take the small win, the gold does more in the next buy`);
     } else if (!patient && ((underPaid && !flooded && r.now >= DIP * target) || days >= MAX_DAYS)) {
       call = 'cut';
-      why.push(days >= MAX_DAYS ? `held ${days} days: a week is the most to hold a flip`
+      why.push(days >= MAX_DAYS ? `held ${days} days: a week is the most to hold a buy`
         : 'even back at its usual it sells for less than you paid');
     } else {
       why.push(flooded ? 'still flooded: far more listed than usual, and the price down'
@@ -364,8 +359,9 @@ export function holdingRows(rows, holdings, { cut }, today = new Date().toISOStr
   });
 }
 
-// The Bought tab: what the user bought (holdings.json), as it stands now. No calls (the user,
-// 4 Dec 2026: no "Sell 5", "Hold 10", "Keep 5" leading the row): how many, when, what was paid
+// The Bought tab: what the user bought (holdings.json), as it stands now. No call on every row
+// (the user, 4 Dec 2026: no "Sell 5", "Hold 10", "Keep 5" leading the row); only the odd one that
+// says sell (below): how many, when, what was paid
 // each, the price now and what it would make sold now, after the cut. Raid kit stock isn't
 // sold, so its worth has no cut. The newest first. Each row carries its Watch row's line
 // rows: the watch rows (fetchWatch, with the bought items in extra)
@@ -380,16 +376,26 @@ export function jumpOf(now, line) {
   const up = before ? now / before - 1 : 0;
   return up >= JUMP ? Math.round(up * 100) / 100 : 0;
 }
-export function boughtRows(rows, holdings, { cut }) {
+// The sell calls from holdingRows, on the odd row that needs one (the user, 7 Dec: yes to the
+// cut-your-losses call on Bought): sell (got there, a small win from day 4, a stepped-down
+// price reached, the week's high), half (got there, two or more held), cut (won't come back,
+// or held a week). Hold and ride say nothing: that's every other row
+const SELL_CALLS = new Set(['sell', 'half', 'cut']);
+export function boughtRows(rows, holdings, rules, today = new Date().toISOString().slice(0, 10)) {
+  const { cut } = rules;
   const byId = new Map(rows.map((r) => [r.id, r]));
+  const calls = new Map(holdingRows(rows, holdings, rules, today).map((h) => [h.id, h]));
   return holdings.map(({ id, name, units, paid, bought, keep }) => {
     const r = byId.get(id) || {};
     const now = r.now || 0;
+    const c = calls.get(id);
+    const call = !keep && SELL_CALLS.has(c?.call) ? c.call : null;
     return {
       id, name: r.name || name, quality: r.quality || 'common', icon: r.icon, units, paid, bought, keep: !!keep,
       now, usual: r.usual, label: r.label, line: r.line, week: r.week, weekLow: r.weekLow, weekHigh: r.weekHigh,
       profit: now ? Math.round(units * (now * (keep ? 1 : 1 - cut) - paid)) : null,
       jump: keep ? 0 : jumpOf(now, r.line),
+      ...(call && { call, why: c.why }),
     };
   }).sort((a, b) => (b.bought || '').localeCompare(a.bought || ''));
 }
