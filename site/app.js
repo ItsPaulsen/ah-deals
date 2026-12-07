@@ -129,7 +129,7 @@ function ago(ts) {
 let data = null;
 // The tab last shown, kept across reloads on this browser
 const TAB = 'ah-tab';
-const TABS = ['flips', 'watch', 'kit', 'bought'];
+const TABS = ['flips', 'kit', 'bought']; // flips: the Buy tab. Watch went 7 Dec (less is more)
 let tab = (() => { try { const t = localStorage.getItem(TAB); return TABS.includes(t) ? t : 'flips'; } catch { return 'flips'; } })();
 // How far back the lines and the % beside them go: the user's pick, kept on this browser (5 Dec).
 // 3 days by default: a flip's span. The data holds a week of hours (scripts/sales.mjs lineOf);
@@ -140,7 +140,7 @@ const RANGES = {
   '3d': { hours: 72, words: 'last 3 days', label: '3 days' },
   '1w': { hours: 168, words: 'last week', label: '1 week' },
 };
-const LINED = ['watch', 'kit', 'bought']; // the tabs that draw lines
+const LINED = ['kit', 'bought']; // the tabs that draw lines
 let range = (() => { try { const r = localStorage.getItem(RANGE); return RANGES[r] ? r : '3d'; } catch { return '3d'; } })();
 // The row's line over the chosen period, or null before there's one. It ends at the price now,
 // the price the row shows: its hours are smoothed over 3 (scripts/sales.mjs lineOf), which hid a
@@ -150,23 +150,6 @@ const lineFor = (d) => {
   if (!(l?.length >= 2)) return null;
   return d.now ? [...l.slice(0, -1), d.now] : l;
 };
-
-// The Watch tab: rows grouped by what to do with them, buy first. Items nobody has listed
-// aren't shown; they turn up once someone lists them (the Hyjal herbs in raid week)
-const GROUPS = [
-  { label: 'cheap', title: 'Cheap now' },
-  { label: 'high', title: 'High now' },
-  { label: 'normal', title: 'Usual price' },
-];
-const RAIDS_OPEN = Date.UTC(2026, 11, 9);
-
-// Under the card, on Watch and Flip: when raids open, while that's still ahead, and what that
-// means for trading. Guides and forum reports (2026-12-04): raid consumables spike in the
-// opening week, then fall back within 1–2 weeks as stockpiles come out. So sell them then,
-// don't stock up on them now (Distilled Wisdom was already 36g against a usual 21g)
-const raidNote = () => (Date.now() < RAIDS_OPEN ? 'Raids open Wednesday 9 December. ' : '');
-const raidTip = () => (Date.now() < RAIDS_OPEN
-  ? 'Raids open Wednesday 9 December: raid consumables usually peak that week and fall back after. Sell them then, don’t stock up now. ' : '');
 
 // The ticker under the price: the change over the chosen period, from the start of its line to now
 // (the user, 4 Dec: the game moves too fast for a 2-week number; Distilled Wisdom's flat line
@@ -228,81 +211,12 @@ function sparkline(d) {
     + `<polyline points="${path}"/></svg>`;
 }
 
-// A row: the item and why it's watched; its chosen period as a line; the price now and its ticker
-// Supply beside the count: "1,413 for sale, usually ~400". "For sale", not "listed" (AH jargon)
-// nor a bare number (read as a price at a glance): the user's pick, 4 Dec. An arrow and a percentage
-// here read as a second price change (Mojo's +231% looked like its price), so plain numbers.
-// Only when it's well off its usual (a third either way): a small wobble says nothing
-// A usual is a rough thing: said to one figure (968 → 1,000, 427 → 400), not as a count
-const round1 = (n) => { const p = 10 ** Math.floor(Math.log10(Math.max(n, 1))); return Math.round(n / p) * p; };
-function supply(d) {
-  if (!d.listed || !d.listedUsual) return '';
-  const off = d.listed / d.listedUsual;
-  return off > 4 / 3 || off < 2 / 3 ? `, usually ~${round1(d.listedUsual).toLocaleString('en-GB')}` : '';
-}
-
-// Flooded (far more listed than usual, the price down): said first, with how long floods take to clear once enough have (scripts/floods.mjs)
-const flooded = (f) => (f.days ? `Flooded, usually back in ${f.days} day${f.days === 1 ? '' : 's'}` : 'Flooded');
-
-// A flood clearing (scripts/floods.mjs): the call to act on, in the text colour. The one place
-// a subtitle isn't grey: it's on the odd row, so it stands out. On lists where every row has a
-// call (Flip, the raid kit) the call stays grey, as white on every row is no emphasis at all
-const clearing = '<span class="row__do">Buy now, flood clearing</span>';
-
-// The line under the name: flooded or clearing, then the units on the auction house. Not why it's watched: the list is
-// for knowing what to buy and sell, not what each thing is for
-function watchRow(d) {
-  const listed = d.listed ? `${d.listed.toLocaleString('en-GB')} for sale${supply(d)}` : '';
-  const sub = [d.clearing ? clearing : d.flood && flooded(d.flood), listed].filter(Boolean).join(' · ');
-  return `<li><div class="row row--watch">
-    ${iconHtml(d)}
-    <div class="row__text">
-      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">${sub}</div>
-    </div>
-    ${sparkline(d)}
-    <div class="row__money">
-      <div class="row__now">${d.now ? money(d.now) : ''}</div>
-      ${ticker(d)}
-    </div>
-  </div></li>`;
-}
-
-// Groups fold shut from their header and stay as left, on this browser
-const FOLDED = 'ah-folded';
-// Usual price starts folded: a long list with nothing to do. Once a group is opened or folded,
-// that's kept instead
-const FOLDED_FIRST = ['normal'];
-const folded = new Set((() => { try { return JSON.parse(localStorage.getItem(FOLDED)) || FOLDED_FIRST; } catch { return FOLDED_FIRST; } })());
-// One chevron, pointing down when open; turned a quarter to the right when shut
-const CHEVRON = '<svg class="group__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>';
-
-// Each group holds its own rows, so folding it is a change of class (animated), not a redraw
-function watchHtml(rows) {
-  let html = '';
-  for (const g of GROUPS) {
-    // The strongest call first, by the ticker's own number: the most under in Cheap now, the
-    // most over in High now; Usual price from under to over. No week yet: last
-    const dir = g.label === 'high' ? -1 : 1;
-    // A flood clearing first of all: it's the one with a reason to buy today
-    // Steady ones (a week within ±15%: scripts/sales.mjs steady) are left out until they move
-    const items = rows.filter((d) => d.label === g.label && !d.hidden && !(d.steady && d.label === 'normal'))
-      .sort((a, b) => (!!b.clearing - !!a.clearing) || (offWeek(a) ?? Infinity * dir) * dir - (offWeek(b) ?? Infinity * dir) * dir);
-    if (!items.length) continue;
-    const open = !folded.has(g.label);
-    html += `<li class="group${open ? '' : ' is-shut'}">`
-      + `<button class="group__toggle" type="button" data-group="${g.label}" aria-expanded="${open}" aria-controls="group-${g.label}">`
-      + `<span class="group__title">${g.title}</span><span class="group__count">${items.length}</span>${CHEVRON}</button>`
-      + `<div class="group__body" id="group-${g.label}"${open ? '' : ' inert'}><ul class="group__rows">${items.map(watchRow).join('')}</ul></div></li>`;
-  }
-  return html;
-}
-
-// Flip rows read as the job: buy this many, paying at most this each, then sell at the
-// usual price. All in grey, as the line under a name is everywhere (every row has a call, so
-// white on each would be no emphasis). Right: profit, and the total to pay for it
-// A hold flip too, but sold once the price is back, not now: "hold, then sell at". Why it
-// should sell for more later on pointing at it
+// Buy rows (the Flip list, renamed 7 Dec) read as the job: buy under this price, then sell at the
+// usual. No amount (the user, 7 Dec: "dont tell me the amount to buy... up to me with the little
+// gold i have"), so prices are each (feedback: each, not total): right, the profit on one after
+// the cut and what that is on the gold put in. The list still caps what it counts at what sells
+// here in 2 days (capToPace), so the days to sell hold for a sensible buy. All in grey, as the
+// line under a name is everywhere. Why a hold buy should sell for more later on pointing at it
 // How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys. Within the day it's "sells today"; else rough days. None until
 // there's a day of pace
 const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
@@ -338,17 +252,17 @@ function rowHtml(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy ${d.units.toLocaleString('en-GB')} · max ${money(d.maxPrice)} each · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
+      <div class="row__sub"${d.hold ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${sellsIn(d)}</div>
     </div>
     <div class="row__money">
-      <div class="row__profit">+${money(d.profit)}</div>
-      <div class="row__cost">pay ${money(d.cost)}</div>
+      <div class="row__profit">+${money(Math.round(d.profit / d.units))}</div>
+      <div class="row__cost">each · +${Math.round((d.profit / d.cost) * 100)}%</div>
     </div>
   </div></li>`;
 }
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
-// call reads as the job, in grey as Flip's "Buy 70" (every row has one). When it's a good price, the
+// call reads as the job, in grey as the Buy tab's rows (every row has one). When it's a good price, the
 // price it's good at; and, when crafting is cheaper than buying it, that, as the thing to do.
 // Prices here to the silver: copper is noise beside a call
 const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 : copper);
@@ -387,45 +301,29 @@ function kitRow(d) {
 function emptyText() {
   const r = data.rules;
   if (tab === 'bought') return 'Nothing here yet. Tell Claude what you bought, how many and what you paid each, and it shows here.';
-  if (tab !== 'flips') return 'Forever AH couldn’t be reached this hour. The watch list comes back next hour.';
+  if (tab !== 'flips') return 'Forever AH couldn’t be reached this hour. Prices come back next hour.';
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
   }
   return `No low-risk flips right now: nothing under ${Math.round(r.below * 100)}% of its usual price that sells fast. Checked every hour.`;
 }
 
-// When in the week raid consumables are cheapest and dearest (the last 2 weeks, in the user's
-// time: scripts/watch.mjs), so the kit says when to buy; and when that's now. Nothing while
-// the spread is too small to wait for (no kitTiming)
-const PART_OF_WEEK = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', weekday: 'long', hour: 'numeric', hourCycle: 'h23' });
-function partNow() {
-  const p = Object.fromEntries(PART_OF_WEEK.formatToParts(new Date()).map(({ type, value }) => [type, value]));
-  const part = [[8, 12, 'morning'], [12, 18, 'afternoon'], [18, 23, 'evening']].find(([a, b]) => +p.hour >= a && +p.hour < b);
-  return part ? `${p.weekday} ${part[2]}` : null;
-}
-function kitTiming() {
-  const t = data.kitTiming;
-  if (!t) return '';
-  const cheap = `${Math.abs(t.cheap.off)}% under their week`;
-  const now = partNow();
-  if (now === t.cheap.part) return `Now is the cheapest time of the week for raid consumables, ${cheap}. Dearest: ${t.dear.part}. `;
-  if (now === t.dear.part) return `Now is the dearest time of the week for raid consumables. Cheapest: ${t.cheap.part}, ${cheap}. `;
-  return `Raid consumables are cheapest ${t.cheap.part} (${cheap}) and dearest ${t.dear.part} (${t.dear.off}% over). `;
-}
-
+// Under the card: only what a number needs (the cut) and the credits the sources ask for. No
+// advice or timing in words (the user, 7 Dec: less is more, trust the calls): a call that
+// matters is the row's call. The Forever AH credit moved to the kit when Watch went (7 Dec)
 const NOTES = {
   // TSM's terms: credit it, with a link, wherever its data is shown (the hold flips)
-  flips: (r) => `${raidTip()}Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
-  kit: () => `${kitTiming()}Good price: the lower of its usual and the 60-day value.`,
-  bought: (r) => `Price now: the lowest on the auction house. Beneath it, what they’d make sold now, after the ${Math.round(r.cut * 100)}% auction cut.`,
-  watch: () => `${raidNote()}Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
+  flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
+  kit: () => `Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
+  bought: (r) => `Beneath the price: what they’d make sold now, after the ${Math.round(r.cut * 100)}% auction cut.`,
 };
 
 function render() {
   const rows = data[tab] || [];
-  $('note').innerHTML = NOTES[tab](data.rules);
+  const note = NOTES[tab](data.rules);
+  $('note').innerHTML = note;
+  $('note').hidden = !note;
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
-    : tab === 'watch' ? watchHtml(rows)
     : tab === 'kit' ? rows.filter((d) => d.now || d.mats?.cost).map(kitRow).join('')
     : tab === 'bought' ? rows.map(boughtRow).join('')
     : rows.map(rowHtml).join('');
@@ -443,18 +341,6 @@ function show(page, key) {
   root.classList.add('is-unlocked');
   render();
 }
-
-// Fold a group from its header. Once, on the list, which outlives its redrawn rows
-$('list').addEventListener('click', (e) => {
-  const toggle = e.target.closest('.group__toggle');
-  if (!toggle) return;
-  const group = toggle.closest('.group');
-  const shut = group.classList.toggle('is-shut');
-  toggle.setAttribute('aria-expanded', String(!shut));
-  group.querySelector('.group__body').inert = shut;
-  if (shut) folded.add(toggle.dataset.group); else folded.delete(toggle.dataset.group);
-  try { localStorage.setItem(FOLDED, JSON.stringify([...folded])); } catch { /* storage blocked */ }
-});
 
 // CSS animations keep their clock running in a background tab; pause the fog there
 const fog = document.querySelector('.fog');

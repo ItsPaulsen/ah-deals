@@ -5,7 +5,7 @@
 // Prices are the "price to buy a few": where the cheapest tenth of the units listed ends (p10),
 // so one cheap auction doesn't make an item look cheap, and today and the week are the same
 // kind of price.
-// Hourly: one market request for every item (price now, units listed, 60-day value).
+// Hourly: one market request for every item (price now, units listed).
 // Daily: each item's last two weeks, hour by hour (price to buy a few, units listed), cached in
 // data/watch-days.json. Each day's price is the middle of its hours; units listed are
 // compared with the same hour on the days before, as more are listed in the evening.
@@ -151,12 +151,12 @@ async function get(path) {
   throw new Error(`Forever AH ${path}: rate limited`);
 }
 
-// Cheap: under every day's median this week, and not above its 60-day value (a week can sit
-// high: Mooncloth was "under its week" at 68g with a 60-day value of 59g).
-// High: at or over the week's highest. Else normal.
-export function label(now, week, value60 = 0) {
+// Cheap: under every day's median this week. High: at or over the week's highest. Else normal.
+// Not against Forever AH's 60-day value any more (the user, 7 Dec: the market moves too fast;
+// the watched items rose a median 29% in two weeks, so 60 days held cheap down at old prices)
+export function label(now, week) {
   if (!now || week.length < 3) return 'normal';
-  if (now < Math.min(...week) && (!value60 || now <= value60)) return 'cheap';
+  if (now < Math.min(...week)) return 'cheap';
   if (now >= Math.max(...week)) return 'high';
   return 'normal';
 }
@@ -191,14 +191,14 @@ const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const climbedWeek = (week) => week.length >= 4 && mean(week.slice(-3)) > mean(week.slice(0, 3)) * 1.05;
 export const stillRising = (now, week) => !!now && climbedWeek(week) && now >= 0.97 * week.at(-1);
 
-// When to buy: at or under a good price (the lower of the usual price and the 60-day value),
+// When to buy: at or under a good price, its usual (mostly the last week: usualPrice). Not the
+// 60-day value any more: it held the good price at old prices (the user, 7 Dec)
 // now too when it's still rising ("Buy now, rising": waiting costs more). Rose all week but
 // turned down since: "Wait, dipping" (it may come down more). Else wait for the good price.
 // Not listed yet: none
-export function kitCall(now, week, value60 = 0, usual = 0) {
+export function kitCall(now, week, usual = 0) {
   if (!now) return { call: 'none', good: 0 };
-  usual ||= week.length >= 3 ? median(week) : 0;
-  const good = Math.round(usual && value60 ? Math.min(usual, value60) : usual || value60);
+  const good = Math.round(usual || (week.length >= 3 ? median(week) : 0));
   if (!good || now <= good) return { call: good ? 'buy' : 'wait', good };
   if (stillRising(now, week)) return { call: 'soon', good };
   return { call: climbedWeek(week) ? 'dip' : 'wait', good };
@@ -403,7 +403,7 @@ export function kitRows(rows) {
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
     return {
       ...r,
-      ...kitCall(r.now, r.week, r.value60, r.usual),
+      ...kitCall(r.now, r.week, r.usual),
       mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
@@ -539,8 +539,7 @@ export async function fetchWatch(daysFile, extra = []) {
         week, // price to buy a few each day, oldest first: the line before there are hours
         ...(line && { line }), // the last week, hour by hour (scripts/sales.mjs lineOf)
         ...(steady(line) && { steady: true }), // nothing to act on: left off Watch until it moves
-        value60: r?.stats?.historical_value || 0,
-        label: price ? label(price, week, r?.stats?.historical_value) : 'none',
+        label: price ? label(price, week) : 'none',
       };
       // A flood clearing is the time to buy: shown with the cheap ones, whatever its week
       if (isClearing(row)) Object.assign(row, { clearing: true, label: 'cheap' });

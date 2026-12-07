@@ -7,8 +7,9 @@ export const RULES = {
   // 80% (5 Dec, was 70%): tested on a month of history (170 items, bought when a dip held an
   // hour, sold on the step-down): ~93% won at every line from 60% to 85%; 70% found 2 a day at
   // a median +45%, 80% 4.6 a day at +25%, about 40% more in all, and fewer slow ones. 85% made
-  // a little more again but on a +19% median, thin against undercuts and a usual that's off
-  below: 0.8,        // flip when priced at or under 80% of usual
+  // a little more again but on a +19% median, thin against undercuts and a usual that's off.
+  // 85% (7 Dec): the user found the list always empty; the win rate held at 85% in that test
+  below: 0.85,       // buy when priced at or under 85% of usual
   minHistory: 12,    // earlier hours an item must have been listed before it can flip
   minProfit: 10000,  // 1g: smaller profits aren't worth the trip
   cut: 0.05,         // the faction auction house's cut on a sale

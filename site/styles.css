@@ -354,8 +354,7 @@ h1, p { margin: 0; }
 }
 .list > li:last-child { border-bottom: 0; border-radius: 0 0 31px 31px; }
 /* Between two items the line keeps to the content, from the icon's edge to the amounts' edge.
-   The line under each group (open or folded) stays full: it ends a
-   section. Group headers have none: the header belongs to the items under it */
+   The last row has none: the card's edge ends it */
 .list > li { position: relative; }
 .list > li:has(> .row):has(+ li > .row) { border-bottom: 0; }
 .list > li:has(> .row):has(+ li > .row)::after {
@@ -366,31 +365,6 @@ h1, p { margin: 0; }
   left: var(--inset);
   height: 1px;
   background: var(--line);
-}
-.group__rows { list-style: none; margin: 0; padding: 0; }
-.group__rows > li { position: relative; }
-.group__rows > li + li::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: var(--inset);
-  left: var(--inset);
-  height: 1px;
-  background: var(--line);
-}
-/* Folding, as the design system's accordion: the rows' height and opacity ease together,
-   150ms on the system's curve; the chevron turns with them. Rows to 0fr keeps it in CSS
-   with no measuring */
-.group__body { display: grid; grid-template-rows: 1fr; }
-.group__rows { min-height: 0; overflow: hidden; }
-.is-shut .group__body { grid-template-rows: 0fr; opacity: 0; }
-.is-shut .group__chevron { transform: rotate(-90deg); }
-.is-shut .group__toggle { padding-bottom: 16px; }
-.group__rows > li:last-child .row { min-height: 68px; padding-bottom: 16px; }
-@media (prefers-reduced-motion: no-preference) {
-  .group__body { transition: grid-template-rows 150ms var(--ease), opacity 150ms var(--ease); }
-  .group__chevron { transition: transform 150ms var(--ease); }
-  .group__toggle { transition: padding-bottom 150ms var(--ease); }
 }
 .row {
   display: grid;
@@ -436,7 +410,6 @@ h1, p { margin: 0; }
 .row__title .row__name { min-width: 0; }
 .row__risk { flex: none; color: var(--muted); font-size: 13px; line-height: 18px; }
 .row__risk--high { color: var(--warn); }
-.row__do { color: var(--bone); }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
@@ -462,32 +435,6 @@ h1, p { margin: 0; }
 .tick--cheap { color: var(--good); }
 .tick--high { color: var(--warn); }
 
-/* Watch: what to do, then the groups. Both keep the rows' inset and edge-to-edge dividers */
-/* The whole header folds its group: title on the left; the count and a chevron on the right,
-   the chevron's edge on the amounts' edge */
-.group__toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  /* On the 8 scale with the rows' 64: folded, 16 + a 24 line + 16 = 56. Open, the title's
-     line sits straight on the first row (its 12 and the line's own room make the 16 to the
-     first item's text), easing with the fold */
-  padding: 16px var(--inset) 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-/* A step over the medium of everything else, so the headers read as headers */
-.group__title { flex: 1; font-size: 14px; line-height: 24px; font-weight: 600; }
-/* The count: the title's size, muted; it stands on its own by the chevron, not beside the words */
-.group__count { color: var(--muted); font-size: 14px; line-height: 24px; font-variant-numeric: tabular-nums; }
-.group__chevron { width: 16px; height: 16px; margin-right: -4px; /* its stroke sits 4px in: 12px from the count, flush with the amounts */ fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* Keyboard focus rings the whole group, header and rows, as the design system's accordion
-   rings its whole item; drawn inside, so it follows the card's corner on the last group */
-.group__toggle:focus-visible { outline: none; }
-.list > li.group:has(> .group__toggle:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 .q-poor { color: var(--q-poor); }
 .q-common { color: var(--q-common); }
 .q-uncommon { color: var(--q-uncommon); }
@@ -588,6 +535,7 @@ h1, p { margin: 0; }
   font-size: 13px;
   line-height: 18px;
 }
+.note[hidden] { display: none; }
 .note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -595,9 +543,6 @@ h1, p { margin: 0; }
   .lock-btn:hover { color: var(--bone); background: var(--field); }
   .tab[aria-selected="false"]:hover { color: var(--bone); }
   .menu__trigger:hover { background: var(--field-hover); }
-  /* Only the group headers do something; rows are read, not clicked. As shadcn's accordion:
-     no band, the title underlines (offset as the note's link) */
-  .group__toggle:hover .group__title { text-decoration: underline; text-underline-offset: 2px; }
 }
 
 @keyframes fade-in { from { opacity: 0; } }
