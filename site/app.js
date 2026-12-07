@@ -305,7 +305,7 @@ function emptyText() {
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
   }
-  return `No low-risk flips right now: nothing under ${Math.round(r.below * 100)}% of its usual price that sells fast. Checked every hour.`;
+  return `Nothing to buy right now: nothing under ${Math.round(r.below * 100)}% of its usual price that sells fast. Checked every hour.`;
 }
 
 // Under the card: only what a number needs (the cut) and the credits the sources ask for. No
