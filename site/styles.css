@@ -259,6 +259,7 @@ h1, p { margin: 0; }
   background: transparent;
   transition: background 150ms var(--ease);
 }
+.tab[hidden] { display: none; }
 .tab[aria-selected="true"] { color: var(--bone); }
 .tab[aria-selected="true"]::after { background: var(--bone); }
 /* The lines' period at the far right of the tab row: Selskap's sort menu (its trigger, a 40px

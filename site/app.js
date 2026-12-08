@@ -325,6 +325,11 @@ const NOTES = {
 };
 
 function render() {
+  // Bought shows only while something is held (the user, 8 Dec: "remove them, aka the tab when
+  // it is empty"); left open on it, the page goes back to Buy
+  const held = !!data.bought?.length;
+  if (tab === 'bought' && !held) tab = 'flips';
+  document.querySelector('.tab[data-tab="bought"]').hidden = !held;
   const rows = data[tab] || [];
   const note = NOTES[tab](data.rules);
   $('note').innerHTML = note;
