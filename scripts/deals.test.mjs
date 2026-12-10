@@ -522,3 +522,19 @@ test('no buy in a flood: listings piled 1.2x over their week (Essence of Earth a
   assert.deepEqual(findDeals(now, h, its).flips.map((f) => f.name), ['Essence of Water']);
   assert.equal(flooded(undefined, now[30], 1.2), false); // no units known yet: no call
 });
+
+import { wholeDays, dayRecord } from './daily.mjs';
+test('daily record: whole UTC days only, mats and consumables, sold when every hour was told', () => {
+  const day = 1765324800; // 2025-12-10 00:00 UTC
+  let h = { hours: [], items: {} };
+  for (let i = 0; i < 30; i++) {
+    h = addHour(h, day + i * 3600, { 1: [[20000 + i, 10]], 4: [[5000, 1]], '1:99': [[1, 1]] }, 14, { bought: { 1: 2 }, cancelled: {} });
+  }
+  assert.deepEqual(wholeDays(h.hours, day + 30 * 3600), [day]); // the 6 hours of the 11th aren't a day yet
+  const rec = dayRecord(h, day, items);
+  assert.equal(rec.day, '2025-12-10');
+  assert.deepEqual(Object.keys(rec.items), ['1']); // no gear (4), no gear variants
+  assert.deepEqual(rec.items[1], [20012, 20000, 20023, 10, 48]);
+  h.told[0] = 0; // an hour that couldn't be told: sold unknown
+  assert.equal(dayRecord(h, day, items).items[1][4], -1);
+});

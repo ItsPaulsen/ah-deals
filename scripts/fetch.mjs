@@ -22,6 +22,7 @@ import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, freshDi
 import { riskOf, offered, RISK } from './risk.mjs';
 import { updateFloods, backInDays } from './floods.mjs';
 import { callsNow, updateCalls, holdsEarned } from './calls.mjs';
+import { wholeDays, dayName, dayRecord } from './daily.mjs';
 
 const root = new URL('..', import.meta.url);
 const file = (path) => new URL(path, root);
@@ -216,6 +217,18 @@ if (repeat) {
   const next = { ...addHour(history, now, listings, 14, moves), fingerprint };
   await fs.writeFile(file('data/history.json.gz'), gzipSync(JSON.stringify(next)));
   await fs.writeFile(file('data/auctions-last.json.gz'), gzipSync(JSON.stringify(auctionsNow)));
+  // The long record (scripts/daily.mjs): each whole day not yet written, names alongside
+  await fs.mkdir(file('log/daily/'), { recursive: true });
+  const written = new Set(await fs.readdir(file('log/daily/')));
+  const names = await readJson('log/daily/names.json', {});
+  for (const day of wholeDays(next.hours, now)) {
+    if (written.has(`${dayName(day)}.json`)) continue;
+    const rec = dayRecord(next, day, items);
+    for (const id of Object.keys(rec.items)) names[id] = items[id]?.name;
+    await fs.writeFile(file(`log/daily/${rec.day}.json`), `${JSON.stringify(rec)}\n`);
+    console.log(`Daily record: ${rec.day}, ${Object.keys(rec.items).length} items`);
+  }
+  await fs.writeFile(file('log/daily/names.json'), `${JSON.stringify(names, null, 0)}\n`);
 }
 
 // ── Weekly timing (scripts/weekparts.mjs) ─────────────────────────────────

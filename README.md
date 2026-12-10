@@ -26,6 +26,7 @@ How fast an item sells isn't in the data, so check slow-moving gear before buyin
 | `scripts/deals.mjs` | The ranking rules |
 | `scripts/probe.mjs` | Lists Forever's rulesets and auction houses in the API |
 | `.github/workflows/fetch.yml` | Runs the fetch every hour |
+| `log/daily/` | The long record: each day's price, units listed and sold per consumable and trade good, kept for good to study (`scripts/daily.mjs`) |
 
 The price history (`data/`) lives in the Actions cache, not in git. If it's ever lost,
 flips come back after 12 hourly runs.
