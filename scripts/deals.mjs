@@ -22,6 +22,11 @@ export const RULES = {
   // each after the cut, so 5 make a gold
   minPrice: 10000,   // 1g each
   minEach: 2000,     // 20s profit each
+  // A flood isn't a dip (10 Dec: Essence of Earth fell from 2g60 to 1g74 as Hyjal opened and its
+  // listings went from ~480 to 1,245; the user: "dropping a lot, so strange"). Tested on 35 days
+  // of 65 watched items (74 buys at 85%): with listings under 1.2x their week's usual, 96% were
+  // back at the usual within 3 days; at 1.2x and over, 62%: new supply sets a new, lower price
+  flood: 1.2,        // no buy while 1.2x or more of the usual units are listed
   cut: 0.05,         // the faction auction house's cut on a sale
   top: 50,           // rows per list
 };
@@ -36,8 +41,10 @@ export const FLIP_CLASSES = new Set([0, 5, 6, 7]);
 // Nor smelted bars (Iron Bar, Thorium Bar): the user, 5 Dec, "remove smelted bars"; every
 // miner smelts and posts them. By name, as the item data kept has no subclass
 const BAR = / Bar$/;
-// Never Waylaid Crates (the user, 7 Dec): opened for their contents, not bought to resell
-const NEVER = /^Waylaid Crate/;
+// Never Waylaid Crates (the user, 7 Dec): opened for their contents, not bought to resell. Nor
+// Craftsman's Writs (the user, 10 Dec): handed in for a quest's gold, so they never sell over
+// that; a cheap one is snipers' ground, not a resale
+const NEVER = /^(Waylaid Crate|Craftsman.s Writ)/;
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -74,6 +81,13 @@ export function recentUsual(hours) {
   return 0;
 }
 
+// Listed now against the week's usual units listed (rules.flood): false until 3 days are known
+export function flooded(units, prices, over) {
+  const week = (units || []).slice(-168).filter((n) => n > 0);
+  if (week.length < 72) return false;
+  return prices.reduce((t, [, q]) => t + q, 0) >= over * median(week);
+}
+
 // listings: { key: [[unitPrice, quantity], ...] } sorted cheapest first. The key is the item
 //           id, or "id:bonus" for a gear variant
 // history:  { hours: [ts...], items: { itemId: [lowest price per hour, 0 = not listed] } },
@@ -94,6 +108,7 @@ export function findDeals(listings, history, items, rules = RULES) {
     const usual = Math.min(recentUsual(history.items[key] || []) || median(past), VENDOR_CAP[id] || Infinity);
     const cheap = prices.filter(([p]) => p <= usual * rules.below);
     if (!cheap.length) continue;
+    if (flooded(history.units?.[key], prices, rules.flood)) continue;
     const t = totals(cheap);
     const profit = Math.round(t.units * usual * (1 - rules.cut) - t.cost);
     if (profit < rules.minProfit) continue;

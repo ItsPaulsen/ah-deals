@@ -9,7 +9,7 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
 
 ## What it lists
 
-- **Buy:** items at 85% or less of their usual price, at least 1g each and 20s profit each (no gear, recipes, junk, smelted bars or Waylaid Crates). Usual is the median lowest price over
+- **Buy:** items at 85% or less of their usual price, at least 1g each and 20s profit each (no gear, recipes, junk, smelted bars, Waylaid Crates or Craftsman’s Writs), and not while listings have piled up to 1.2x their usual (a flood sets a new, lower price). Usual is the median lowest price over
   the last 14 days. Each row shows how many to buy, up to what price, the cost, and the profit
   after the 5% auction cut if you resell at the usual price. Flips show up after 12 hours of
   history.

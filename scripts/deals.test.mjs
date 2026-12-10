@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findDeals, addHour, RULES } from './deals.mjs';
+import { findDeals, flooded, addHour, RULES } from './deals.mjs';
 
 const items = {
   1: { name: 'Powerful Mojo', quality: 'common', sell: 0, cls: 7 },
@@ -17,7 +17,7 @@ const items = {
 function steadyHistory() {
   let h = { hours: [], items: {} };
   for (let i = 0; i < 75; i++) {
-    h = addHour(h, 1000000 + i * 3600, { 1: [[20000, 50]], 2: [[400000, 5]], 3: [[10000, 20]] });
+    h = addHour(h, 1000000 + i * 3600, { 1: [[20000, 80]], 2: [[400000, 7]], 3: [[10000, 20]] });
   }
   return h;
 }
@@ -500,15 +500,25 @@ test('Bought: the odd row that should sell says so; held a week, it sells whatev
   assert.ok(!('call' in boughtRows(rows, [{ ...h[0], keep: true }], { cut: 0.05 }, '2026-12-10')[0])); // kit stock: kept
 });
 
-test('no buys worth copper: at least 1g each and 20s profit each; never Waylaid Crates', () => {
+test('no buys worth copper: at least 1g each and 20s profit each; never Waylaid Crates or writs', () => {
   let h = { hours: [], items: {} };
-  for (let i = 0; i < 75; i++) h = addHour(h, 1000000 + i * 3600, { 20: [[1000, 500]], 21: [[30000, 10]], 22: [[50000, 10]] });
+  for (let i = 0; i < 75; i++) h = addHour(h, 1000000 + i * 3600, { 20: [[1000, 500]], 21: [[30000, 10]], 22: [[50000, 10]], 23: [[40000, 10]] });
   const its = {
     20: { name: 'Linen Cloth', quality: 'common', cls: 7 },
     21: { name: 'Waylaid Crate: Expert Parts', quality: 'common', cls: 7 },
     22: { name: 'Elemental Fire', quality: 'common', cls: 7 },
+    23: { name: 'Craftsman\u2019s Writ - Thick Leather', quality: 'common', cls: 7 },
   };
   // 10s usual, bought at 5s: 500 of them would make 21g, but 4s75 each is copper work
-  const { flips } = findDeals({ 20: [[500, 500]], 21: [[15000, 10]], 22: [[30000, 10]] }, h, its);
+  const { flips } = findDeals({ 20: [[500, 500]], 21: [[15000, 10]], 22: [[30000, 10]], 23: [[20000, 10]] }, h, its);
   assert.deepEqual(flips.map((f) => f.name), ['Elemental Fire']);
+});
+
+test('no buy in a flood: listings piled 1.2x over their week (Essence of Earth as Hyjal opened)', () => {
+  let h = { hours: [], items: {} };
+  for (let i = 0; i < 75; i++) h = addHour(h, 1000000 + i * 3600, { 30: [[26000, 480]], 31: [[26000, 480]] });
+  const its = { 30: { name: 'Essence of Earth', quality: 'common', cls: 7 }, 31: { name: 'Essence of Water', quality: 'common', cls: 7 } };
+  const now = { 30: [[17400, 400], [26000, 845]], 31: [[17400, 40], [26000, 440]] };
+  assert.deepEqual(findDeals(now, h, its).flips.map((f) => f.name), ['Essence of Water']);
+  assert.equal(flooded(undefined, now[30], 1.2), false); // no units known yet: no call
 });
