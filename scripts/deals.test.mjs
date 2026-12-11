@@ -542,7 +542,7 @@ test('daily record: whole UTC days only, mats and consumables, sold when every h
 test('raid kit: protection potions say which boss they are for', () => {
   const rows = [{ id: 13459, name: 'Greater Shadow Protection Potion', now: 16100 }, { id: 12404, name: 'Dense Sharpening Stone', now: 1200 }];
   const kit = kitRows(rows);
-  assert.equal(kit.find((r) => r.id === 13459).for, 'Hyjal: Kathris');
+  assert.equal(kit.find((r) => r.id === 13459).for, 'Hyjal Summit: Kathris');
   assert.ok(!('for' in kit.find((r) => r.id === 12404)));
 });
 
@@ -571,4 +571,11 @@ test('raid kit: of two firewaters, only the cheaper shows, crafting counted', ()
   assert.deepEqual(shown(rows(32800, 3900, 8400)), ['Winterfall Firewater']); // today: 0g81 against 3g28 (3g24 to craft)
   assert.deepEqual(shown(rows(32800, 1000, 1000)), ['Distilled Firewater']); // its mats fall: craft it for 0g60 (4 + 2 at 0g10, a vial)
   assert.deepEqual(shown(rows(0, 3900, 8400)), ['Winterfall Firewater']); // none listed and dear to craft
+});
+
+test('raid kit: firewater stands in for Juju Might on full melee while Juju isn\'t listed', () => {
+  const rows = (juju) => [{ id: 12460, name: 'Juju Might', now: juju }, { id: 12820, name: 'Winterfall Firewater', now: 8100 }];
+  const fire = (r) => kitRows(r).find((k) => k.id === 12820).kits;
+  assert.deepEqual(fire(rows(0)), ['melee-cheap', 'melee']);
+  assert.deepEqual(fire(rows(30000)), ['melee-cheap']);
 });

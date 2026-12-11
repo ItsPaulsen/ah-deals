@@ -415,7 +415,7 @@ h1, p { margin: 0; }
 .row__risk { flex: none; color: var(--muted); font-size: 13px; line-height: 18px; }
 .row__risk--high { color: var(--warn); }
 .row__do { color: var(--bone); }
-/* The kit's info icon after the name (its tooltip: where to use it, the craft): 16px, muted as
+/* The info icon after a protection potion's name (its tooltip: the raids and bosses): 16px, muted as
    the sub line, lit on hover and while open; the name gives way to it, as to the risk */
 .row__info { flex: none; align-self: center; display: inline-flex; width: 16px; height: 16px; border-radius: 50%; color: var(--muted); cursor: default; transition: color 150ms var(--ease); }
 .row__info svg { width: 16px; height: 16px; }
@@ -423,7 +423,6 @@ h1, p { margin: 0; }
 .row__info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { .row__info:hover { color: var(--bone); } }
 .info-tip__line { margin: 0; }
-.info-tip__line--muted { color: var(--muted); }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }

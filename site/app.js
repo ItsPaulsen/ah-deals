@@ -295,28 +295,22 @@ const CALL = {
   // From data older than 7 Dec, for the hour until the next run
   wait: (d) => (d.good ? `Wait for ${silver(d.good)}` : ''),
 };
-// The info icon after a kit item's name (the user, 11 Dec): where to use it (the raid and bosses,
-// protection potions) and what crafting it costs, from what; in the item tooltip's panel
+// The info icon after a protection potion's name (the user, 11 Dec): where it's used, a raid a
+// line with its bosses ("Hyjal Summit: Kathris"), in the item tooltip's panel. Nothing else has one
 const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></svg>';
-const hasInfo = (d) => !!(d.for || d.mats?.cost);
-function kitInfo(d) {
-  const p = (text, cls = '') => `<p class="info-tip__line${cls}">${text}</p>`;
-  const where = d.for ? d.for.split(' · ').map((t) => p(esc(t))).join('') : '';
-  const mats = d.mats?.cost ? p(`Craft for ${silver(d.mats.cost)}: ${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}`)
-    + (d.now ? p(d.mats.cost < d.now ? 'Cheaper than buying' : 'Buying is cheaper', ' info-tip__line--muted') : '') : '';
-  return where + (where && mats ? '<span class="item-tip__gap"></span>' : '') + mats;
-}
+const kitInfo = (d) => d.for.split(' · ').map((t) => `<p class="info-tip__line">${esc(t)}</p>`).join('');
 
 function kitRow(d) {
-  // Crafting only when it's the better buy, as the thing to do instead; else not said (its cost and
-  // mats are in the info tooltip either way)
-  const craft = !d.now && d.mats?.cost ? `mats cost ${silver(d.mats.cost)}`
-    : d.mats?.cost && d.now && d.mats.cost < d.now ? `craft for ${silver(d.mats.cost)} instead` : '';
+  // Craftable: whether to (the user, 11 Dec: "Dont craft" when it costs more, not nothing); not
+  // listed, what the mats cost; no recipe, nothing
+  const craft = !d.mats?.cost ? ''
+    : !d.now ? `Mats cost ${silver(d.mats.cost)}`
+    : d.mats.cost < d.now ? `Craft for ${silver(d.mats.cost)}` : 'Don’t craft';
   // A call only when it isn't "buy now" (a call this page doesn't know, from other code: buy),
   // in the text colour as the odd row needing attention
   const call = (CALL[d.call] || CALL.buy)(d);
   const sub = [call && `<span class="row__do">${esc(call)}</span>`, craft].filter(Boolean).join(' · ');
-  const info = hasInfo(d) ? `<span class="row__info" tabindex="0" role="button" aria-label="About ${esc(d.name)}" data-item="${esc(d.id)}">${INFO_ICON}</span>` : '';
+  const info = d.for ? `<span class="row__info" tabindex="0" role="button" aria-label="Where ${esc(d.name)} is used" data-item="${esc(d.id)}">${INFO_ICON}</span>` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
@@ -422,14 +416,14 @@ itemTips({
   side: () => 'right',
 });
 
-// A kit item's info (kitInfo), in the item tooltip's panel, beside its icon
+// A protection potion's raids and bosses (kitInfo), in the item tooltip's panel, beside its icon
 itemTips({
   root: $('list'),
   pop: $('info-pop'),
   target: (e) => e.target.closest?.('.row__info'),
   content: async (el) => {
     const d = (data.kit || []).find((r) => String(r.id) === el.dataset.item);
-    return { quality: d?.quality || 'common', name: d?.name || '', html: d ? kitInfo(d) : '', short: true };
+    return { quality: d?.quality || 'common', name: d?.name || '', html: d?.for ? kitInfo(d) : '', short: true };
   },
   side: () => 'right',
 });

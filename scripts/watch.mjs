@@ -236,8 +236,10 @@ export const KIT = [
   // Firewater: Winterfall from the Winterfall furbolgs, or Distilled (Alchemy 250: 4 Wintersbite, 2
   // Gromsblood, a Leaded Vial), the same +35 melee attack power. Only the cheaper shows, crafting
   // counted (the user, 11 Dec: "change it if they become cheaper than the regular one")
-  { id: 12820, group: 'Other', kits: ['melee-cheap'], or: 'firewater' }, // Winterfall Firewater
-  { id: 246948, group: 'Other', kits: ['melee-cheap'], or: 'firewater', mats: [[3819, 4], [8846, 2], [3372, 1]] }, // Distilled Firewater
+  // On the full melee kit it stands in for Juju Might while Juju isn't listed (they don't stack,
+  // Juju is the better: the user, 11 Dec)
+  { id: 12820, group: 'Other', kits: ['melee-cheap'], or: 'firewater', stands: [12460, 'melee'] }, // Winterfall Firewater
+  { id: 246948, group: 'Other', kits: ['melee-cheap'], or: 'firewater', stands: [12460, 'melee'], mats: [[3819, 4], [8846, 2], [3372, 1]] }, // Distilled Firewater
   { id: 8412, group: 'Other', kits: KITS }, // Ground Scorpok Assay
   { id: 12662, group: 'Other', kits: RANGED }, // Demonic Rune
   // Protection potions, last (the user, 11 Dec), each beside the bosses it's for: those whose damage is mostly that school,
@@ -245,17 +247,17 @@ export const KIT = [
   // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow
   // mostly Frost; Anara Chillwind and Amethrax mostly Arcane). Greater in the full kits, the
   // smaller shield in the cheap ones; Arcane has no cheap one. All potions share one cooldown.
-  // Each says the raid, short (Hyjal, Barrow, Onyxia), then its bosses (the user, 11 Dec): in the
-  // info icon's tooltip on the page. Recipes from Wowhead's Forever tooltips (11 Dec)
-  { id: 13459, group: 'Protection potions', kits: FULL, for: 'Hyjal: Kathris', mats: [[3824, 1], [13463, 1], [8925, 1]] }, // Shadow Oil, Dreamfoil, Crystal Vial
-  { id: 6048, group: 'Protection potions', kits: CHEAP, for: 'Hyjal: Kathris', mats: [[3369, 1], [3356, 1], [3372, 1]] }, // Grave Moss, Kingsblood, Leaded Vial
-  { id: 13458, group: 'Protection potions', kits: FULL, for: 'Hyjal: Nythus, The Wild King', mats: [[7067, 1], [13463, 1], [8925, 1]] }, // Elemental Earth, Dreamfoil, Crystal Vial
-  { id: 6052, group: 'Protection potions', kits: CHEAP, for: 'Hyjal: Nythus, The Wild King', mats: [[3357, 1], [3820, 1], [3372, 1]] }, // Liferoot, Stranglekelp, Leaded Vial
-  { id: 13456, group: 'Protection potions', kits: FULL, for: 'Barrow: Chillhowl, Well of Sorrow', mats: [[7070, 1], [13463, 1], [8925, 1]] }, // Elemental Water, Dreamfoil, Crystal Vial
-  { id: 6050, group: 'Protection potions', kits: CHEAP, for: 'Barrow: Chillhowl, Well of Sorrow', mats: [[3819, 1], [3821, 1], [3372, 1]] }, // Wintersbite, Goldthorn, Leaded Vial
-  { id: 13461, group: 'Protection potions', kits: KITS, for: 'Hyjal: Anara Chillwind · Barrow: Amethrax', mats: [[11176, 1], [13463, 1], [8925, 1]] }, // Dream Dust, Dreamfoil, Crystal Vial
-  { id: 13457, group: 'Protection potions', kits: FULL, for: 'Onyxia', mats: [[7068, 1], [13463, 1], [8925, 1]] }, // Elemental Fire, Dreamfoil, Crystal Vial
-  { id: 6049, group: 'Protection potions', kits: CHEAP, for: 'Onyxia', mats: [[4402, 1], [6371, 1], [3372, 1]] }, // Small Flame Sac, Fire Oil, Leaded Vial
+  // Each says the raid in full, then its bosses, one raid a line (the user, 11 Dec): in the info
+  // icon's tooltip on the page. Recipes from Wowhead's Forever tooltips (11 Dec)
+  { id: 13459, group: 'Protection potions', kits: FULL, for: 'Hyjal Summit: Kathris', mats: [[3824, 1], [13463, 1], [8925, 1]] }, // Shadow Oil, Dreamfoil, Crystal Vial
+  { id: 6048, group: 'Protection potions', kits: CHEAP, for: 'Hyjal Summit: Kathris', mats: [[3369, 1], [3356, 1], [3372, 1]] }, // Grave Moss, Kingsblood, Leaded Vial
+  { id: 13458, group: 'Protection potions', kits: FULL, for: 'Hyjal Summit: Nythus, The Wild King', mats: [[7067, 1], [13463, 1], [8925, 1]] }, // Elemental Earth, Dreamfoil, Crystal Vial
+  { id: 6052, group: 'Protection potions', kits: CHEAP, for: 'Hyjal Summit: Nythus, The Wild King', mats: [[3357, 1], [3820, 1], [3372, 1]] }, // Liferoot, Stranglekelp, Leaded Vial
+  { id: 13456, group: 'Protection potions', kits: FULL, for: 'Barrow Deeps: Chillhowl, Well of Sorrow', mats: [[7070, 1], [13463, 1], [8925, 1]] }, // Elemental Water, Dreamfoil, Crystal Vial
+  { id: 6050, group: 'Protection potions', kits: CHEAP, for: 'Barrow Deeps: Chillhowl, Well of Sorrow', mats: [[3819, 1], [3821, 1], [3372, 1]] }, // Wintersbite, Goldthorn, Leaded Vial
+  { id: 13461, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Anara Chillwind · Barrow Deeps: Amethrax', mats: [[11176, 1], [13463, 1], [8925, 1]] }, // Dream Dust, Dreamfoil, Crystal Vial
+  { id: 13457, group: 'Protection potions', kits: FULL, for: "Onyxia's Lair", mats: [[7068, 1], [13463, 1], [8925, 1]] }, // Elemental Fire, Dreamfoil, Crystal Vial
+  { id: 6049, group: 'Protection potions', kits: CHEAP, for: "Onyxia's Lair", mats: [[4402, 1], [6371, 1], [3372, 1]] }, // Small Flame Sac, Fire Oil, Leaded Vial
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -484,13 +486,15 @@ export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !hold
 const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400], 3372: ['Leaded Vial', 40], 2692: ['Hot Spices', 40], 3713: ['Soothing Spices', 160] }; // Leaded: 2s for 5; spices: Blizzard's vendor prices
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const all = KIT.map(({ id, mats, kits, group, or, for: boss }) => {
+  const all = KIT.map(({ id, mats, kits: own, group, or, stands, for: boss }) => {
     const r = byId.get(id);
     if (!r) return null;
     const parts = mats?.map(([mid, n]) => (VENDOR[mid]
       ? { n, name: `${VENDOR[mid][0]} (vendor)`, price: VENDOR[mid][1] }
       : { n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
+    // A stand-in joins a kit while what it stands in for isn't listed
+    const kits = stands && !byId.get(stands[0])?.now ? [...own, stands[1]] : own;
     return {
       ...r,
       ...kitCall(r.now, r.line),
