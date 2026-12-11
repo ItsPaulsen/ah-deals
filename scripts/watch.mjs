@@ -112,19 +112,12 @@ export const WATCH = [
   { id: 12404, note: 'Weave weapon stone', name: 'Dense Sharpening Stone' },
   { id: 20745, note: 'Turret weapon oil', name: 'Minor Mana Oil' },
   { id: 13459, note: 'Protection', name: 'Greater Shadow Protection Potion' },
-  { id: 6048, note: 'Protection', name: 'Shadow Protection Potion' },
   { id: 13458, note: 'Protection', name: 'Greater Nature Protection Potion' },
-  { id: 6052, note: 'Protection', name: 'Nature Protection Potion' },
   { id: 13456, note: 'Protection', name: 'Greater Frost Protection Potion' },
-  { id: 6050, note: 'Protection', name: 'Frost Protection Potion' },
   { id: 13461, note: 'Protection', name: 'Greater Arcane Protection Potion' },
-  { id: 6049, note: 'Protection', name: 'Fire Protection Potion' },
-  { id: 250340, note: 'Cheap hunter elixir', name: 'Lesser Mageblood Elixir' },
   { id: 12820, note: 'Cheap melee hunter', name: 'Winterfall Firewater' },
   { id: 246948, note: 'Cheap melee hunter', name: 'Distilled Firewater' },
   { id: 3819, note: 'Firewater mat', name: 'Wintersbite', hidden: true },
-  { id: 250942, note: 'Cheap frenzy potion', name: 'Superior Frenzy Potion' },
-  { id: 4625, note: 'Superior Frenzy mat', name: 'Firebloom', hidden: true },
   // Mats for the kit's crafts (recipes from Wowhead's Forever tooltips, 11 Dec), priced, not shown
   { id: 8838, note: 'Greater Strength mat', name: 'Sungrass', hidden: true },
   { id: 12365, note: 'Stone mat', name: 'Dense Stone', hidden: true },
@@ -132,12 +125,6 @@ export const WATCH = [
   { id: 12037, note: 'Chili mat', name: 'Mystery Meat', hidden: true },
   { id: 4402, note: 'Chili mat', name: 'Small Flame Sac', hidden: true },
   { id: 3824, note: 'Protection mat', name: 'Shadow Oil', hidden: true },
-  { id: 3369, note: 'Protection mat', name: 'Grave Moss', hidden: true },
-  { id: 3356, note: 'Protection mat', name: 'Kingsblood', hidden: true },
-  { id: 3357, note: 'Protection mat', name: 'Liferoot', hidden: true },
-  { id: 3820, note: 'Protection mat', name: 'Stranglekelp', hidden: true },
-  { id: 3821, note: 'Protection mat', name: 'Goldthorn', hidden: true },
-  { id: 6371, note: 'Protection mat', name: 'Fire Oil', hidden: true },
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
   { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
@@ -201,63 +188,48 @@ const ORDER = { cheap: 0, normal: 1, high: 2 };
 // (checked against Wowhead's Forever recipe tooltips, nether.wowhead.com/forever/tooltip/spell/{id};
 // ask before adding one nobody has checked).
 // mats: [item id, count]
-// The four kits the page picks from (the user, 11 Dec: a melee hunter mostly, ranged sometimes,
-// and a cheap kit for each: "melee hunter + cheap version = not juju but elixir and maybe
-// firewater, shadow prot potion not the expensive ones"). The full kits are WoWSims' Forever
-// hunter presets (ui/specs/hunter/dps: sv_melee, mm, bm, defaults.siml, 11 Dec): the same but
-// the weapon, a Dense Sharpening Stone on each melee weapon, Minor Mana Oil on a ranged one.
-// A cheap kit is the full kit with the cheaper version wherever there is one, and nothing left
-// out where there isn't (the user, 11 Dec: "all should have flask and potion, we dont 'dont bring
-// stuff' if there arent alternatives"): the smaller protection potions, Lesser Mageblood for the
-// greater.
-// No mana on melee (the user, 11 Dec: 2/2 Resourcefulness, "dont need the mana"): Major Mana,
-// and the Mageblood elixirs are ranged only
-export const KITS = ['melee', 'melee-cheap', 'ranged', 'ranged-cheap'];
-const FULL = ['melee', 'ranged'];
-const CHEAP = ['melee-cheap', 'ranged-cheap'];
-const MELEE = ['melee', 'melee-cheap'];
-const RANGED = ['ranged', 'ranged-cheap'];
+// The two kits the page picks from (the user, 11 Dec): melee hunter mostly, ranged sometimes. Each
+// is WoWSims' Forever hunter preset (ui/specs/hunter/dps: sv_melee, mm, bm, defaults.siml): the
+// same but the weapon, a Dense Sharpening Stone on each melee weapon, Lesser Mana Oil on a ranged
+// one, and no mana on melee (2/2 Resourcefulness: no Major Mana or Greater Mageblood). Nor
+// Greater Strength or Dragonbreath Chili on ranged (the user, 11 Dec: melee only, not worth it). There were
+// cheap kits too (lesser protection potions, Lesser Mageblood, Superior Frenzy); the user dropped
+// them the same day: only potions had cheaper versions, so the full kits only
+export const KITS = ['melee', 'ranged'];
+const MELEE = ['melee'];
+const RANGED = ['ranged'];
 export const KIT = [
   { id: 274274, group: 'Flask', kits: KITS, mats: [[248822, 1], [248821, 18], [13465, 6], [18256, 1]] }, // Flask of Natural Aggression: Death Lotus, Demonsage, Mountain Silversage, Imbued Vial (Wowhead's Forever tooltips, 4 Dec)
   { id: 13452, group: 'Elixirs', kits: KITS, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
-  { id: 9206, group: 'Elixirs', kits: KITS, mats: [[8838, 1], [8846, 1], [8925, 1]] }, // Elixir of Greater Strength: Sungrass, Gromsblood, Crystal Vial
-  { id: 250341, group: 'Elixirs', kits: ['ranged'], mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
-  { id: 250340, group: 'Elixirs', kits: ['ranged-cheap'] }, // Lesser Mageblood Elixir
-  // Frenzy: Major (+80 attack power) or, on the cheap kits, Superior (+56: Blindweed, Firebloom,
-  // Crystal Vial; the user, 11 Dec) when it's the more attack power for the gold. 11 Dec: Major
-  // 2g48 (craft ~2g35), Superior 2g46 (craft 2g13): Major
-  { id: 250943, group: 'Potions', kits: KITS, or: 'frenzy', power: 80, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
-  { id: 250942, group: 'Potions', kits: CHEAP, or: 'frenzy', power: 56, mats: [[8839, 3], [4625, 2], [8925, 1]] }, // Superior Frenzy Potion: Blindweed, Firebloom, Crystal Vial
+  { id: 9206, group: 'Elixirs', kits: MELEE, mats: [[8838, 1], [8846, 1], [8925, 1]] }, // Elixir of Greater Strength: Sungrass, Gromsblood, Crystal Vial
+  { id: 250341, group: 'Elixirs', kits: RANGED, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
+  { id: 250943, group: 'Potions', kits: KITS, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
   { id: 13444, group: 'Potions', kits: RANGED, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
   { id: 250072, group: 'Food', kits: KITS, mats: [[12202, 3], [3713, 2]] }, // Swiftstrike Steak: Tiger Meat, Soothing Spices
-  { id: 12217, group: 'Food', kits: KITS, mats: [[12037, 1], [4402, 1], [2692, 1]] }, // Dragonbreath Chili: Mystery Meat, Small Flame Sac, Hot Spices
+  { id: 12217, group: 'Food', kits: MELEE, mats: [[12037, 1], [4402, 1], [2692, 1]] }, // Dragonbreath Chili: Mystery Meat, Small Flame Sac, Hot Spices
   { id: 12404, group: 'Oils and stones', kits: MELEE, mats: [[12365, 1]] }, // Dense Sharpening Stone, one on each weapon: a Dense Stone
-  // Lesser Mana Oil on ranged, cheap kit too (the user, 11 Dec): 10 mana every 5 sec against
+  // Lesser Mana Oil on ranged (the user, 11 Dec): 10 mana every 5 sec against
   // Minor's, still cheap (0g40); WoWSims' presets use Minor
   { id: 20747, group: 'Oils and stones', kits: RANGED, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil: Dream Dust, Purple Lotus, Crystal Vial
   // Firewater: Winterfall from the Winterfall furbolgs, or Distilled (Alchemy 250: 4 Wintersbite, 2
   // Gromsblood, a Leaded Vial), the same +35 melee attack power. Only the cheaper shows, crafting
   // counted (the user, 11 Dec: "change it if they become cheaper than the regular one")
-  // On both melee kits: Juju Might would beat it but binds on pickup (from Frostmaul E'ko); the user
+  // On melee: Juju Might would beat it but binds on pickup (from Frostmaul E'ko); the user
   // never farms it (11 Dec)
   { id: 12820, group: 'Other', kits: MELEE, or: 'firewater' }, // Winterfall Firewater
   { id: 246948, group: 'Other', kits: MELEE, or: 'firewater', mats: [[3819, 4], [8846, 2], [3372, 1]] }, // Distilled Firewater
   // Protection potions, last (the user, 11 Dec), each beside the bosses it's for: those whose damage is mostly that school,
   // from Warcraft Logs of full raid nights on 10 Dec (Buffy's docs/RAID-DAMAGE.md: Kathris 92%
   // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow
-  // mostly Frost; Anara Chillwind and Amethrax mostly Arcane). Greater in the full kits, the
-  // smaller shield in the cheap ones; Arcane has no cheap one. All potions share one cooldown.
+  // mostly Frost; Anara Chillwind and Amethrax mostly Arcane). The greater ones. All potions share
+  // one cooldown.
   // Each says the raid in full, then its bosses, one raid a line (the user, 11 Dec): in the info
   // icon's tooltip on the page. Recipes from Wowhead's Forever tooltips (11 Dec)
-  { id: 13459, group: 'Protection potions', kits: FULL, for: 'Hyjal Summit: Kathris', mats: [[3824, 1], [13463, 1], [8925, 1]] }, // Shadow Oil, Dreamfoil, Crystal Vial
-  { id: 6048, group: 'Protection potions', kits: CHEAP, for: 'Hyjal Summit: Kathris', mats: [[3369, 1], [3356, 1], [3372, 1]] }, // Grave Moss, Kingsblood, Leaded Vial
-  { id: 13458, group: 'Protection potions', kits: FULL, for: 'Hyjal Summit: Nythus, The Wild King', mats: [[7067, 1], [13463, 1], [8925, 1]] }, // Elemental Earth, Dreamfoil, Crystal Vial
-  { id: 6052, group: 'Protection potions', kits: CHEAP, for: 'Hyjal Summit: Nythus, The Wild King', mats: [[3357, 1], [3820, 1], [3372, 1]] }, // Liferoot, Stranglekelp, Leaded Vial
-  { id: 13456, group: 'Protection potions', kits: FULL, for: 'Barrow Deeps: Chillhowl, Well of Sorrow', mats: [[7070, 1], [13463, 1], [8925, 1]] }, // Elemental Water, Dreamfoil, Crystal Vial
-  { id: 6050, group: 'Protection potions', kits: CHEAP, for: 'Barrow Deeps: Chillhowl, Well of Sorrow', mats: [[3819, 1], [3821, 1], [3372, 1]] }, // Wintersbite, Goldthorn, Leaded Vial
+  { id: 13459, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Kathris', mats: [[3824, 1], [13463, 1], [8925, 1]] }, // Shadow Oil, Dreamfoil, Crystal Vial
+  { id: 13458, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Nythus, The Wild King', mats: [[7067, 1], [13463, 1], [8925, 1]] }, // Elemental Earth, Dreamfoil, Crystal Vial
+  { id: 13456, group: 'Protection potions', kits: KITS, for: 'Barrow Deeps: Chillhowl, Well of Sorrow', mats: [[7070, 1], [13463, 1], [8925, 1]] }, // Elemental Water, Dreamfoil, Crystal Vial
   { id: 13461, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Anara Chillwind · Barrow Deeps: Amethrax', mats: [[11176, 1], [13463, 1], [8925, 1]] }, // Dream Dust, Dreamfoil, Crystal Vial
-  { id: 13457, group: 'Protection potions', kits: FULL, for: "Onyxia's Lair", mats: [[7068, 1], [13463, 1], [8925, 1]] }, // Elemental Fire, Dreamfoil, Crystal Vial
-  { id: 6049, group: 'Protection potions', kits: CHEAP, for: "Onyxia's Lair", mats: [[4402, 1], [6371, 1], [3372, 1]] }, // Small Flame Sac, Fire Oil, Leaded Vial
+  { id: 13457, group: 'Protection potions', kits: KITS, for: "Onyxia's Lair", mats: [[7068, 1], [13463, 1], [8925, 1]] }, // Elemental Fire, Dreamfoil, Crystal Vial
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;

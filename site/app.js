@@ -141,16 +141,12 @@ const RANGES = {
   '1w': { hours: 168, words: 'last week', label: '1 week' },
 };
 const LINED = ['kit', 'bought']; // the tabs that draw lines
-// Which raid kit: the hunter's builds, full or cheap (the user, 11 Dec), kept on this browser.
+// Which raid kit: the hunter's melee or ranged build (the user, 11 Dec), kept on this browser.
 // Each kit row says which kits it's in (scripts/watch.mjs KIT); a row without (older data) is in all
 const KIT_PICK = 'ah-kit';
-const KITS = {
-  melee: 'Melee',
-  'melee-cheap': 'Melee, cheap',
-  ranged: 'Ranged',
-  'ranged-cheap': 'Ranged, cheap',
-};
-let kitPick = (() => { try { const k = localStorage.getItem(KIT_PICK); return KITS[k] ? k : 'melee'; } catch { return 'melee'; } })();
+const KITS = { melee: 'Melee', ranged: 'Ranged' };
+// A cheap kit picked before they went (11 Dec): its build's kit
+let kitPick = (() => { try { const k = (localStorage.getItem(KIT_PICK) || '').replace('-cheap', ''); return KITS[k] ? k : 'melee'; } catch { return 'melee'; } })();
 let range = (() => { try { const r = localStorage.getItem(RANGE); return RANGES[r] ? r : '3d'; } catch { return '3d'; } })();
 // The row's line over the chosen period, or null before there's one. It ends at the price now,
 // the price the row shows: its hours are smoothed over 3 (scripts/sales.mjs lineOf), which hid a
