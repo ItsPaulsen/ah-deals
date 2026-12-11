@@ -538,3 +538,10 @@ test('daily record: whole UTC days only, mats and consumables, sold when every h
   h.told[0] = 0; // an hour that couldn't be told: sold unknown
   assert.equal(dayRecord(h, day, items).items[1][4], -1);
 });
+
+test('raid kit: protection potions say which boss they are for', () => {
+  const rows = [{ id: 13459, name: 'Greater Shadow Protection Potion', now: 16100 }, { id: 12404, name: 'Dense Sharpening Stone', now: 1200 }];
+  const kit = kitRows(rows);
+  assert.equal(kit.find((r) => r.id === 13459).for, 'Kathris');
+  assert.ok(!('for' in kit.find((r) => r.id === 12404)));
+});

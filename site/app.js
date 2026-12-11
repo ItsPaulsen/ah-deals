@@ -294,7 +294,7 @@ function kitRow(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}>${(CALL[d.call] || CALL.buy)(d) /* a call this page doesn't know (data from other code): buy */}${craft}</div>
+      <div class="row__sub"${title}>${(CALL[d.call] || CALL.buy)(d) /* a call this page doesn't know (data from other code): buy */}${d.for ? ` · ${esc(d.for)}` : ''}${craft}</div>
     </div>
     ${sparkline(d)}
     <div class="row__money">

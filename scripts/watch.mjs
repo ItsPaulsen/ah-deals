@@ -105,6 +105,23 @@ export const WATCH = [
   { id: 15417, note: 'Your skins', name: 'Devilsaur Leather' },
   { id: 15416, note: 'Your skins', name: 'Black Dragonscale' },
   { id: 15409, note: 'Your salt', name: 'Refined Deeprock Salt' },
+  // The hunter's kit beyond the above (WoWSims Forever hunter presets, defaults.siml, 11 Dec 2026)
+  // and protection potions for the bosses that hit with one school (KIT, below). Some aren't on
+  // the auction house yet (Demonic Rune, Juju Might, Ground Scorpok Assay): they show once listed
+  { id: 9206, note: 'Hunter elixir', name: 'Elixir of Greater Strength' },
+  { id: 12404, note: 'Weave weapon stone', name: 'Dense Sharpening Stone' },
+  { id: 20745, note: 'Turret weapon oil', name: 'Minor Mana Oil' },
+  { id: 12662, note: 'Hunter mana', name: 'Demonic Rune' },
+  { id: 12460, note: 'Hunter extra', name: 'Juju Might' },
+  { id: 8412, note: 'Hunter extra', name: 'Ground Scorpok Assay' },
+  { id: 13459, note: 'Protection', name: 'Greater Shadow Protection Potion' },
+  { id: 6048, note: 'Protection', name: 'Shadow Protection Potion' },
+  { id: 13458, note: 'Protection', name: 'Greater Nature Protection Potion' },
+  { id: 6052, note: 'Protection', name: 'Nature Protection Potion' },
+  { id: 13456, note: 'Protection', name: 'Greater Frost Protection Potion' },
+  { id: 6050, note: 'Protection', name: 'Frost Protection Potion' },
+  { id: 13461, note: 'Protection', name: 'Greater Arcane Protection Potion' },
+  { id: 6049, note: 'Protection', name: 'Fire Protection Potion' },
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
   { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
@@ -182,6 +199,30 @@ export const KIT = [
   { id: 250341, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
   { id: 20748, mats: [[14344, 2], [8831, 3], [18256, 1]] }, // Brilliant Mana Oil: Large Brilliant Shard, Purple Lotus, Imbued Vial (from the user)
   { id: 20747, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil (Brilliant isn't made yet): Dream Dust, Purple Lotus, Crystal Vial
+  // The rest of WoWSims' hunter presets (11 Dec 2026): Greater Strength on the weave, the stone
+  // for the weave's melee weapon, the oil for the turret's; food and the extras
+  { id: 9206 }, // Elixir of Greater Strength
+  { id: 250072 }, // Swiftstrike Steak
+  { id: 12217 }, // Dragonbreath Chili
+  { id: 12404 }, // Dense Sharpening Stone
+  { id: 20745 }, // Minor Mana Oil
+  { id: 12662 }, // Demonic Rune
+  { id: 12460 }, // Juju Might
+  { id: 8412 }, // Ground Scorpok Assay
+  // Protection potions, each beside the bosses it's for: those whose damage is mostly that school,
+  // from Warcraft Logs of full raid nights on 10 Dec (Buffy's docs/RAID-DAMAGE.md: Kathris 92%
+  // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow
+  // mostly Frost; Anara Chillwind and Amethrax mostly Arcane). Greater and the cheap one: the
+  // greater shield is bigger. All potions share one cooldown with Frenzy and Mana
+  { id: 13459, for: 'Kathris' },
+  { id: 6048, for: 'Kathris' },
+  { id: 13458, for: 'Nythus, The Wild King' },
+  { id: 6052, for: 'Nythus, The Wild King' },
+  { id: 13456, for: 'Chillhowl, Well of Sorrow' },
+  { id: 6050, for: 'Chillhowl, Well of Sorrow' },
+  { id: 13461, for: 'Anara Chillwind, Amethrax' },
+  { id: 13457, for: 'Onyxia' },
+  { id: 6049, for: 'Onyxia' },
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -411,7 +452,7 @@ const KIT_ORDER = { buy: 0, jumped: 1, none: 2 };
 const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400] };
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return KIT.map(({ id, mats }) => {
+  return KIT.map(({ id, mats, for: boss }) => {
     const r = byId.get(id);
     if (!r) return null;
     const parts = mats?.map(([mid, n]) => (VENDOR[mid]
@@ -421,6 +462,7 @@ export function kitRows(rows) {
     return {
       ...r,
       ...kitCall(r.now, r.line),
+      ...(boss && { for: boss }),
       mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
   }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
