@@ -288,23 +288,28 @@ const silver = (copper) => money(copper >= 100 ? Math.round(copper / 100) * 100 
 // flasks before they're out): then what the mats cost, so you know what one will cost to make
 const CALL = {
   none: () => 'Not on sale yet',
-  buy: () => 'Buy now',
+  // Buying now is the default, so it says nothing (the user, 11 Dec: "remove buy now, annoying")
+  buy: () => '',
   // Up 30% or more on a day ago: it almost always falls back the next day (scripts/watch.mjs kitCall)
   jumped: () => 'Wait a day, it jumped',
   // From data older than 7 Dec, for the hour until the next run
-  wait: (d) => (d.good ? `Wait for ${silver(d.good)}` : 'Buy now'),
+  wait: (d) => (d.good ? `Wait for ${silver(d.good)}` : ''),
 };
 function kitRow(d) {
   // Crafting only when it's the better buy, as the thing to do instead; else not said
-  const craft = !d.now && d.mats?.cost ? ` · mats cost ${silver(d.mats.cost)}`
-    : d.mats?.cost && d.now && d.mats.cost < d.now ? ` · craft for ${silver(d.mats.cost)} instead` : '';
+  const craft = !d.now && d.mats?.cost ? `mats cost ${silver(d.mats.cost)}`
+    : d.mats?.cost && d.now && d.mats.cost < d.now ? `craft for ${silver(d.mats.cost)} instead` : '';
   // The mats one by one on pointing at the line (vials say they're from a vendor)
   const title = d.mats ? ` title="${esc(d.mats.parts.map(([n, c]) => `${c} ${n}`).join(', '))}"` : '';
+  // A call only when it isn't "buy now" (a call this page doesn't know, from other code: buy),
+  // in the text colour as the odd row needing attention; then the raid and bosses it's for
+  const call = (CALL[d.call] || CALL.buy)(d);
+  const sub = [call && `<span class="row__do">${esc(call)}</span>`, d.for && esc(d.for), craft].filter(Boolean).join(' · ');
   return `<li><div class="row row--watch">
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub"${title}>${(CALL[d.call] || CALL.buy)(d) /* a call this page doesn't know (data from other code): buy */}${d.for ? ` · ${esc(d.for)}` : ''}${craft}</div>
+      ${sub ? `<div class="row__sub"${title}>${sub}</div>` : ''}
     </div>
     ${sparkline(d)}
     <div class="row__money">
@@ -312,6 +317,22 @@ function kitRow(d) {
       ${ticker(d)}
     </div>
   </div></li>`;
+}
+
+// The kit by group (the user, 11 Dec: "res potions go together"), each under its name and count:
+// the header the Watch tab had, without the fold. Rows from data without groups: no headers
+function kitHtml(rows) {
+  let html = '';
+  let last = null;
+  for (const d of rows) {
+    if (d.group && d.group !== last) {
+      const n = rows.filter((r) => r.group === d.group).length;
+      html += `<li class="group"><h2 class="group__title">${esc(d.group)} <span class="group__count">${n}</span></h2></li>`;
+    }
+    last = d.group;
+    html += kitRow(d);
+  }
+  return html;
 }
 
 function emptyText() {
@@ -351,7 +372,7 @@ function render() {
   $('note').innerHTML = note;
   $('note').hidden = !note;
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
-    : tab === 'kit' ? rows.map(kitRow).join('')
+    : tab === 'kit' ? kitHtml(rows)
     : tab === 'bought' ? rows.map(boughtRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {

@@ -201,35 +201,36 @@ const CHEAP = ['melee-cheap', 'ranged-cheap'];
 const MELEE = ['melee', 'melee-cheap'];
 const RANGED = ['ranged', 'ranged-cheap'];
 export const KIT = [
-  { id: 274274, kits: FULL, mats: [[248822, 1], [248821, 18], [13465, 6], [18256, 1]] }, // Flask of Natural Aggression: Death Lotus, Demonsage, Mountain Silversage, Imbued Vial (Wowhead's Forever tooltips, 4 Dec)
-  { id: 13452, kits: KITS, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
-  { id: 9206, kits: FULL }, // Elixir of Greater Strength
-  { id: 250341, kits: FULL, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
-  { id: 250340, kits: ['ranged-cheap'] }, // Lesser Mageblood Elixir
-  { id: 250943, kits: FULL, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
-  { id: 13444, kits: FULL, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
-  { id: 12662, kits: FULL }, // Demonic Rune
-  { id: 12460, kits: FULL }, // Juju Might
-  { id: 12820, kits: ['melee-cheap'] }, // Winterfall Firewater
-  { id: 8412, kits: FULL }, // Ground Scorpok Assay
-  { id: 250072, kits: KITS }, // Swiftstrike Steak
-  { id: 12217, kits: FULL }, // Dragonbreath Chili
-  { id: 12404, kits: MELEE }, // Dense Sharpening Stone, one on each weapon
-  { id: 20745, kits: RANGED }, // Minor Mana Oil
+  { id: 274274, group: 'Flask', kits: FULL, mats: [[248822, 1], [248821, 18], [13465, 6], [18256, 1]] }, // Flask of Natural Aggression: Death Lotus, Demonsage, Mountain Silversage, Imbued Vial (Wowhead's Forever tooltips, 4 Dec)
+  { id: 13452, group: 'Elixirs', kits: KITS, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
+  { id: 9206, group: 'Elixirs', kits: FULL }, // Elixir of Greater Strength
+  { id: 250341, group: 'Elixirs', kits: FULL, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
+  { id: 250340, group: 'Elixirs', kits: ['ranged-cheap'] }, // Lesser Mageblood Elixir
+  { id: 250943, group: 'Potions', kits: FULL, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
+  { id: 13444, group: 'Potions', kits: FULL, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
   // Protection potions, each beside the bosses it's for: those whose damage is mostly that school,
   // from Warcraft Logs of full raid nights on 10 Dec (Buffy's docs/RAID-DAMAGE.md: Kathris 92%
   // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow
   // mostly Frost; Anara Chillwind and Amethrax mostly Arcane). Greater in the full kits, the
-  // smaller shield in the cheap ones; Arcane has no cheap one. All potions share one cooldown
-  { id: 13459, kits: FULL, for: 'Kathris' },
-  { id: 6048, kits: CHEAP, for: 'Kathris' },
-  { id: 13458, kits: FULL, for: 'Nythus, The Wild King' },
-  { id: 6052, kits: CHEAP, for: 'Nythus, The Wild King' },
-  { id: 13456, kits: FULL, for: 'Chillhowl, Well of Sorrow' },
-  { id: 6050, kits: CHEAP, for: 'Chillhowl, Well of Sorrow' },
-  { id: 13461, kits: KITS, for: 'Anara Chillwind, Amethrax' },
-  { id: 13457, kits: FULL, for: 'Onyxia' },
-  { id: 6049, kits: CHEAP, for: 'Onyxia' },
+  // smaller shield in the cheap ones; Arcane has no cheap one. All potions share one cooldown.
+  // Each says the raid, then its bosses (the user, 11 Dec)
+  { id: 13459, group: 'Protection potions', kits: FULL, for: 'Hyjal Summit: Kathris' },
+  { id: 6048, group: 'Protection potions', kits: CHEAP, for: 'Hyjal Summit: Kathris' },
+  { id: 13458, group: 'Protection potions', kits: FULL, for: 'Hyjal Summit: Nythus, The Wild King' },
+  { id: 6052, group: 'Protection potions', kits: CHEAP, for: 'Hyjal Summit: Nythus, The Wild King' },
+  { id: 13456, group: 'Protection potions', kits: FULL, for: 'Barrow Deeps: Chillhowl, Well of Sorrow' },
+  { id: 6050, group: 'Protection potions', kits: CHEAP, for: 'Barrow Deeps: Chillhowl, Well of Sorrow' },
+  { id: 13461, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Anara Chillwind · Barrow Deeps: Amethrax' },
+  { id: 13457, group: 'Protection potions', kits: FULL, for: "Onyxia's Lair" },
+  { id: 6049, group: 'Protection potions', kits: CHEAP, for: "Onyxia's Lair" },
+  { id: 250072, group: 'Food', kits: KITS }, // Swiftstrike Steak
+  { id: 12217, group: 'Food', kits: FULL }, // Dragonbreath Chili
+  { id: 12404, group: 'Weapon', kits: MELEE }, // Dense Sharpening Stone, one on each weapon
+  { id: 20745, group: 'Weapon', kits: RANGED }, // Minor Mana Oil
+  { id: 12460, group: 'Other', kits: FULL }, // Juju Might
+  { id: 12820, group: 'Other', kits: ['melee-cheap'] }, // Winterfall Firewater
+  { id: 8412, group: 'Other', kits: FULL }, // Ground Scorpok Assay
+  { id: 12662, group: 'Other', kits: FULL }, // Demonic Rune
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -451,7 +452,6 @@ export function boughtRows(rows, holdings, rules, today = new Date().toISOString
 // Hold flips leave out what the user already holds: buying more doubles the same bet
 export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !holdings.some((h) => h.id === f.id));
 
-const KIT_ORDER = { buy: 0, jumped: 1, none: 2 };
 
 // The kit's rows, from the watch rows: each with its call (buy now, or wait a day after a jump) and, when its recipe
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
@@ -459,7 +459,7 @@ const KIT_ORDER = { buy: 0, jumped: 1, none: 2 };
 const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400] };
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return KIT.map(({ id, mats, kits, for: boss }) => {
+  return KIT.map(({ id, mats, kits, group, for: boss }) => {
     const r = byId.get(id);
     if (!r) return null;
     const parts = mats?.map(([mid, n]) => (VENDOR[mid]
@@ -470,10 +470,11 @@ export function kitRows(rows) {
       ...r,
       ...kitCall(r.now, r.line),
       kits,
+      group,
       ...(boss && { for: boss }),
       mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
-  }).filter(Boolean).sort((a, b) => KIT_ORDER[a.call] - KIT_ORDER[b.call]);
+  }).filter(Boolean); // in KIT's order, by group (the user, 11 Dec): a jump says so on its row
 }
 
 // From an item's hours: the last 14 whole days' prices (each the middle of its hours; today's

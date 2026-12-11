@@ -532,6 +532,12 @@ h1, p { margin: 0; }
   text-align: center;
 }
 .list > li.empty-row { border-bottom: 0; }
+/* Raid kit groups: the Watch tab's header (3 Dec), without the fold. White title, the count a
+   size smaller and muted, the rows' inset; no line under it, so it sits on its rows, and the
+   line above runs edge to edge as between any two parts of the list */
+.list > li.group { display: flex; align-items: center; min-height: 40px; padding: 8px var(--inset); border-bottom: 0; }
+.group__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+.group__count { color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .note {
   padding: 0 calc(var(--inset) + 1px);
