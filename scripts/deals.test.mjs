@@ -545,3 +545,13 @@ test('raid kit: protection potions say which boss they are for', () => {
   assert.equal(kit.find((r) => r.id === 13459).for, 'Kathris');
   assert.ok(!('for' in kit.find((r) => r.id === 12404)));
 });
+
+test('raid kit: four hunter kits, melee and ranged, full and cheap', () => {
+  const ids = [12404, 20745, 12460, 12820, 13459, 6048, 13452];
+  const kit = kitRows(ids.map((id) => ({ id, name: String(id), now: 100 })));
+  const inKit = (k) => kit.filter((r) => r.kits.includes(k)).map((r) => r.id).sort();
+  assert.deepEqual(inKit('melee'), [12404, 12460, 13452, 13459].sort()); // stone, Juju, Mongoose, greater shadow
+  assert.deepEqual(inKit('melee-cheap'), [12404, 12820, 13452, 6048].sort()); // stone, Firewater, Mongoose, the cheap shadow
+  assert.deepEqual(inKit('ranged'), [12460, 13452, 13459, 20745].sort()); // oil, not the stone
+  assert.deepEqual(inKit('ranged-cheap'), [13452, 20745, 6048].sort());
+});

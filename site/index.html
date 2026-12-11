@@ -47,9 +47,11 @@
         <div class="tabs" role="tablist" aria-label="Deal type">
           <button class="tab" role="tab" data-tab="flips" aria-selected="true" aria-controls="list">Buy</button>
           <button class="tab" role="tab" data-tab="kit" aria-selected="false" aria-controls="list">Raid kit</button>
-          <button class="tab" role="tab" data-tab="bought" aria-selected="false" aria-controls="list">Bought</button>
+          <button class="tab" role="tab" data-tab="bought" aria-selected="false" aria-controls="list" hidden>Bought</button>
           <!-- How far back the lines and the % beside them go, on the tabs that draw lines: Selskap's
                sort menu (menu.mjs), at the row's far right -->
+          <!-- Which raid kit (the hunter's builds, full or cheap): Selskap's sort menu, on the kit tab -->
+          <div class="menu kitpick" id="kitpick" hidden></div>
           <div class="menu range" id="range" hidden></div>
         </div>
         <script>
@@ -60,6 +62,9 @@
             if (['flips', 'kit', 'bought'].includes(t)) {
               for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
             }
+            // Bought is hidden until something is held (app.js); left open on it, it shows at once
+            if (t === 'bought') document.querySelector('.tab[data-tab="bought"]').hidden = false;
+            document.querySelector('.kitpick').hidden = t !== 'kit';
             // The lines' period shows on the tabs with lines
             document.querySelector('.range').hidden = !['kit', 'bought'].includes(t);
           } catch {}

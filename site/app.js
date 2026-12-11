@@ -141,6 +141,16 @@ const RANGES = {
   '1w': { hours: 168, words: 'last week', label: '1 week' },
 };
 const LINED = ['kit', 'bought']; // the tabs that draw lines
+// Which raid kit: the hunter's builds, full or cheap (the user, 11 Dec), kept on this browser.
+// Each kit row says which kits it's in (scripts/watch.mjs KIT); a row without (older data) is in all
+const KIT_PICK = 'ah-kit';
+const KITS = {
+  melee: 'Melee',
+  'melee-cheap': 'Melee, cheap',
+  ranged: 'Ranged',
+  'ranged-cheap': 'Ranged, cheap',
+};
+let kitPick = (() => { try { const k = localStorage.getItem(KIT_PICK); return KITS[k] ? k : 'melee'; } catch { return 'melee'; } })();
 let range = (() => { try { const r = localStorage.getItem(RANGE); return RANGES[r] ? r : '3d'; } catch { return '3d'; } })();
 // The row's line over the chosen period, or null before there's one. It ends at the price now,
 // the price the row shows: its hours are smoothed over 3 (scripts/sales.mjs lineOf), which hid a
@@ -307,6 +317,7 @@ function kitRow(d) {
 function emptyText() {
   const r = data.rules;
   if (tab === 'bought') return 'Nothing here yet. Tell Claude what you bought, how many and what you paid each, and it shows here.';
+  if (tab === 'kit' && data.kit?.length) return 'Nothing in this kit is on sale right now.';
   if (tab !== 'flips') return 'Forever AH couldn’t be reached this hour. Prices come back next hour.';
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
@@ -326,22 +337,28 @@ const NOTES = {
 
 function render() {
   // Bought shows only while something is held (the user, 8 Dec: "remove them, aka the tab when
-  // it is empty"); left open on it, the page goes back to Buy
+  // it is empty"); left open on it, the page goes back to Buy, and remembers that, so the next
+  // load doesn't show Bought first (the tab is hidden in the page until this says it's held)
   const held = !!data.bought?.length;
-  if (tab === 'bought' && !held) tab = 'flips';
+  if (tab === 'bought' && !held) {
+    tab = 'flips';
+    try { localStorage.setItem(TAB, tab); } catch { /* storage blocked */ }
+  }
   document.querySelector('.tab[data-tab="bought"]').hidden = !held;
-  const rows = data[tab] || [];
+  // The kit: only what's for sale (or can be crafted) and in the kit picked
+  const rows = (data[tab] || []).filter((d) => tab !== 'kit' || ((d.now || d.mats?.cost) && (!d.kits || d.kits.includes(kitPick))));
   const note = NOTES[tab](data.rules);
   $('note').innerHTML = note;
   $('note').hidden = !note;
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
-    : tab === 'kit' ? rows.filter((d) => d.now || d.mats?.cost).map(kitRow).join('')
+    : tab === 'kit' ? rows.map(kitRow).join('')
     : tab === 'bought' ? rows.map(boughtRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
   }
   $('range').hidden = !LINED.includes(tab);
+  $('kitpick').hidden = tab !== 'kit';
 }
 
 let liveKey = null; // the key that opened the page, kept to open new data with
@@ -384,6 +401,19 @@ menu($('range'), {
   onChange: (v) => {
     range = v;
     try { localStorage.setItem(RANGE, range); } catch { /* storage blocked */ }
+    if (data) render();
+  },
+});
+
+menu($('kitpick'), {
+  label: 'Raid kit for',
+  value: kitPick,
+  options: Object.entries(KITS).map(([value, label]) => ({ value, label })),
+  compactIcon: 'flask',
+  align: 'end',
+  onChange: (v) => {
+    kitPick = v;
+    try { localStorage.setItem(KIT_PICK, kitPick); } catch { /* storage blocked */ }
     if (data) render();
   },
 });

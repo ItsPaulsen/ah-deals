@@ -265,6 +265,9 @@ h1, p { margin: 0; }
 /* The lines' period at the far right of the tab row: Selskap's sort menu (its trigger, a 40px
    pill on the field fill, centred in the row's 56; its right edge on the inset, as the amounts) */
 .range { align-self: center; margin-left: auto; }
+/* The kit picker sits before the period menu on the kit tab, the pair 8px apart (the tabs' gap is 24) */
+.kitpick { align-self: center; margin-left: auto; }
+.kitpick:not([hidden]) + .range { margin-left: -16px; }
 .menu__trigger {
   background: var(--field);
   border: 1px solid transparent;
