@@ -567,12 +567,18 @@ export function weekTiming(hours, ids) {
 
 // Rows for the page, or null when Forever AH can't be reached (the page says so)
 // extra: more items to price, hidden from Watch (what the user bought: the Bought tab)
+const MARKET_MAX = 100;
 export async function fetchWatch(daysFile, extra = []) {
   try {
     const list = [...WATCH, ...extra.filter((e) => !WATCH.some((w) => w.id === e.id)).map(({ id, name }) => ({ id, name, hidden: true }))];
-    const ids = list.map((w) => w.id).join(',');
-    const market = await get(`/v1/houses/${HOUSE}/market?ids=${ids}&limit=${list.length}`);
-    const byId = new Map(market.rows.map((r) => [r.item.item_id, r]));
+    // At most 100 items a request (Forever AH answers 400 over that: 11 Dec, at 105), one after another
+    const byId = new Map();
+    for (let i = 0; i < list.length; i += MARKET_MAX) {
+      const part = list.slice(i, i + MARKET_MAX);
+      if (i) await sleep(2000);
+      const market = await get(`/v1/houses/${HOUSE}/market?ids=${part.map((w) => w.id).join(',')}&limit=${part.length}`);
+      for (const r of market.rows) byId.set(r.item.item_id, r);
+    }
 
     // Two weeks, once a day, one item a second
     let days = {};
