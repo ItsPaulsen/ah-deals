@@ -553,7 +553,7 @@ test('raid kit: two hunter kits, melee and ranged', () => {
   assert.deepEqual(inKit('melee'), [12404, 12820, 13452, 13459, 9206, 12217].sort()); // stone, Firewater, Mongoose, shadow, Strength, chili: no mana (Resourcefulness)
   assert.deepEqual(inKit('ranged'), [13444, 13452, 13459, 20747, 250341].sort()); // Lesser Mana Oil, Major Mana, Mageblood; no Strength or chili
   // In groups, in the kit's order: elixirs, potions, the weapon, the rest, protection potions last
-  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Potions', 'Food', 'Oils and stones', 'Other', 'Protection potions']);
+  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Potions', 'Food', 'Stones', 'Oils', 'Other', 'Protection potions']);
 });
 
 test('raid kit: of two firewaters, only the cheaper shows, crafting counted', () => {

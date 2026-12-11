@@ -207,10 +207,10 @@ export const KIT = [
   { id: 13444, group: 'Potions', kits: RANGED, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
   { id: 250072, group: 'Food', kits: KITS, mats: [[12202, 3], [3713, 2]] }, // Swiftstrike Steak: Tiger Meat, Soothing Spices
   { id: 12217, group: 'Food', kits: MELEE, mats: [[12037, 1], [4402, 1], [2692, 1]] }, // Dragonbreath Chili: Mystery Meat, Small Flame Sac, Hot Spices
-  { id: 12404, group: 'Oils and stones', kits: MELEE, mats: [[12365, 1]] }, // Dense Sharpening Stone, one on each weapon: a Dense Stone
+  { id: 12404, group: 'Stones', kits: MELEE, mats: [[12365, 1]] }, // Dense Sharpening Stone, one on each weapon: a Dense Stone
   // Lesser Mana Oil on ranged (the user, 11 Dec): 10 mana every 5 sec against
   // Minor's, still cheap (0g40); WoWSims' presets use Minor
-  { id: 20747, group: 'Oils and stones', kits: RANGED, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil: Dream Dust, Purple Lotus, Crystal Vial
+  { id: 20747, group: 'Oils', kits: RANGED, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil: Dream Dust, Purple Lotus, Crystal Vial
   // Firewater: Winterfall from the Winterfall furbolgs, or Distilled (Alchemy 250: 4 Wintersbite, 2
   // Gromsblood, a Leaded Vial), the same +35 melee attack power. Only the cheaper shows, crafting
   // counted (the user, 11 Dec: "change it if they become cheaper than the regular one")
