@@ -319,16 +319,13 @@ function kitRow(d) {
   </div></li>`;
 }
 
-// The kit by group (the user, 11 Dec: "res potions go together"), each under its name and count:
-// the header the Watch tab had, without the fold. Rows from data without groups: no headers
+// The kit by group (the user, 11 Dec: "res potions go together"), each under its name, no count
+// (the user: not needed): the header the Watch tab had, without the fold. Rows from data without groups: no headers
 function kitHtml(rows) {
   let html = '';
   let last = null;
   for (const d of rows) {
-    if (d.group && d.group !== last) {
-      const n = rows.filter((r) => r.group === d.group).length;
-      html += `<li class="group"><h2 class="group__title">${esc(d.group)} <span class="group__count">${n}</span></h2></li>`;
-    }
+    if (d.group && d.group !== last) html += `<li class="group"><h2 class="group__title">${esc(d.group)}</h2></li>`;
     last = d.group;
     html += kitRow(d);
   }

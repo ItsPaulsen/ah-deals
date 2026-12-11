@@ -547,13 +547,28 @@ test('raid kit: protection potions say which boss they are for', () => {
 });
 
 test('raid kit: four hunter kits, melee and ranged, full and cheap', () => {
-  const ids = [12404, 20745, 12460, 12820, 13459, 6048, 13452];
+  const ids = [12404, 20747, 12460, 12820, 13459, 6048, 13452];
   const kit = kitRows(ids.map((id) => ({ id, name: String(id), now: 100 })));
   const inKit = (k) => kit.filter((r) => r.kits.includes(k)).map((r) => r.id).sort();
   assert.deepEqual(inKit('melee'), [12404, 12460, 13452, 13459].sort()); // stone, Juju, Mongoose, greater shadow
   assert.deepEqual(inKit('melee-cheap'), [12404, 12820, 13452, 6048].sort()); // stone, Firewater, Mongoose, the cheap shadow
-  assert.deepEqual(inKit('ranged'), [12460, 13452, 13459, 20745].sort()); // oil, not the stone
-  assert.deepEqual(inKit('ranged-cheap'), [13452, 20745, 6048].sort());
+  assert.deepEqual(inKit('ranged'), [12460, 13452, 13459, 20747].sort()); // Lesser Mana Oil, not the stone
+  assert.deepEqual(inKit('ranged-cheap'), [13452, 20747, 6048].sort());
+  const mana = kitRows([13444, 250341, 12662].map((id) => ({ id, name: String(id), now: 100 })));
+  assert.ok(mana.every((r) => r.kits.join() === 'ranged')); // no mana on melee (Resourcefulness)
   // In groups, in the kit's order: elixirs, then protection potions, then the weapon, then the rest
-  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Protection potions', 'Weapon', 'Other']);
+  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Protection potions', 'Oils and stones', 'Other']);
+});
+
+test('raid kit: of two firewaters, only the cheaper shows, crafting counted', () => {
+  const rows = (distilled, sage, grom) => [
+    { id: 12820, name: 'Winterfall Firewater', now: 8100 },
+    { id: 246948, name: 'Distilled Firewater', now: distilled },
+    { id: 3819, name: 'Wintersbite', now: sage },
+    { id: 8846, name: 'Gromsblood', now: grom },
+  ];
+  const shown = (r) => kitRows(r).filter((k) => k.or === 'firewater').map((k) => k.name);
+  assert.deepEqual(shown(rows(32800, 3900, 8400)), ['Winterfall Firewater']); // today: 0g81 against 3g28 (3g24 to craft)
+  assert.deepEqual(shown(rows(32800, 1000, 1000)), ['Distilled Firewater']); // its mats fall: craft it for 0g60 (4 + 2 at 0g10, a vial)
+  assert.deepEqual(shown(rows(0, 3900, 8400)), ['Winterfall Firewater']); // none listed and dear to craft
 });
