@@ -195,6 +195,8 @@ const ORDER = { cheap: 0, normal: 1, high: 2 };
 // Greater Strength or Dragonbreath Chili on ranged (the user, 11 Dec: melee only, not worth it). There were
 // cheap kits too (lesser protection potions, Lesser Mageblood, Superior Frenzy); the user dropped
 // them the same day: only potions had cheaper versions, so the full kits only
+export const CRAFT_SAVES = 2000; // 20s each: crafting takes time, less isn't worth it
+
 export const KITS = ['melee', 'ranged'];
 const MELEE = ['melee'];
 const RANGED = ['ranged'];
@@ -478,7 +480,10 @@ export function kitRows(rows) {
   // Of the things that do the same (or), in each kit only the best for the gold: the cheapest to
   // get (bought, or crafted when the mats come to less) for what it does (power). One not listed
   // and not craftable doesn't count; on a tie, the one first in KIT
-  const per = (r) => Math.min(r.now || Infinity, r.mats?.cost || Infinity) / r.power;
+  // What one costs you: the craft only when it saves 20s or more (as the page says "Craft for"),
+  // else the listing
+  const cost = (r) => (r.mats?.cost && (!r.now || r.now - r.mats.cost >= CRAFT_SAVES) ? r.mats.cost : r.now || Infinity);
+  const per = (r) => cost(r) / r.power;
   const beats = (o, r) => per(o) < per(r) || (per(o) === per(r) && all.indexOf(o) < all.indexOf(r));
   return all.map((r) => (!r.or ? r : {
     ...r,

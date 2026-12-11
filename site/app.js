@@ -296,12 +296,15 @@ const CALL = {
 const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></svg>';
 const kitInfo = (d) => d.for.split(' · ').map((t) => `<p class="info-tip__line">${esc(t)}</p>`).join('');
 
+const CRAFT_SAVES = 2000; // 20s each: less isn't worth the time crafting
+
 function kitRow(d) {
-  // Craftable: whether to (the user, 11 Dec: "Dont craft" when it costs more, not nothing); not
-  // listed, what the mats cost; no recipe, nothing
+  // Craftable: whether to (the user, 11 Dec: "Dont craft" when it costs more, not nothing; and
+  // crafting takes time, so only when it saves 20s or more each); not listed, what the mats
+  // cost; no recipe, nothing
   const craft = !d.mats?.cost ? ''
     : !d.now ? `Mats cost ${silver(d.mats.cost)}`
-    : d.mats.cost < d.now ? `Craft for ${silver(d.mats.cost)}` : 'Don’t craft';
+    : d.now - d.mats.cost >= CRAFT_SAVES ? `Craft for ${silver(d.mats.cost)}` : 'Don’t craft';
   // A call only when it isn't "buy now" (a call this page doesn't know, from other code: buy),
   // in the text colour as the odd row needing attention
   const call = (CALL[d.call] || CALL.buy)(d);
