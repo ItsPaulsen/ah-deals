@@ -423,7 +423,8 @@ itemTips({
   target: (e) => e.target.closest?.('.row__info'),
   content: async (el) => {
     const d = (data.kit || []).find((r) => String(r.id) === el.dataset.item);
-    return { quality: d?.quality || 'common', name: d?.name || '', html: d?.for ? kitInfo(d) : '', short: true };
+    // The lines alone, at the tooltip's text size: the potion's name is beside the icon already
+    return { quality: 'common', name: '', html: d?.for ? kitInfo(d) : '', short: true };
   },
   side: () => 'right',
 });

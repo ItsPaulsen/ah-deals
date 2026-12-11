@@ -547,14 +547,14 @@ test('raid kit: protection potions say which boss they are for', () => {
 });
 
 test('raid kit: four hunter kits, melee and ranged, full and cheap', () => {
-  const ids = [12404, 20747, 12460, 12820, 13459, 6048, 13452];
+  const ids = [12404, 20747, 12820, 13459, 6048, 13452];
   const kit = kitRows(ids.map((id) => ({ id, name: String(id), now: 100 })));
   const inKit = (k) => kit.filter((r) => r.kits.includes(k)).map((r) => r.id).sort();
-  assert.deepEqual(inKit('melee'), [12404, 12460, 13452, 13459].sort()); // stone, Juju, Mongoose, greater shadow
-  assert.deepEqual(inKit('melee-cheap'), [12404, 12820, 13452, 6048].sort()); // stone, Firewater (for Juju), Mongoose, the cheap shadow
-  assert.deepEqual(inKit('ranged'), [12460, 13452, 13459, 20747].sort()); // Lesser Mana Oil, not the stone
-  assert.deepEqual(inKit('ranged-cheap'), [12460, 13452, 20747, 6048].sort()); // Juju kept: Firewater does nothing at range
-  const mana = kitRows([13444, 250341, 12662].map((id) => ({ id, name: String(id), now: 100 })));
+  assert.deepEqual(inKit('melee'), [12404, 12820, 13452, 13459].sort()); // stone, Firewater, Mongoose, greater shadow
+  assert.deepEqual(inKit('melee-cheap'), [12404, 12820, 13452, 6048].sort()); // stone, Firewater, Mongoose, the cheap shadow
+  assert.deepEqual(inKit('ranged'), [13452, 13459, 20747].sort()); // Lesser Mana Oil, not the stone or Firewater
+  assert.deepEqual(inKit('ranged-cheap'), [13452, 20747, 6048].sort());
+  const mana = kitRows([13444, 250341].map((id) => ({ id, name: String(id), now: 100 })));
   assert.ok(mana.every((r) => r.kits.every((k) => k.startsWith('ranged')))); // no mana on melee (Resourcefulness)
   // In groups, in the kit's order: elixirs, the weapon, the rest, protection potions last
   assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Oils and stones', 'Other', 'Protection potions']);
@@ -573,9 +573,9 @@ test('raid kit: of two firewaters, only the cheaper shows, crafting counted', ()
   assert.deepEqual(shown(rows(0, 3900, 8400)), ['Winterfall Firewater']); // none listed and dear to craft
 });
 
-test('raid kit: firewater stands in for Juju Might on full melee while Juju isn\'t listed', () => {
-  const rows = (juju) => [{ id: 12460, name: 'Juju Might', now: juju }, { id: 12820, name: 'Winterfall Firewater', now: 8100 }];
-  const fire = (r) => kitRows(r).find((k) => k.id === 12820).kits;
-  assert.deepEqual(fire(rows(0)), ['melee-cheap', 'melee']);
-  assert.deepEqual(fire(rows(30000)), ['melee-cheap']);
+test('raid kit: cheap kits take Superior Frenzy only when it is more attack power for the gold', () => {
+  const rows = (major, superior) => [{ id: 250943, name: 'Major', now: major }, { id: 250942, name: 'Superior', now: superior }];
+  const kits = (r) => Object.fromEntries(kitRows(r).filter((k) => k.or === 'frenzy').map((k) => [k.name, k.kits]));
+  assert.deepEqual(kits(rows(24800, 24600)), { Major: ['melee', 'melee-cheap', 'ranged', 'ranged-cheap'] }); // today: Major
+  assert.deepEqual(kits(rows(24800, 15000)), { Major: ['melee', 'ranged'], Superior: ['melee-cheap', 'ranged-cheap'] }); // 1g50: 56/1g50 beats 80/2g48
 });

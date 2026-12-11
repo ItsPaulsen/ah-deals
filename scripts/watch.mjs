@@ -106,14 +106,11 @@ export const WATCH = [
   { id: 15416, note: 'Your skins', name: 'Black Dragonscale' },
   { id: 15409, note: 'Your salt', name: 'Refined Deeprock Salt' },
   // The hunter's kit beyond the above (WoWSims Forever hunter presets, defaults.siml, 11 Dec 2026)
-  // and protection potions for the bosses that hit with one school (KIT, below). Some aren't on
-  // the auction house yet (Demonic Rune, Juju Might, Ground Scorpok Assay): they show once listed
+  // and protection potions for the bosses that hit with one school (KIT, below). Not Juju Might,
+  // Ground Scorpok Assay or Demonic Rune: Forever binds them on pickup, never on the auction house
   { id: 9206, note: 'Hunter elixir', name: 'Elixir of Greater Strength' },
   { id: 12404, note: 'Weave weapon stone', name: 'Dense Sharpening Stone' },
   { id: 20745, note: 'Turret weapon oil', name: 'Minor Mana Oil' },
-  { id: 12662, note: 'Hunter mana', name: 'Demonic Rune' },
-  { id: 12460, note: 'Hunter extra', name: 'Juju Might' },
-  { id: 8412, note: 'Hunter extra', name: 'Ground Scorpok Assay' },
   { id: 13459, note: 'Protection', name: 'Greater Shadow Protection Potion' },
   { id: 6048, note: 'Protection', name: 'Shadow Protection Potion' },
   { id: 13458, note: 'Protection', name: 'Greater Nature Protection Potion' },
@@ -126,6 +123,8 @@ export const WATCH = [
   { id: 12820, note: 'Cheap melee hunter', name: 'Winterfall Firewater' },
   { id: 246948, note: 'Cheap melee hunter', name: 'Distilled Firewater' },
   { id: 3819, note: 'Firewater mat', name: 'Wintersbite', hidden: true },
+  { id: 250942, note: 'Cheap frenzy potion', name: 'Superior Frenzy Potion' },
+  { id: 4625, note: 'Superior Frenzy mat', name: 'Firebloom', hidden: true },
   // Mats for the kit's crafts (recipes from Wowhead's Forever tooltips, 11 Dec), priced, not shown
   { id: 8838, note: 'Greater Strength mat', name: 'Sungrass', hidden: true },
   { id: 12365, note: 'Stone mat', name: 'Dense Stone', hidden: true },
@@ -209,10 +208,10 @@ const ORDER = { cheap: 0, normal: 1, high: 2 };
 // the weapon, a Dense Sharpening Stone on each melee weapon, Minor Mana Oil on a ranged one.
 // A cheap kit is the full kit with the cheaper version wherever there is one, and nothing left
 // out where there isn't (the user, 11 Dec: "all should have flask and potion, we dont 'dont bring
-// stuff' if there arent alternatives"): the smaller protection potions, Firewater for Juju Might
-// on melee (melee attack power only, so ranged keeps Juju), Lesser Mageblood for the greater.
+// stuff' if there arent alternatives"): the smaller protection potions, Lesser Mageblood for the
+// greater.
 // No mana on melee (the user, 11 Dec: 2/2 Resourcefulness, "dont need the mana"): Major Mana,
-// the Mageblood elixirs and Demonic Rune are ranged only
+// and the Mageblood elixirs are ranged only
 export const KITS = ['melee', 'melee-cheap', 'ranged', 'ranged-cheap'];
 const FULL = ['melee', 'ranged'];
 const CHEAP = ['melee-cheap', 'ranged-cheap'];
@@ -224,7 +223,11 @@ export const KIT = [
   { id: 9206, group: 'Elixirs', kits: KITS, mats: [[8838, 1], [8846, 1], [8925, 1]] }, // Elixir of Greater Strength: Sungrass, Gromsblood, Crystal Vial
   { id: 250341, group: 'Elixirs', kits: ['ranged'], mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
   { id: 250340, group: 'Elixirs', kits: ['ranged-cheap'] }, // Lesser Mageblood Elixir
-  { id: 250943, group: 'Potions', kits: KITS, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
+  // Frenzy: Major (+80 attack power) or, on the cheap kits, Superior (+56: Blindweed, Firebloom,
+  // Crystal Vial; the user, 11 Dec) when it's the more attack power for the gold. 11 Dec: Major
+  // 2g48 (craft ~2g35), Superior 2g46 (craft 2g13): Major
+  { id: 250943, group: 'Potions', kits: KITS, or: 'frenzy', power: 80, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
+  { id: 250942, group: 'Potions', kits: CHEAP, or: 'frenzy', power: 56, mats: [[8839, 3], [4625, 2], [8925, 1]] }, // Superior Frenzy Potion: Blindweed, Firebloom, Crystal Vial
   { id: 13444, group: 'Potions', kits: RANGED, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
   { id: 250072, group: 'Food', kits: KITS, mats: [[12202, 3], [3713, 2]] }, // Swiftstrike Steak: Tiger Meat, Soothing Spices
   { id: 12217, group: 'Food', kits: KITS, mats: [[12037, 1], [4402, 1], [2692, 1]] }, // Dragonbreath Chili: Mystery Meat, Small Flame Sac, Hot Spices
@@ -232,16 +235,13 @@ export const KIT = [
   // Lesser Mana Oil on ranged, cheap kit too (the user, 11 Dec): 10 mana every 5 sec against
   // Minor's, still cheap (0g40); WoWSims' presets use Minor
   { id: 20747, group: 'Oils and stones', kits: RANGED, mats: [[11176, 1], [8831, 1], [8925, 1]] }, // Lesser Mana Oil: Dream Dust, Purple Lotus, Crystal Vial
-  { id: 12460, group: 'Other', kits: ['melee', 'ranged', 'ranged-cheap'] }, // Juju Might
   // Firewater: Winterfall from the Winterfall furbolgs, or Distilled (Alchemy 250: 4 Wintersbite, 2
   // Gromsblood, a Leaded Vial), the same +35 melee attack power. Only the cheaper shows, crafting
   // counted (the user, 11 Dec: "change it if they become cheaper than the regular one")
-  // On the full melee kit it stands in for Juju Might while Juju isn't listed (they don't stack,
-  // Juju is the better: the user, 11 Dec)
-  { id: 12820, group: 'Other', kits: ['melee-cheap'], or: 'firewater', stands: [12460, 'melee'] }, // Winterfall Firewater
-  { id: 246948, group: 'Other', kits: ['melee-cheap'], or: 'firewater', stands: [12460, 'melee'], mats: [[3819, 4], [8846, 2], [3372, 1]] }, // Distilled Firewater
-  { id: 8412, group: 'Other', kits: KITS }, // Ground Scorpok Assay
-  { id: 12662, group: 'Other', kits: RANGED }, // Demonic Rune
+  // On both melee kits: Juju Might would beat it but binds on pickup (from Frostmaul E'ko); the user
+  // never farms it (11 Dec)
+  { id: 12820, group: 'Other', kits: MELEE, or: 'firewater' }, // Winterfall Firewater
+  { id: 246948, group: 'Other', kits: MELEE, or: 'firewater', mats: [[3819, 4], [8846, 2], [3372, 1]] }, // Distilled Firewater
   // Protection potions, last (the user, 11 Dec), each beside the bosses it's for: those whose damage is mostly that school,
   // from Warcraft Logs of full raid nights on 10 Dec (Buffy's docs/RAID-DAMAGE.md: Kathris 92%
   // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow
@@ -486,29 +486,32 @@ export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !hold
 const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400], 3372: ['Leaded Vial', 40], 2692: ['Hot Spices', 40], 3713: ['Soothing Spices', 160] }; // Leaded: 2s for 5; spices: Blizzard's vendor prices
 export function kitRows(rows) {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const all = KIT.map(({ id, mats, kits: own, group, or, stands, for: boss }) => {
+  const all = KIT.map(({ id, mats, kits, group, or, power, for: boss }) => {
     const r = byId.get(id);
     if (!r) return null;
     const parts = mats?.map(([mid, n]) => (VENDOR[mid]
       ? { n, name: `${VENDOR[mid][0]} (vendor)`, price: VENDOR[mid][1] }
       : { n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
-    // A stand-in joins a kit while what it stands in for isn't listed
-    const kits = stands && !byId.get(stands[0])?.now ? [...own, stands[1]] : own;
     return {
       ...r,
       ...kitCall(r.now, r.line),
       kits,
       group,
-      ...(or && { or }),
+      ...(or && { or, power: power || 1 }),
       ...(boss && { for: boss }),
       mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
     };
   }).filter(Boolean); // in KIT's order, by group (the user, 11 Dec): a jump says so on its row
-  // Of the things that do the same (or), only the cheapest to get: bought, or crafted when the
-  // mats come to less. One not listed and not craftable doesn't count
-  const cost = (r) => Math.min(r.now || Infinity, r.mats?.cost || Infinity);
-  return all.filter((r) => !r.or || all.filter((o) => o.or === r.or && cost(o) < Infinity).every((o) => cost(r) <= cost(o) && (cost(r) < cost(o) || all.indexOf(r) <= all.indexOf(o))));
+  // Of the things that do the same (or), in each kit only the best for the gold: the cheapest to
+  // get (bought, or crafted when the mats come to less) for what it does (power). One not listed
+  // and not craftable doesn't count; on a tie, the one first in KIT
+  const per = (r) => Math.min(r.now || Infinity, r.mats?.cost || Infinity) / r.power;
+  const beats = (o, r) => per(o) < per(r) || (per(o) === per(r) && all.indexOf(o) < all.indexOf(r));
+  return all.map((r) => (!r.or ? r : {
+    ...r,
+    kits: r.kits.filter((k) => !all.some((o) => o !== r && o.or === r.or && o.kits.includes(k) && per(o) < Infinity && beats(o, r))),
+  })).filter((r) => r.kits.length);
 }
 
 // From an item's hours: the last 14 whole days' prices (each the middle of its hours; today's

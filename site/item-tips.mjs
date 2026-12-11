@@ -131,7 +131,9 @@ export function itemTips({ root, pop, target, content, side }) {
     const res = await content(icon);
     if (current !== icon || !icon.isConnected) return;
     const tag = res.tag ? `<span class="item-pop__tag">${esc(res.tag)}</span>` : '';
-    body.innerHTML = `<div class="item-pop__head"><b class="item-pop__name q-${esc(res.quality)}">${esc(res.name)}</b>${tag}</div>${res.html}`;
+    // No name: no heading, the lines alone (the raid kit's info, beside a name already on screen)
+    const head = res.name ? `<div class="item-pop__head"><b class="item-pop__name q-${esc(res.quality)}">${esc(res.name)}</b>${tag}</div>` : '';
+    body.innerHTML = `${head}${res.html}`;
     pop.dataset.quality = res.quality;
     // Gear at the one width, so its tooltips line up; a short one as wide as its text
     pop.classList.toggle('is-short', !!res.short);
