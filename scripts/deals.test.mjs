@@ -542,7 +542,7 @@ test('daily record: whole UTC days only, mats and consumables, sold when every h
 test('raid kit: protection potions say which boss they are for', () => {
   const rows = [{ id: 13459, name: 'Greater Shadow Protection Potion', now: 16100 }, { id: 12404, name: 'Dense Sharpening Stone', now: 1200 }];
   const kit = kitRows(rows);
-  assert.equal(kit.find((r) => r.id === 13459).for, 'Hyjal Summit: Kathris');
+  assert.equal(kit.find((r) => r.id === 13459).for, 'Hyjal: Kathris');
   assert.ok(!('for' in kit.find((r) => r.id === 12404)));
 });
 
@@ -551,13 +551,13 @@ test('raid kit: four hunter kits, melee and ranged, full and cheap', () => {
   const kit = kitRows(ids.map((id) => ({ id, name: String(id), now: 100 })));
   const inKit = (k) => kit.filter((r) => r.kits.includes(k)).map((r) => r.id).sort();
   assert.deepEqual(inKit('melee'), [12404, 12460, 13452, 13459].sort()); // stone, Juju, Mongoose, greater shadow
-  assert.deepEqual(inKit('melee-cheap'), [12404, 12820, 13452, 6048].sort()); // stone, Firewater, Mongoose, the cheap shadow
+  assert.deepEqual(inKit('melee-cheap'), [12404, 12820, 13452, 6048].sort()); // stone, Firewater (for Juju), Mongoose, the cheap shadow
   assert.deepEqual(inKit('ranged'), [12460, 13452, 13459, 20747].sort()); // Lesser Mana Oil, not the stone
-  assert.deepEqual(inKit('ranged-cheap'), [13452, 20747, 6048].sort());
+  assert.deepEqual(inKit('ranged-cheap'), [12460, 13452, 20747, 6048].sort()); // Juju kept: Firewater does nothing at range
   const mana = kitRows([13444, 250341, 12662].map((id) => ({ id, name: String(id), now: 100 })));
-  assert.ok(mana.every((r) => r.kits.join() === 'ranged')); // no mana on melee (Resourcefulness)
-  // In groups, in the kit's order: elixirs, then protection potions, then the weapon, then the rest
-  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Protection potions', 'Oils and stones', 'Other']);
+  assert.ok(mana.every((r) => r.kits.every((k) => k.startsWith('ranged')))); // no mana on melee (Resourcefulness)
+  // In groups, in the kit's order: elixirs, the weapon, the rest, protection potions last
+  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Elixirs', 'Oils and stones', 'Other', 'Protection potions']);
 });
 
 test('raid kit: of two firewaters, only the cheaper shows, crafting counted', () => {

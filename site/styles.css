@@ -415,6 +415,15 @@ h1, p { margin: 0; }
 .row__risk { flex: none; color: var(--muted); font-size: 13px; line-height: 18px; }
 .row__risk--high { color: var(--warn); }
 .row__do { color: var(--bone); }
+/* The kit's info icon after the name (its tooltip: where to use it, the craft): 16px, muted as
+   the sub line, lit on hover and while open; the name gives way to it, as to the risk */
+.row__info { flex: none; align-self: center; display: inline-flex; width: 16px; height: 16px; border-radius: 50%; color: var(--muted); cursor: default; transition: color 150ms var(--ease); }
+.row__info svg { width: 16px; height: 16px; }
+.row__info[aria-describedby] { color: var(--bone); }
+.row__info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .row__info:hover { color: var(--bone); } }
+.info-tip__line { margin: 0; }
+.info-tip__line--muted { color: var(--muted); }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
@@ -532,14 +541,15 @@ h1, p { margin: 0; }
   text-align: center;
 }
 .list > li.empty-row { border-bottom: 0; }
-/* Raid kit groups: the Watch tab's header (3 Dec), without the fold or count. White title, the
+/* Raid kit groups: the Watch tab's header (3 Dec), without the fold or count. The
    rows' inset; no line under it, and the line above runs edge to edge as between any two parts.
+   Muted (11 Dec): the item names are the content, the label only sorts them
    Closer to its rows than to the line above (16 over it, 8 under), so it reads as theirs: the
    first row gives up its top padding and as much of its height (the user, 11 Dec). A weight over
    the names (500), so it reads as a heading, not a row */
 .list > li.group { display: flex; align-items: center; padding: 16px var(--inset) 8px; border-bottom: 0; }
 .list > li.group + li > .row { padding-top: 0; min-height: 52px; }
-.group__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; }
+.group__title { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 600; }
 
 .note {
   padding: 0 calc(var(--inset) + 1px);
