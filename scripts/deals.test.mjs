@@ -564,8 +564,8 @@ test('raid kit: of two firewaters, only the cheaper shows, crafting counted', ()
     { id: 8846, name: 'Gromsblood', now: grom },
   ];
   const shown = (r) => kitRows(r).filter((k) => k.or === 'firewater').map((k) => k.name);
-  assert.deepEqual(shown(rows(32800, 3900, 8400)), ['Winterfall Firewater']); // today: 0g81 against 3g28 (3g24 to craft)
-  assert.deepEqual(shown(rows(32800, 1000, 1000)), ['Distilled Firewater']); // its mats fall: craft it for 0g60 (4 + 2 at 0g10, a vial)
+  assert.deepEqual(shown(rows(32800, 3900, 8400)), ['Winterfall Firewater']); // 0g81 against 3g28 (2g40 to craft, 4 + 1 from 11 Dec)
+  assert.deepEqual(shown(rows(32800, 1000, 1000)), ['Distilled Firewater']); // its mats fall: craft it for 0g50 (4 + 1 at 0g10, a vial)
   assert.deepEqual(shown(rows(0, 3900, 8400)), ['Winterfall Firewater']); // none listed and dear to craft
-  assert.deepEqual(shown(rows(8500, 1000, 1480)), ['Winterfall Firewater']); // a 0g70 craft saves only 15s on its 0g85 listing: not worth crafting, and 0g85 is dearer than 0g81
+  assert.deepEqual(shown(rows(8500, 1000, 2960)), ['Winterfall Firewater']); // a 0g70 craft saves only 15s on its 0g85 listing: not worth crafting, and 0g85 is dearer than 0g81
 });

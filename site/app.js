@@ -112,7 +112,7 @@ async function refresh() {
   } catch { /* offline or mid-deploy: next time */ }
 }
 setInterval(refresh, CHECK_MS);
-setInterval(() => { if (data) $('meta').textContent = `Updated ${ago(data.snapshot)}`; }, 60 * 1000);
+setInterval(() => { if (data) showMeta(); }, 60 * 1000);
 document.addEventListener('visibilitychange', refresh);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -384,11 +384,19 @@ function render() {
   $('kitpick').hidden = tab !== 'kit';
 }
 
+// "Updated … ago"; when Forever AH couldn't be reached this hour, an info icon after it says the
+// prices are the last it gave (the page isn't left empty)
+const staleText = () => `Forever AH couldn’t be reached this hour. These are its prices from ${ago(data.watchFrom)}; new ones come next hour.`;
+function showMeta() {
+  const info = data.watchFrom ? ` <span class="row__info top__info" tabindex="0" role="button" aria-label="Prices are from an earlier hour">${INFO_ICON}</span>` : '';
+  $('meta').innerHTML = `Updated ${esc(ago(data.snapshot))}${info}`;
+}
+
 let liveKey = null; // the key that opened the page, kept to open new data with
 function show(page, key) {
   data = page;
   if (key) liveKey = key;
-  $('meta').textContent = `Updated ${ago(page.snapshot)}`;
+  showMeta();
   root.classList.add('is-unlocked');
   render();
 }
@@ -426,6 +434,15 @@ itemTips({
     return { quality: 'common', name: '', html: d?.for ? kitInfo(d) : '', short: true };
   },
   side: () => 'right',
+});
+
+// Why the prices are an hour old (showMeta), under the icon
+itemTips({
+  root: $('meta'),
+  pop: $('info-pop'),
+  target: (e) => e.target.closest?.('.top__info'),
+  content: async () => ({ quality: 'common', name: '', html: `<p class="info-tip__line">${esc(staleText())}</p>`, short: true }),
+  side: () => 'below',
 });
 
 menu($('range'), {

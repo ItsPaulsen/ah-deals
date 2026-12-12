@@ -44,7 +44,8 @@ const BAR = / Bar$/;
 // Never Waylaid Crates (the user, 7 Dec): opened for their contents, not bought to resell. Nor
 // Craftsman's Writs (the user, 10 Dec): handed in for a quest's gold, so they never sell over
 // that; a cheap one is snipers' ground, not a resale
-const NEVER = /^(Waylaid Crate|Craftsman.s Writ)/;
+// Delicate Arcanite Converter and Salt Shaker: the user never flips them (12 Dec)
+const NEVER = /^(Waylaid Crate|Craftsman.s Writ|Delicate Arcanite Converter$|Salt Shaker$)/;
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);

@@ -118,14 +118,20 @@ await fs.mkdir(file('data/'), { recursive: true });
 // What the user bought (holdings.json, by hand: [{ id, name, units, paid (each, copper), bought
 // (day), keep (raid kit stock) }]): priced with the watch list, shown on the Bought tab
 const holdings = await readJson('holdings.json', []);
-const watch = await fetchWatch(file('data/watch-days.json'), holdings);
+const fresh = await fetchWatch(file('data/watch-days.json'), holdings);
+// Forever AH down this hour: the last rows it gave (data/watch-last.json), so Watch, the kit and
+// Bought aren't empty; the page says how old they are. Floods and calls skip that hour
+const last = fresh ? null : await readJson('data/watch-last.json', null);
+const watch = fresh || last?.rows || null;
+const watchFrom = fresh ? undefined : last?.at;
+if (!fresh && last) console.log(`Watch list: last hour's rows, from ${last.at}`);
 // What sells (TSM): on each watch row, for the hold flips
 const tsm = await fetchTsm(file('data/tsm.json'));
 for (const r of watch || []) { const s = salesFor(tsm, r.id); if (s) r.sales = s; }
 
 // Floods (scripts/floods.mjs): noted each hour; a flooded row says so, and once enough have
 // cleared, how long they usually take
-if (watch) {
+if (fresh) {
   let floods = { open: {}, done: [] };
   try { floods = JSON.parse(await fs.readFile(file('log/floods.json'), 'utf8')); } catch { /* none yet */ }
   floods = updateFloods(floods, watch, now);
@@ -158,10 +164,11 @@ for (const d of shown) d.icon = items[d.id]?.icon || '';
 for (const r of watch || []) if (r.label === 'cheap' && !r.clearing && !freshDip(r)) r.label = 'normal';
 // The raid kit, from the watch rows (icons and all)
 const kit = watch && kitRows(watch);
+if (fresh) await fs.writeFile(file('data/watch-last.json'), JSON.stringify({ at: now, rows: fresh }));
 
 // Calls (scripts/calls.mjs): each noted once a day, checked 3 and 7 days on
 let calls = { open: [], done: [] };
-if (watch) {
+if (fresh) {
   try { calls = JSON.parse(await fs.readFile(file('log/calls.json'), 'utf8')); } catch { /* none yet */ }
   const prices = Object.fromEntries(watch.filter((r) => r.now).map((r) => [r.id, r.now]));
   calls = updateCalls(calls, callsNow(watch, kit), prices, now);
@@ -197,6 +204,7 @@ const page = {
   flips,
   watch,
   kit,
+  watchFrom, // set when the watch rows are an earlier hour's (Forever AH down)
   bought: watch ? boughtRows(watch, holdings, RULES) : [],
   // When in the week raid consumables are cheapest and dearest (scripts/watch.mjs), for the kit
   kitTiming: weekTiming(daysCache.items || {}, RAID_IDS),

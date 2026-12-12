@@ -204,9 +204,9 @@ export const KIT = [
   { id: 274274, group: 'Flask', kits: KITS, mats: [[248822, 1], [248821, 18], [13465, 6], [18256, 1]] }, // Flask of Natural Aggression: Death Lotus, Demonsage, Mountain Silversage, Imbued Vial (Wowhead's Forever tooltips, 4 Dec)
   { id: 13452, group: 'Elixirs', kits: KITS, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
   { id: 9206, group: 'Elixirs', kits: MELEE, mats: [[8838, 1], [8846, 1], [8925, 1]] }, // Elixir of Greater Strength: Sungrass, Gromsblood, Crystal Vial
-  { id: 250341, group: 'Elixirs', kits: RANGED, mats: [[8839, 3], [8836, 2], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial
-  { id: 250943, group: 'Potions', kits: KITS, mats: [[13466, 3], [8839, 2], [18256, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Imbued Vial
-  { id: 13444, group: 'Potions', kits: RANGED, mats: [[13463, 3], [13467, 2], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial
+  { id: 250341, group: 'Elixirs', kits: RANGED, mats: [[8839, 2], [8836, 1], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial (fewer herbs from 11 Dec, Blizzard's consumable changes)
+  { id: 250943, group: 'Potions', kits: KITS, mats: [[13466, 2], [8839, 2], [8925, 1]] }, // Major Frenzy Potion: Plaguebloom, Blindweed, Crystal Vial (2 Plaguebloom and a Crystal Vial from 11 Dec)
+  { id: 13444, group: 'Potions', kits: RANGED, mats: [[13463, 2], [13467, 1], [8925, 1]] }, // Major Mana Potion: Dreamfoil, Icecap, Crystal Vial (2 and 1 from 11 Dec)
   { id: 250072, group: 'Food', kits: KITS, mats: [[12202, 3], [3713, 2]] }, // Swiftstrike Steak: Tiger Meat, Soothing Spices
   { id: 12217, group: 'Food', kits: MELEE, mats: [[12037, 1], [4402, 1], [2692, 1]] }, // Dragonbreath Chili: Mystery Meat, Small Flame Sac, Hot Spices
   { id: 12404, group: 'Stones', kits: MELEE, mats: [[12365, 1]] }, // Dense Sharpening Stone, one on each weapon: a Dense Stone
@@ -219,7 +219,7 @@ export const KIT = [
   // On melee: Juju Might would beat it but binds on pickup (from Frostmaul E'ko); the user
   // never farms it (11 Dec)
   { id: 12820, group: 'Other', kits: MELEE, or: 'firewater' }, // Winterfall Firewater
-  { id: 246948, group: 'Other', kits: MELEE, or: 'firewater', mats: [[3819, 4], [8846, 2], [3372, 1]] }, // Distilled Firewater
+  { id: 246948, group: 'Other', kits: MELEE, or: 'firewater', mats: [[3819, 4], [8846, 1], [3372, 1]] }, // Distilled Firewater (1 Gromsblood from 11 Dec)
   // Protection potions, last (the user, 11 Dec), each beside the bosses it's for: those whose damage is mostly that school,
   // from Warcraft Logs of full raid nights on 10 Dec (Buffy's docs/RAID-DAMAGE.md: Kathris 92%
   // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow

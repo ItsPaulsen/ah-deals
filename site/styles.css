@@ -423,6 +423,10 @@ h1, p { margin: 0; }
 .row__info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { .row__info:hover { color: var(--bone); } }
 .info-tip__line { margin: 0; }
+/* The same icon after "Updated … ago" (prices from an earlier hour): in the line's colour, centred
+   on its 14px text, a space's width from it */
+.top__info { vertical-align: -3px; margin-left: 2px; }
+.top__info:not([aria-describedby]):not(:hover) { color: inherit; }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
