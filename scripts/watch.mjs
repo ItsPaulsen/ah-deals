@@ -64,6 +64,7 @@ export const WATCH = [
   { id: 12810, note: 'Tier 0.5' },
   { id: 248822, note: 'Hyjal flask herb' },
   { id: 248821, note: 'Hyjal flask herb' },
+  { id: 248823, note: 'Hyjal flask herb', name: 'Marefoil', hidden: true },
   { id: 248823, note: 'Hyjal flask herb' },
   { id: 274030, note: 'Hyjal tier mat', name: 'Malleable Essence of Nature' },
   // What WoWSims' Forever presets use (2026-12-03; the hunter's and most casters'), and the
@@ -202,6 +203,7 @@ const MELEE = ['melee'];
 const RANGED = ['ranged'];
 export const KIT = [
   { id: 274274, group: 'Flask', kits: KITS, mats: [[248822, 1], [248821, 18], [13465, 6], [18256, 1]] }, // Flask of Natural Aggression: Death Lotus, Demonsage, Mountain Silversage, Imbued Vial (Wowhead's Forever tooltips, 4 Dec)
+  { id: 274275, group: 'Flask', kits: MELEE, mats: [[248822, 1], [248823, 12], [13463, 9], [18256, 1]] }, // Flask of Natural Precision, for melee (the user, 12 Dec; less dodged and parried): Death Lotus, Marefoil, Dreamfoil, Imbued Vial (warcraft.wiki.gg)
   { id: 13452, group: 'Elixirs', kits: KITS, mats: [[13465, 2], [13466, 2], [8925, 1]] }, // Elixir of the Mongoose: Mountain Silversage, Plaguebloom, Crystal Vial
   { id: 9206, group: 'Elixirs', kits: MELEE, mats: [[8838, 1], [8846, 1], [8925, 1]] }, // Elixir of Greater Strength: Sungrass, Gromsblood, Crystal Vial
   { id: 250341, group: 'Elixirs', kits: RANGED, mats: [[8839, 2], [8836, 1], [8925, 1]] }, // Greater Mageblood Elixir: Blindweed, Arthas' Tears, Crystal Vial (fewer herbs from 11 Dec, Blizzard's consumable changes)
