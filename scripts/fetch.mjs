@@ -15,6 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
+import { fallsElsewhere, fallingEverywhere } from './houses.mjs';
 import { fetchWatch, kitRows, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
@@ -162,6 +163,12 @@ if (noIcon.length) console.log(`Looked up ${noIcon.length} icons`);
 for (const d of shown) d.icon = items[d.id]?.icon || '';
 // Cheap only when it's a dip against those 3 days too, not a new level (scripts/sales.mjs freshDip)
 for (const r of watch || []) if (r.label === 'cheap' && !r.clearing && !freshDip(r)) r.label = 'normal';
+// Nor when it's falling on other houses too (scripts/houses.mjs): a change for everyone, not a dip.
+// Asked only when something here is cheap, and only for this hour's rows
+const cheapNow = fresh ? fresh.filter((r) => r.label === 'cheap') : [];
+const falls = cheapNow.length ? await fallsElsewhere(cheapNow.map((r) => r.id)) : null;
+for (const r of cheapNow) if (fallingEverywhere(falls, r.id)) Object.assign(r, { label: 'normal', everywhere: true });
+if (falls) console.log(`Other houses: ${cheapNow.filter((r) => r.everywhere).length} of ${cheapNow.length} cheap falling everywhere`);
 // The raid kit, from the watch rows (icons and all)
 const kit = watch && kitRows(watch);
 if (fresh) await fs.writeFile(file('data/watch-last.json'), JSON.stringify({ at: now, rows: fresh }));

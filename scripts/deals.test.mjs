@@ -569,3 +569,28 @@ test('raid kit: of two firewaters, only the cheaper shows, crafting counted', ()
   assert.deepEqual(shown(rows(0, 3900, 8400)), ['Winterfall Firewater']); // none listed and dear to craft
   assert.deepEqual(shown(rows(8500, 1000, 2960)), ['Winterfall Firewater']); // a 0g70 craft saves only 15s on its 0g85 listing: not worth crafting, and 0g85 is dearer than 0g81
 });
+
+test('other houses: a cheap raid item falling on two of four houses is a change for everyone, not a dip', async () => {
+  const { fallsElsewhere, fallingEverywhere } = await import('./houses.mjs');
+  const real = globalThis.fetch;
+  let n = 0;
+  // Gromsblood down 25% on the first two houses, 5% on the rest; Black Lotus down on one only; a variant ignored
+  globalThis.fetch = async () => {
+    n += 1;
+    const rows = [[8846, '', n <= 2 ? -25 : -5], [13468, '', n === 1 ? -30 : 2], [13468, '12', -50], [13510, '', null]];
+    return { ok: true, json: async () => ({ fields: ['id', 'bkey', 'chg24'], rows }) };
+  };
+  try {
+    const falls = await fallsElsewhere([8846, 13468, 13510], 0);
+    assert.equal(n, 4); // one request a house
+    assert.equal(fallingEverywhere(falls, 8846), true);
+    assert.equal(fallingEverywhere(falls, 13468), false);
+    assert.equal(fallingEverywhere(falls, 13510), false); // no change known
+    globalThis.fetch = async () => ({ ok: false, status: 503 });
+    const none = await fallsElsewhere([8846], 0);
+    assert.equal(none, null);
+    assert.equal(fallingEverywhere(none, 8846), false); // Umbral down: judged on our house alone
+  } finally {
+    globalThis.fetch = real;
+  }
+});
