@@ -571,26 +571,61 @@ test('raid kit: of two firewaters, only the cheaper shows, crafting counted', ()
 });
 
 test('other houses: a cheap raid item falling on two of four houses is a change for everyone, not a dip', async () => {
-  const { fallsElsewhere, fallingEverywhere } = await import('./houses.mjs');
+  const { fallsElsewhere, fallingEverywhere, cheapEverywhere } = await import('./houses.mjs');
   const real = globalThis.fetch;
   let n = 0;
   // Gromsblood down 25% on the first two houses, 5% on the rest; Black Lotus down on one only; a variant ignored
   globalThis.fetch = async () => {
     n += 1;
-    const rows = [[8846, '', n <= 2 ? -25 : -5], [13468, '', n === 1 ? -30 : 2], [13468, '12', -50], [13510, '', null]];
-    return { ok: true, json: async () => ({ fields: ['id', 'bkey', 'chg24'], rows }) };
+    // market value now: Titans 20g on every house (week 30g: a third under), Lotus 10g (week 10g)
+    const rows = [[8846, '', n <= 2 ? -25 : -5, 700], [13468, '', n === 1 ? -30 : 2, 100000], [13468, '12', -50, 1], [13510, '', null, 200000]];
+    return { ok: true, json: async () => ({ fields: ['id', 'bkey', 'chg24', 'mkt'], rows }) };
   };
   try {
-    const falls = await fallsElsewhere([8846, 13468, 13510], 0);
+    const week = { 13510: 300000, 13468: 100000 };
+    const falls = await fallsElsewhere([8846, 13468, 13510], [week, week, week, week], 0);
     assert.equal(n, 4); // one request a house
     assert.equal(fallingEverywhere(falls, 8846), true);
     assert.equal(fallingEverywhere(falls, 13468), false);
     assert.equal(fallingEverywhere(falls, 13510), false); // no change known
+    assert.equal(cheapEverywhere(falls, 13510), true); // a third under its week on all four
+    assert.equal(cheapEverywhere(falls, 13468), false); // at its week
+    assert.equal(cheapEverywhere(falls, 8846), false); // no week known
     globalThis.fetch = async () => ({ ok: false, status: 503 });
-    const none = await fallsElsewhere([8846], 0);
+    const none = await fallsElsewhere([8846], null, 0);
     assert.equal(none, null);
     assert.equal(fallingEverywhere(none, 8846), false); // Umbral down: judged on our house alone
   } finally {
     globalThis.fetch = real;
+  }
+});
+
+test('other houses: each house\'s week is the median of its last 7 whole days, asked once a day', async () => {
+  const { panelWeeks } = await import('./houses.mjs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const file = path.join(os.tmpdir(), `panel-weeks-${process.pid}.json`);
+  const real = globalThis.fetch;
+  let n = 0;
+  const row = (mkt) => [mkt, mkt, mkt, 50];
+  // 9 days, the last today's: the week is days 1–7; today's crash isn't in it; 4 days known is too few
+  globalThis.fetch = async () => {
+    n += 1;
+    return { ok: true, json: async () => ({ days: [0, 1, 2, 3, 4, 5, 6, 7, 8], items: {
+      13510: [row(1), row(10), row(20), row(30), row(40), row(50), row(60), row(70), row(1)],
+      8846: [null, null, null, null, row(5), row(5), row(5), row(5), row(5)],
+    } }) };
+  };
+  try {
+    const weeks = await panelWeeks(file, 1000, 0);
+    assert.equal(n, 4);
+    assert.equal(weeks[0][13510], 40);
+    assert.equal(weeks[0][8846], undefined);
+    await panelWeeks(file, 1000 + 3600, 0); // an hour on: from the file
+    assert.equal(n, 4);
+  } finally {
+    globalThis.fetch = real;
+    const fs = await import('node:fs/promises');
+    await fs.rm(file, { force: true });
   }
 });

@@ -15,13 +15,13 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { fallsElsewhere, fallingEverywhere } from './houses.mjs';
+import { fallsElsewhere, fallingEverywhere, cheapEverywhere, panelWeeks } from './houses.mjs';
 import { fetchWatch, kitRows, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, freshDip } from './sales.mjs';
 import { riskOf, offered, RISK } from './risk.mjs';
-import { updateFloods, backInDays } from './floods.mjs';
+import { updateFloods, backInDays, isFlood } from './floods.mjs';
 import { callsNow, updateCalls, holdsEarned } from './calls.mjs';
 import { wholeDays, dayName, dayRecord } from './daily.mjs';
 
@@ -166,8 +166,20 @@ for (const r of watch || []) if (r.label === 'cheap' && !r.clearing && !freshDip
 // Nor when it's falling on other houses too (scripts/houses.mjs): a change for everyone, not a dip.
 // Asked only when something here is cheap, and only for this hour's rows
 const cheapNow = fresh ? fresh.filter((r) => r.label === 'cheap') : [];
-const falls = cheapNow.length ? await fallsElsewhere(cheapNow.map((r) => r.id)) : null;
-for (const r of cheapNow) if (fallingEverywhere(falls, r.id)) Object.assign(r, { label: 'normal', everywhere: true });
+// Also when it's flooded here and as cheap against their week on other houses: the market as a whole
+// sliding to a new level (back to usual within a week 24% of the time), not a dip
+// Buys too (all items, 14 Dec: cheap on other houses as well, back to usual within a week 70%; here
+// only, 78%): none that's cheap or falling everywhere
+const ask = [...cheapNow.map((r) => r.id), ...flips.map((f) => f.id)];
+const weeks = ask.length ? await panelWeeks(file('data/panel-weeks.json'), now).catch((err) => console.log(`Other houses' weeks skipped: ${err.message}`)) : null;
+const falls = ask.length ? await fallsElsewhere(ask, weeks) : null;
+const buys = flips.length;
+flips.splice(0, flips.length, ...flips.filter((f) => !fallingEverywhere(falls, f.id) && !cheapEverywhere(falls, f.id)));
+if (falls && buys > flips.length) console.log(`Other houses: ${buys - flips.length} of ${buys} buys cheap everywhere`);
+const floodedHere = (r) => r.flood || r.clearing || isFlood(r, r.usual);
+for (const r of cheapNow) {
+  if (fallingEverywhere(falls, r.id) || (floodedHere(r) && cheapEverywhere(falls, r.id))) Object.assign(r, { label: 'normal', everywhere: true });
+}
 if (falls) console.log(`Other houses: ${cheapNow.filter((r) => r.everywhere).length} of ${cheapNow.length} cheap falling everywhere`);
 // The raid kit, from the watch rows (icons and all)
 const kit = watch && kitRows(watch);

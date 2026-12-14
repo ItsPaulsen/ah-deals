@@ -14,8 +14,9 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
   after the 5% auction cut if you resell at the usual price. Flips show up after 12 hours of
   history.
 
-- **Watch, cheap:** a raid item isn't called cheap when it's falling on other Forever houses too
-  (20%+ in a day on two of four): that's a change for everyone, not a dip. Other houses' prices:
+- **Not a dip when it's everywhere:** no buy, and no "cheap" on Watch, when the item is falling on
+  other Forever houses too (20%+ in a day on two of four), or is as cheap against their week there
+  (on Watch: when it's flooded here as well). That's the market moving, not a dip. Other houses' prices:
   [Data by Umbral Market](https://umbralmarket.com/forever), read once an hour, never shown.
 
 How fast an item sells isn't in the data, so check slow-moving gear before buying a lot of it.
