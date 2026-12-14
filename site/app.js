@@ -129,7 +129,7 @@ function ago(ts) {
 let data = null;
 // The tab last shown, kept across reloads on this browser
 const TAB = 'ah-tab';
-const TABS = ['flips', 'kit', 'bought']; // flips: the Buy tab. Watch went 7 Dec (less is more)
+const TABS = ['flips', 'kit']; // flips: the Buy tab. Watch went 7 Dec, Bought 14 Dec (less is more)
 let tab = (() => { try { const t = localStorage.getItem(TAB); return TABS.includes(t) ? t : 'flips'; } catch { return 'flips'; } })();
 // How far back the lines and the % beside them go: the user's pick, kept on this browser (5 Dec).
 // 3 days by default: a flip's span. The data holds a week of hours (scripts/sales.mjs lineOf);
@@ -140,7 +140,7 @@ const RANGES = {
   '3d': { hours: 72, words: 'last 3 days', label: '3 days' },
   '1w': { hours: 168, words: 'last week', label: '1 week' },
 };
-const LINED = ['kit', 'bought']; // the tabs that draw lines
+const LINED = ['kit']; // the tabs that draw lines
 // Which raid kit: the hunter's melee or ranged build (the user, 11 Dec), kept on this browser.
 // Each kit row says which kits it's in (scripts/watch.mjs KIT); a row without (older data) is in all
 const KIT_PICK = 'ah-kit';
@@ -226,41 +226,6 @@ function sparkline(d) {
 // How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys. Within the day it's "sells today"; else rough days. None until
 // there's a day of pace
 const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
-// The Bought tab (holdings.json): a Watch row for each thing bought, the newest first. No call
-// leads it (the user, 4 Dec: no "Sell 5", "Hold 10"): under the name how many and what was paid
-// each, no date or what it's for (5 Dec); right, the price now each (the same unit as paid) and
-// under it what they'd make sold now, after the cut, in the ticker's place and size: green up,
-// warning colour down. Raid kit stock's figure is what it's worth against paid
-const SELL = { sell: 'Sell now', half: 'Sell half now', cut: 'Sell now, cut the loss' };
-function boughtRow(d) {
-  // The calls on this tab, only on the odd row that should sell, so in the text colour (grey
-  // subtitles otherwise): up 30% or more on a day ago (it almost always falls back: jumpOf), else
-  // the hold-and-sell rules (holdingRows: got there, a small win from day 4, cut by day 7). Why
-  // on pointing at it
-  const said = d.jump ? `Sell now, up ${Math.round(d.jump * 100)}% today` : SELL[d.call];
-  const why = !d.jump && d.why?.length ? ` title="${esc(d.why.join(', '))}"` : '';
-  const sell = said ? `<span class="row__do"${why}>${said}</span> · ` : '';
-  const sub = `${sell}${d.units.toLocaleString('en-GB')} bought · paid ${silver(d.paid)} each`;
-  const gain = d.profit === null ? '' : `<div class="row__gain${d.profit < 0 ? ' row__gain--loss' : ''}">${d.profit < 0 ? '−' : '+'}${money(Math.abs(d.profit))}</div>`;
-  return `<li><div class="row row--watch">
-    ${iconHtml(d)}
-    <div class="row__text">
-      <div class="row__name q-${esc(d.quality)}">${esc(d.name)}</div>
-      <div class="row__sub">${sub}</div>
-    </div>
-    ${sparkline(d)}
-    <div class="row__money">
-      <div class="row__now">${d.now ? silver(d.now) : ''}</div>
-      ${gain}
-    </div>
-  </div></li>`;
-}
-// Risk after the name: small, in the sub line's size and colour, so it doesn't out-shout the
-// name or the profit; high risk in the warning colour, as it's the one to heed. The reasons on
-// pointing at it (scripts/risk.mjs). Only low risk is offered now, so low says nothing: a tag
-// on every row is noise
-const RISK_WORD = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
-const riskHtml = (r) => (r && r.level !== 'low' ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc((r.why || []).join(', '))}">${RISK_WORD[r.level] || ''}</span>` : '');
 function rowHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
@@ -339,7 +304,6 @@ function kitHtml(rows) {
 
 function emptyText() {
   const r = data.rules;
-  if (tab === 'bought') return 'Nothing here yet. Tell Claude what you bought, how many and what you paid each, and it shows here.';
   if (tab === 'kit' && data.kit?.length) return 'Nothing in this kit is on sale right now.';
   if (tab !== 'flips') return 'Forever AH couldn’t be reached this hour. Prices come back next hour.';
   if (data.hours < r.minHistory) {
@@ -357,19 +321,9 @@ const NOTES = {
   // TSM's terms: credit it, with a link, wherever its data is shown (the hold flips)
   flips: (r) => `Profit after the ${Math.round(r.cut * 100)}% auction cut.${data.flips?.some((d) => d.hold) ? ' Sales: pricing data from <a href="https://tradeskillmaster.com" target="_blank" rel="noopener">TradeSkillMaster</a>.' : ''}`,
   kit: () => `Prices from <a href="https://forever-ah.com" target="_blank" rel="noopener">Forever AH</a> and Blizzard.`,
-  bought: (r) => `Beneath the price: what they’d make sold now, after the ${Math.round(r.cut * 100)}% auction cut.`,
 };
 
 function render() {
-  // Bought shows only while something is held (the user, 8 Dec: "remove them, aka the tab when
-  // it is empty"); left open on it, the page goes back to Buy, and remembers that, so the next
-  // load doesn't show Bought first (the tab is hidden in the page until this says it's held)
-  const held = !!data.bought?.length;
-  if (tab === 'bought' && !held) {
-    tab = 'flips';
-    try { localStorage.setItem(TAB, tab); } catch { /* storage blocked */ }
-  }
-  document.querySelector('.tab[data-tab="bought"]').hidden = !held;
   // The kit: only what's for sale (or can be crafted) and in the kit picked
   const rows = (data[tab] || []).filter((d) => tab !== 'kit' || ((d.now || d.mats?.cost) && (!d.kits || d.kits.includes(kitPick))));
   const note = NOTES[tab](data.rules);
@@ -377,7 +331,6 @@ function render() {
   $('note').hidden = !note;
   $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
     : tab === 'kit' ? kitHtml(rows)
-    : tab === 'bought' ? rows.map(boughtRow).join('')
     : rows.map(rowHtml).join('');
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));

@@ -10,12 +10,23 @@ const read = async (f, empty) => { try { return JSON.parse(await fs.readFile(new
 const calls = await read('calls.json', { open: [], done: [] });
 const floods = await read('floods.json', { open: {}, done: [] });
 
-const WORDS = { cheap: 'Cheap (price went up after)', clearing: 'Flood clearing (price went up after)', high: 'High (price went down after)', rising: 'Rising (kept rising after)' };
+const WORDS = { cheap: 'Cheap (price went up after)', clearing: 'Flood clearing (price went up after)', high: 'High (price went down after)', rising: 'Rising (kept rising after)', everywhere: 'Cheap everywhere, skipped (went up after: low is right)', recipe: 'New recipe (went up after)' };
 console.log(`Calls: ${calls.open.length} waiting, ${calls.done.length} checked a week on`);
 for (const [call, s] of Object.entries(summary(calls))) {
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
   console.log(`  ${WORDS[call]}: right ${pct(s.right3, s.checked3)} after 3 days (${s.checked3}), ${pct(s.right7, s.checked7)} after 7 (${s.checked7})${s.change7 === null ? '' : `, middle change ${Math.round(s.change7 * 100)}%`}`);
 }
+// Each call by the weekday it was made, right after 3 days: a factor to learn once each weekday
+// has a few weeks behind it (14 Dec: Sunday's cheap calls 88%, Wednesday's 22%, but each weekday
+// was then one or two days, the raid opening and Blizzard's cut among them)
+const DAYS = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed']; // day 0 of 1970 was a Thursday
+const byDay = {};
+for (const c of [...calls.done, ...calls.open].filter((x) => x.after3 !== undefined)) {
+  const k = `${c.call} ${DAYS[c.day % 7]}`;
+  (byDay[k] ||= []).push(c.call === 'high' ? c.after3 < c.price : c.after3 > c.price);
+}
+const daysLine = (call) => DAYS.map((d) => byDay[`${call} ${d}`]).map((v, k) => (v?.length >= 10 ? `${DAYS[k]} ${Math.round((v.filter(Boolean).length / v.length) * 100)}%` : null)).filter(Boolean).join(', ');
+for (const call of Object.keys(WORDS)) if (daysLine(call)) console.log(`  ${call} by weekday: ${daysLine(call)}`);
 const back = floods.done.filter((f) => f.back);
 console.log(`Floods: ${Object.keys(floods.open).length} open, ${back.length} back, ${floods.done.length - back.length} not back in 14 days; usually back in ${backInDays(floods) ?? '(not enough yet)'} days`);
 

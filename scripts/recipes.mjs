@@ -10,8 +10,8 @@ import fs from 'node:fs/promises';
 const API = 'https://umbralmarket.com/api/forever/v1';
 const DAY = 24 * 3600;
 // Flagged for two weeks; only materials in 5 recipes or fewer; bought up to 20g, at no more than
-// 10% over its usual (not after it's risen), to sell 50% over its usual (a guess, under both known
-// cases from the Natural flasks: Marefoil +80%, Demonsage +375%)
+// 10% over its usual (not after it's risen), to sell 50% over its usual to start with (under both
+// known cases from the Natural flasks: Marefoil +80%, Demonsage +375%), then what's learned (learnedRise)
 export const NEW_RECIPE = { days: 14, maxUses: 5, budget: 200000, notUp: 1.1, rise: 1.5 };
 
 export async function fetchRecipes() {
@@ -65,15 +65,26 @@ export async function recipeWatch(file, now, get = fetchRecipes) {
   }
 }
 
+// The rise to sell at, learned: how high new recipes' materials actually went within a week of being
+// flagged (log/calls.json, call "recipe": the higher of 3 and 7 days on), the median of those seen.
+// Until three are known, the starting guess. Kept between +20% and 3x, so one odd case can't run away
+export function learnedRise(calls, start = NEW_RECIPE.rise) {
+  const seen = (calls?.done || []).filter((c) => c.call === 'recipe' && c.price > 0)
+    .map((c) => Math.max(c.after3 || 0, c.after7 || 0) / c.price).sort((a, b) => a - b);
+  if (seen.length < 3) return start;
+  const mid = seen[Math.floor(seen.length / 2)];
+  return Math.min(3, Math.max(1.2, mid));
+}
+
 // A buy for each flagged material that hasn't risen yet and sells: 20s+ profit each, as every buy, but
 // under 1g each too (the user, 14 Dec: new-recipe herbs start cheap, Demonsage at 0g39). Shown with
 // the hold buys; why says it's a new recipe
-export function recipeFlips(rows, flagged, { cut, minProfit, minEach = 0 }, perDayMin = 20) {
+export function recipeFlips(rows, flagged, { cut, minProfit, minEach = 0 }, rise = NEW_RECIPE.rise, perDayMin = 20) {
   return rows.flatMap((r) => {
     const f = flagged?.[r.id];
     if (!f || !r.now || !r.usual || !r.sales || r.sales.perDay < perDayMin) return [];
     if (r.now > r.usual * NEW_RECIPE.notUp) return [];
-    const sell = Math.round(r.usual * NEW_RECIPE.rise);
+    const sell = Math.round(r.usual * rise);
     const each = sell * (1 - cut) - r.now;
     if (each < minEach) return [];
     const units = Math.min(Math.floor(r.sales.perDay / 10), Math.floor(NEW_RECIPE.budget / r.now));

@@ -15,9 +15,9 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
-import { recipeWatch, recipeFlips } from './recipes.mjs';
+import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
 import { fallsElsewhere, fallingEverywhere, cheapEverywhere, panelWeeks } from './houses.mjs';
-import { fetchWatch, kitRows, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
+import { fetchWatch, kitRows, holdFlips, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, freshDip } from './sales.mjs';
@@ -205,7 +205,7 @@ for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r
 if (watch && holdsEarned(calls)) flips.push(...holdFlips(watch, RULES));
 // New recipes: shown before they're proven (the user, 14 Dec: by the time it's news it's too late),
 // small and marked a guess; the call log keeps the score
-if (fresh) flips.push(...recipeFlips(fresh, flagged, RULES).filter((f) => !flips.some((o) => o.id === f.id)));
+if (fresh) flips.push(...recipeFlips(fresh, flagged, RULES, learnedRise(calls)).filter((f) => !flips.some((o) => o.id === f.id)));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
@@ -233,7 +233,6 @@ const page = {
   watch,
   kit,
   watchFrom, // set when the watch rows are an earlier hour's (Forever AH down)
-  bought: watch ? boughtRows(watch, holdings, RULES) : [],
   // When in the week raid consumables are cheapest and dearest (scripts/watch.mjs), for the kit
   kitTiming: weekTiming(daysCache.items || {}, RAID_IDS),
 };

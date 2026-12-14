@@ -13,6 +13,9 @@ const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.le
 // The calls in this hour's rows: watch labels and the kit's rising ones
 export function callsNow(watch, kit) {
   const out = watch.filter((r) => r.now && (r.label === 'cheap' || r.label === 'high')).map((r) => ({ id: r.id, call: r.clearing ? 'clearing' : r.label, price: r.now }));
+  // Cheap here but cheap or falling on other houses too (scripts/houses.mjs): not called, but logged
+  // as "everywhere", so the log keeps saying whether skipping them is right
+  for (const r of watch.filter((x) => x.now && x.everywhere)) out.push({ id: r.id, call: 'everywhere', price: r.now });
   // Rising: every watch item climbing all week and still climbing today (stillRising, as the
   // kit's "Buy now, rising"), not only the kit's. Logged, not shown
   // yet: learn says whether things that rise here keep rising (momentum) before it's a buy
@@ -51,7 +54,7 @@ const right = (c, after) => (c.call === 'high' ? after < c.price : after > c.pri
 // middle price change after 7 (as a fraction)
 export function summary(log) {
   const out = {};
-  for (const call of ['cheap', 'clearing', 'high', 'rising']) {
+  for (const call of ['cheap', 'clearing', 'high', 'rising', 'everywhere', 'recipe']) {
     const all = [...log.done, ...log.open].filter((c) => c.call === call);
     const at3 = all.filter((c) => c.after3 !== undefined);
     const at7 = log.done.filter((c) => c.call === call);

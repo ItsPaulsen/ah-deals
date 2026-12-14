@@ -374,7 +374,8 @@ test('days to sell: what is under the price goes first, at the pace bought here'
   assert.equal(daysToSell(prices, 300, 10, 40), 0.3); // at the cheapest: just yours
   assert.equal(daysToSell(prices, 350, 10, 0), null); // no pace yet
   assert.equal(riskOf({ units: 5, usual: 350, days: 9 }, { avg: 350, perDay: 500, rate: 0.5 }).level, 'high');
-  assert.equal(riskOf({ units: 5, usual: 350, days: 4 }, { avg: 350, perDay: 500, rate: 0.5 }).level, 'medium');
+  assert.equal(riskOf({ units: 5, usual: 350, days: 4 }, { avg: 350, perDay: 500, rate: 0.5 }).level, 'high'); // over 3 days: sold too late (14 Dec)
+  assert.equal(riskOf({ units: 5, usual: 350, days: 2.5 }, { avg: 350, perDay: 500, rate: 0.5 }).level, 'medium');
 });
 
 import { slideOf, capToPace } from './sales.mjs';
@@ -669,4 +670,14 @@ test('new recipes: a new recipe flags its few-use materials for two weeks, the f
   assert.deepEqual(recipeFlips([row(14000, 12000)], flagged, rules), []); // already up 17%: too late
   assert.equal(recipeFlips([row(6000, 6000)], flagged, rules).length, 1); // 0g60: under 1g is fine here (sold at 0g90, 0g86 after the cut: 26s each)
   assert.deepEqual(recipeFlips([row(3000, 3000)], flagged, rules), []); // 0g30: 13s each, under 20s
+});
+
+test('new recipes: the rise to sell at is learned from how high flagged materials went', async () => {
+  const { learnedRise } = await import('./recipes.mjs');
+  const done = (price, after3, after7) => ({ call: 'recipe', price, after3, after7 });
+  assert.equal(learnedRise({ done: [done(100, 180, 150), done(100, 400, 300)] }), 1.5); // two seen: the starting guess
+  assert.equal(learnedRise({ done: [done(100, 180, 150), done(100, 400, 300), done(100, 110, 130)] }), 1.8); // median of 1.8, 4, 1.3
+  assert.equal(learnedRise({ done: [done(100, 100, 90), done(100, 105, 95), done(100, 95, 100)] }), 1.2); // flat: never under +20%
+  assert.equal(learnedRise({ done: [done(100, 900, 0), done(100, 800, 0), done(100, 700, 0)] }), 3); // nor over 3x
+  assert.equal(learnedRise({ done: [{ call: 'cheap', price: 100, after7: 900 }] }), 1.5); // only recipe calls count
 });

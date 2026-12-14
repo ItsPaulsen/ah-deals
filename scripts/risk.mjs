@@ -22,8 +22,10 @@ export const RISK = {
   churn: 0.6,        // at or over: medium
   // Days to sell all of it here (scripts/sales.mjs daysToSell): gold tied up, and more time for
   // the price to turn. Over okDays: medium; over slowDays: high, and no hold buy
-  okDays: 3,
-  slowDays: 5, // flips are sold by day 4–7 (holdingRows): a buy that takes longer would not get there
+  // 14 Dec, 412 calls checked: a local dip was right 56% after 3 days but 40% after 7 (the market
+  // sliding after raid week): a buy has to be sold within 3 days, so none that takes longer
+  okDays: 2,
+  slowDays: 3,
 };
 
 const ORDER = { low: 0, medium: 1, high: 2 };
