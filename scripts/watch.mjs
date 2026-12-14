@@ -64,7 +64,6 @@ export const WATCH = [
   { id: 12810, note: 'Tier 0.5' },
   { id: 248822, note: 'Hyjal flask herb' },
   { id: 248821, note: 'Hyjal flask herb' },
-  { id: 248823, note: 'Hyjal flask herb', name: 'Marefoil', hidden: true },
   { id: 248823, note: 'Hyjal flask herb' },
   { id: 274030, note: 'Hyjal tier mat', name: 'Malleable Essence of Nature' },
   // What WoWSims' Forever presets use (2026-12-03; the hunter's and most casters'), and the
