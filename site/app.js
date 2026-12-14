@@ -345,7 +345,9 @@ function emptyText() {
   if (data.hours < r.minHistory) {
     return `Flips show up once there are ${r.minHistory} hours of price history. ${data.hours} so far.`;
   }
-  return `Nothing to buy right now: nothing under ${Math.round(r.below * 100)}% of its usual price that sells fast. Checked every hour.`;
+  // The answer, not the rules (the user, 14 Dec: there's more to a buy now than 85% and selling
+  // fast: floods, slides, other houses), which would only grow out of date here
+  return 'Nothing safe to buy right now. Checked every hour.';
 }
 
 // Under the card: only what a number needs (the cut) and the credits the sources ask for. No

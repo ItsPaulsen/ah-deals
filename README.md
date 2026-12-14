@@ -14,6 +14,10 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
   after the 5% auction cut if you resell at the usual price. Flips show up after 12 hours of
   history.
 
+- **New recipes:** once a day the full recipe list (one request, Umbral Market) is compared with
+  yesterday's. A new recipe's materials used in 5 recipes or fewer are flagged for two weeks;
+  one that hasn't risen yet and sells is a small hold buy (20g), sold 50% over its usual (under 1g each is fine here, 20s profit each still). A
+  guess, marked so, scored in the call log ("recipe").
 - **Not a dip when it's everywhere:** no buy, and no "cheap" on Watch, when the item is falling on
   other Forever houses too (20%+ in a day on two of four), or is as cheap against their week there
   (on Watch: when it's flooded here as well). That's the market moving, not a dip. Other houses' prices:

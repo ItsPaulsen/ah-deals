@@ -15,6 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
+import { recipeWatch, recipeFlips } from './recipes.mjs';
 import { fallsElsewhere, fallingEverywhere, cheapEverywhere, panelWeeks } from './houses.mjs';
 import { fetchWatch, kitRows, holdFlips, boughtRows, weekTiming, RAID_IDS } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
@@ -119,7 +120,10 @@ await fs.mkdir(file('data/'), { recursive: true });
 // What the user bought (holdings.json, by hand: [{ id, name, units, paid (each, copper), bought
 // (day), keep (raid kit stock) }]): priced with the watch list, shown on the Bought tab
 const holdings = await readJson('holdings.json', []);
-const fresh = await fetchWatch(file('data/watch-days.json'), holdings);
+// New recipes' few-use materials (scripts/recipes.mjs), priced with the watch list
+const flagged = await recipeWatch(file('data/recipes.json'), now);
+const newMats = Object.keys(flagged).map(Number).filter((id) => !holdings.some((h) => h.id === id)).map((id) => ({ id }));
+const fresh = await fetchWatch(file('data/watch-days.json'), [...holdings, ...newMats]);
 // Forever AH down this hour: the last rows it gave (data/watch-last.json), so Watch, the kit and
 // Bought aren't empty; the page says how old they are. Floods and calls skip that hour
 const last = fresh ? null : await readJson('data/watch-last.json', null);
@@ -190,13 +194,18 @@ let calls = { open: [], done: [] };
 if (fresh) {
   try { calls = JSON.parse(await fs.readFile(file('log/calls.json'), 'utf8')); } catch { /* none yet */ }
   const prices = Object.fromEntries(watch.filter((r) => r.now).map((r) => [r.id, r.now]));
-  calls = updateCalls(calls, callsNow(watch, kit), prices, now);
+  // Each new recipe's material, from the day it's flagged: did it rise? (scripts/recipes.mjs)
+  const recipeCalls = watch.filter((r) => flagged[r.id] && r.now).map((r) => ({ id: r.id, call: 'recipe', price: r.now }));
+  calls = updateCalls(calls, [...callsNow(watch, kit), ...recipeCalls], prices, now);
   await fs.writeFile(file('log/calls.json'), `${JSON.stringify(calls)}\n`);
 }
 // Hold flips go with the flips, the best first: cheap now, sold once it's back (scripts/watch.mjs)
 // How each trades here (scripts/sales.mjs): bought or taken down to undercut, the last 3 days
 for (const r of watch || []) Object.assign(r, { trade: tradeOf(history, String(r.id)), slide: slideOf(history, String(r.id)) });
 if (watch && holdsEarned(calls)) flips.push(...holdFlips(watch, RULES));
+// New recipes: shown before they're proven (the user, 14 Dec: by the time it's news it's too late),
+// small and marked a guess; the call log keeps the score
+if (fresh) flips.push(...recipeFlips(fresh, flagged, RULES).filter((f) => !flips.some((o) => o.id === f.id)));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)

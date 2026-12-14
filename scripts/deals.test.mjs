@@ -629,3 +629,44 @@ test('other houses: each house\'s week is the median of its last 7 whole days, a
     await fs.rm(file, { force: true });
   }
 });
+
+test('new recipes: a new recipe flags its few-use materials for two weeks, the first day none', async () => {
+  const { flagNew, recipeWatch, recipeFlips, NEW_RECIPE } = await import('./recipes.mjs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const fs = await import('node:fs/promises');
+  const D = 86400;
+  const old = [{ spell: 1, name: 'Old Potion', reagents: [[7080, 1], [8925, 1]] }];
+  // Essence of Water (7080) in 6 recipes: too many uses to matter. Marefoil (248823): one
+  const many = Array.from({ length: 5 }, (_, k) => ({ spell: 10 + k, name: `Enchant ${k}`, reagents: [[7080, 1], [8925, 1]] })); // and a vial in 7
+  const flask = { spell: 2, name: 'Flask of Natural Precision', reagents: [[248823, 12], [7080, 1], [8925, 1]] };
+  const flagged = flagNew([1, 10, 11, 12, 13, 14], [...old, ...many, flask], {}, 100 * D);
+  assert.deepEqual(Object.keys(flagged), ['248823']);
+  assert.equal(flagged[248823].recipe, 'Flask of Natural Precision');
+  assert.deepEqual(flagNew([1, 2, 10, 11, 12, 13, 14], [...old, ...many, flask], flagged, 113 * D), flagged); // still within two weeks
+  assert.deepEqual(flagNew([1, 2, 10, 11, 12, 13, 14], [...old, ...many, flask], flagged, 114 * D), {}); // gone after
+
+  const file = path.join(os.tmpdir(), `recipes-${process.pid}.json`);
+  try {
+    let asked = 0;
+    const get = async () => { asked += 1; return asked === 1 ? [...old, ...many] : [...old, ...many, flask]; };
+    assert.deepEqual(await recipeWatch(file, 100 * D, get), {}); // first day: only kept
+    assert.deepEqual(await recipeWatch(file, 100 * D + 3600, get), {}); // same day: not asked again
+    assert.equal(asked, 1);
+    assert.deepEqual(Object.keys(await recipeWatch(file, 101 * D, get)), ['248823']);
+    const down = async () => { throw new Error('503'); };
+    assert.deepEqual(Object.keys(await recipeWatch(file, 102 * D, down)), ['248823']); // Umbral down: yesterday's
+  } finally {
+    await fs.rm(file, { force: true });
+  }
+
+  const rules = { cut: 0.05, minProfit: 10000, minPrice: 10000, minEach: 2000 };
+  const row = (now, usual) => ({ id: 248823, name: 'Marefoil', now, usual, sales: { perDay: 300 } });
+  const [buy] = recipeFlips([row(12000, 12000)], flagged, rules);
+  assert.equal(buy.usual, 18000); // sells 50% over its usual
+  assert.equal(buy.units, Math.floor(NEW_RECIPE.budget / 12000)); // 20g of it
+  assert.match(buy.why.join(', '), /new recipe: Flask of Natural Precision/);
+  assert.deepEqual(recipeFlips([row(14000, 12000)], flagged, rules), []); // already up 17%: too late
+  assert.equal(recipeFlips([row(6000, 6000)], flagged, rules).length, 1); // 0g60: under 1g is fine here (sold at 0g90, 0g86 after the cut: 26s each)
+  assert.deepEqual(recipeFlips([row(3000, 3000)], flagged, rules), []); // 0g30: 13s each, under 20s
+});
