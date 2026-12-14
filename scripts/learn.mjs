@@ -3,6 +3,7 @@
 
 import fs from 'node:fs/promises';
 import { summary } from './calls.mjs';
+import { paperSummary } from './paper.mjs';
 import { backInDays } from './floods.mjs';
 import { timingSummary, partName } from './weekparts.mjs';
 
@@ -27,6 +28,20 @@ for (const c of [...calls.done, ...calls.open].filter((x) => x.after3 !== undefi
 }
 const daysLine = (call) => DAYS.map((d) => byDay[`${call} ${d}`]).map((v, k) => (v?.length >= 10 ? `${DAYS[k]} ${Math.round((v.filter(Boolean).length / v.length) * 100)}%` : null)).filter(Boolean).join(', ');
 for (const call of Object.keys(WORDS)) if (daysLine(call)) console.log(`  ${call} by weekday: ${daysLine(call)}`);
+// Paper trading (scripts/paper.mjs): bought as the page said, sold at its sell-at or on day 3
+const paper = await read('paper.json', { open: [], done: [] });
+console.log(`Paper: ${paper.open.length} open`);
+for (const [why, x] of Object.entries(paperSummary(paper))) {
+  console.log(`  ${why}: ${x.trades} closed, ${Math.round((x.won / x.trades) * 100)}% made gold, ${x.profit >= 0 ? '+' : '−'}${(Math.abs(x.profit) / 10000).toFixed(2)}g on ${(x.spent / 10000).toFixed(0)}g spent`);
+}
+// The last 20 closed, with their windows in the user's time (UTC+1): when the buy price lasted,
+// and when it could be sold at the sell-at
+const at = (ts) => new Date(ts * 1000).toLocaleString('en-GB', { timeZone: 'Europe/Oslo', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const g = (c) => `${(c / 10000).toFixed(2)}g`;
+for (const t of paper.done.slice(-20)) {
+  const sold = t.sellFrom ? `sell ${at(t.sellFrom)}–${at(t.sellUntil)} at ${g(t.sell)}` : `never got to ${g(t.target)}, out day 3 at ${g(t.sell)}`;
+  console.log(`  ${t.profit >= 0 ? '+' : '−'}${g(Math.abs(t.profit))} ${t.name} (${t.why}): buy ${at(t.at)}–${at(t.buyUntil)} at ${g(t.buy)}, ${sold}`);
+}
 const back = floods.done.filter((f) => f.back);
 console.log(`Floods: ${Object.keys(floods.open).length} open, ${back.length} back, ${floods.done.length - back.length} not back in 14 days; usually back in ${backInDays(floods) ?? '(not enough yet)'} days`);
 

@@ -18,6 +18,10 @@ Vercel serves `site/`, and the page decrypts the deals in the browser.
   yesterday's. A new recipe's materials used in 5 recipes or fewer are flagged for two weeks;
   one that hasn't risen yet and sells is a small hold buy (20g), sold 50% over its usual (under 1g each is fine here, 20s profit each still). A
   guess, marked so, scored in the call log ("recipe").
+- **Paper trading:** every buy shown is "bought" at its price and "sold" the first hour it's at
+  its sell-at, or on day 3 at whatever it is then, after the cut (log/paper.json). Skipped and
+  unshown dips are traded the same way with 20g each, to check the skipping. Not on the page:
+  `npm run learn` lists the results, with when each could be bought and sold.
 - **Not a dip when it's everywhere:** no buy, and no "cheap" on Watch, when the item is falling on
   other Forever houses too (20%+ in a day on two of four), or is as cheap against their week there
   (on Watch: when it's flooded here as well). That's the market moving, not a dip. Other houses' prices:

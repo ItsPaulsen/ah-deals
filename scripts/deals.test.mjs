@@ -681,3 +681,34 @@ test('new recipes: the rise to sell at is learned from how high flagged material
   assert.equal(learnedRise({ done: [done(100, 900, 0), done(100, 800, 0), done(100, 700, 0)] }), 3); // nor over 3x
   assert.equal(learnedRise({ done: [{ call: 'cheap', price: 100, after7: 900 }] }), 1.5); // only recipe calls count
 });
+
+test('paper: bought as the page says, sold at the sell-at or on day 3, after the cut; with its windows', async () => {
+  const { paperHour, paperSummary, PAPER } = await import('./paper.mjs');
+  const H = 3600;
+  const prices = new Map();
+  const priceOf = (id) => prices.get(id) || 0;
+  const step = (l, h, opens = []) => paperHour(l, opens, priceOf, h * H, 0.05);
+  // Hour 0: a buy shown (10 at 1g, sell at 1g30), a cheap one not shown (20g stake at 2g)
+  let l = step({ open: [], done: [] }, 0, [
+    { id: 1, name: 'A', why: 'buy', price: 10000, units: 10, target: 13000 },
+    { id: 2, name: 'B', why: 'cheap here', price: 20000, target: 25000 },
+  ]);
+  assert.equal(l.open[1].units, PAPER.stake / 20000);
+  // A still at 1g for 2 hours (the buy window), then up; at its sell-at from hour 5 to hour 7
+  prices.set(1, 10000); l = step(l, 1); l = step(l, 2);
+  prices.set(1, 11000); l = step(l, 3);
+  prices.set(1, 13000); l = step(l, 5);
+  prices.set(1, 13500); l = step(l, 6, [{ id: 1, name: 'A', why: 'buy', price: 13500, units: 10, target: 13000 }]); // not doubled
+  prices.set(1, 12000); l = step(l, 7);
+  const [a] = l.done;
+  assert.deepEqual([a.buyUntil / H, a.sellFrom / H, a.sellUntil / H, a.sell], [2, 5, 6, 13000]);
+  assert.equal(a.profit, 23500); // 10 × (1g30 less 5%) − 10g
+  // Day 3: B never got there; none listed now: sold at its last price, 1g80: 10 × 1g71 − 20g
+  prices.set(2, 18000); l = step(l, 8);
+  prices.delete(2); l = step(l, 72);
+  assert.equal(l.done[1].profit, -29000);
+  assert.deepEqual(paperSummary(l), {
+    buy: { trades: 1, won: 1, profit: 23500, spent: 100000 },
+    'cheap here': { trades: 1, won: 0, profit: -29000, spent: 200000 },
+  });
+});

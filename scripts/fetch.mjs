@@ -15,6 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES } from './deals.mjs';
 import { encrypt } from './box.mjs';
+import { paperHour } from './paper.mjs';
 import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
 import { fallsElsewhere, fallingEverywhere, cheapEverywhere, panelWeeks } from './houses.mjs';
 import { fetchWatch, kitRows, holdFlips, weekTiming, RAID_IDS } from './watch.mjs';
@@ -178,6 +179,8 @@ const ask = [...cheapNow.map((r) => r.id), ...flips.map((f) => f.id)];
 const weeks = ask.length ? await panelWeeks(file('data/panel-weeks.json'), now).catch((err) => console.log(`Other houses' weeks skipped: ${err.message}`)) : null;
 const falls = ask.length ? await fallsElsewhere(ask, weeks) : null;
 const buys = flips.length;
+const beforeHouses = [...flips];
+const fallingOrCheap = (id) => fallingEverywhere(falls, id) || cheapEverywhere(falls, id);
 flips.splice(0, flips.length, ...flips.filter((f) => !fallingEverywhere(falls, f.id) && !cheapEverywhere(falls, f.id)));
 if (falls && buys > flips.length) console.log(`Other houses: ${buys - flips.length} of ${buys} buys cheap everywhere`);
 const floodedHere = (r) => r.flood || r.clearing || isFlood(r, r.usual);
@@ -224,6 +227,25 @@ flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.s
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
+
+// Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
+// sold by the rules, so the log says whether listening to the page makes gold
+if (fresh) {
+  const ledger = await readJson('log/paper.json', { open: [], done: [] });
+  const lowest = (id) => listings[String(id)]?.[0]?.[0] || 0;
+  const watchNow = new Map(fresh.map((r) => [r.id, r.now]));
+  const priceOf = (id) => watchNow.get(id) || lowest(id);
+  const why = (f) => (f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
+  const opens = [
+    ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual })),
+    ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
+    ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
+      .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
+  ];
+  const next = paperHour(ledger, opens, priceOf, now, RULES.cut);
+  await fs.writeFile(file('log/paper.json'), `${JSON.stringify(next)}\n`);
+  console.log(`Paper: ${next.open.length} open, ${next.done.length - (ledger.done?.length || 0)} closed this hour`);
+}
 
 const page = {
   snapshot: repeat ? saved.hours[saved.hours.length - 1] : now,
