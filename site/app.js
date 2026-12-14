@@ -225,6 +225,10 @@ function sparkline(d) {
 // line under a name is everywhere. Why a hold buy should sell for more later on pointing at it
 // How long until it sells, at the pace things are bought here (scripts/sales.mjs): on buys. Within the day it's "sells today"; else rough days. None until
 // there's a day of pace
+// Risk after the name: small, in the sub line's size and colour; high risk in the warning colour.
+// Only low risk is offered now, so low says nothing: a tag on every row is noise
+const RISK_WORD = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
+const riskHtml = (r) => (r && r.level !== 'low' ? `<span class="row__risk row__risk--${esc(r.level)}" title="${esc((r.why || []).join(', '))}">${RISK_WORD[r.level] || ''}</span>` : '');
 const sellsIn = (d) => (typeof d.days !== 'number' ? '' : d.days < 1 ? ' · sells today' : ` · sells in ~${Math.round(d.days)} day${Math.round(d.days) === 1 ? '' : 's'}`);
 function rowHtml(d) {
   return `<li><div class="row">
@@ -468,16 +472,24 @@ $('logout').addEventListener('click', async () => {
   input.focus();
 });
 
-// A remembered login opens straight away; one that no longer opens the file (the password
-// changed) or has run out goes back to the login
+// A remembered login opens straight away. Only a key that no longer opens the file (the
+// password changed) or one that has run out is forgotten: a failed fetch or a page error
+// mustn't log out (14 Dec: a Buy tab error wiped the login on every visit)
 (async () => {
   const saved = await store('readonly', (s) => s.get('login')).catch(() => null);
   if (saved?.key && saved.until > Date.now()) {
+    let page;
     try {
-      show(await open(saved.key), saved.key);
-      remember(saved.key);
+      page = await open(saved.key);
+    } catch (err) {
+      if (err?.name === 'OperationError') await forget();
+      root.classList.remove('is-unlocked');
+      input.focus();
       return;
-    } catch { /* fall through to the login */ }
+    }
+    remember(saved.key);
+    show(page, saved.key);
+    return;
   }
   await forget();
   root.classList.remove('is-unlocked');
