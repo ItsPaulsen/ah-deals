@@ -564,6 +564,10 @@ export async function fetchWatch(daysFile, extra = []) {
       const market = await get(`/v1/houses/${HOUSE}/market?ids=${part.map((w) => w.id).join(',')}&limit=${part.length}`);
       for (const r of market.rows) byId.set(r.item.item_id, r);
     }
+    // An answer without prices is Forever AH down too (16 Dec, 07:25: none came back, so the kit
+    // looked empty): the page keeps last hour's rows, as when it can't be reached
+    const priced = list.filter(({ id }) => (byId.get(id)?.current?.p10_unit || byId.get(id)?.current?.min_unit) > 0).length;
+    if (priced < list.length / 2) throw new Error(`prices for only ${priced} of ${list.length} items`);
 
     // Two weeks, once a day, one item a second
     let days = {};
