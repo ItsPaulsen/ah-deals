@@ -17,11 +17,14 @@ export const RULES = {
   minHistory: 72,    // earlier hours an item must have been listed before it can be a buy
   minProfit: 10000,  // 1g: smaller profits aren't worth the trip
   // Worth it per unit (the user, 7 Dec: "copper and silver for nothing ... we would need to be 100
-  // and sell 100 to just earn 1 gold ... that is also a risk factor"): many cheap units means many
-  // listings, deposits and undercuts for a little gold. At least 1g each to buy, and 20s profit
-  // each after the cut, so 5 make a gold
-  minPrice: 10000,   // 1g each
+  // and sell 100 to just earn 1 gold"): 20s profit each after the cut, so 5 make a gold. No price
+  // floor any more (the user, 16 Dec: a herb makes ~0g20 each, but a low price means more bought
+  // and sold a day, so more gold; Demonsage at 0g36 and Marefoil at 0g45 were kept off by a 1g
+  // floor and went to 2g37 and 1g75). The trade is judged by its total: minTotal
   minEach: 2000,     // 20s profit each
+  // The gold a buy makes in all, after the cut, on as many as sell here in 2 days (capToPace).
+  // 10g: a guess at what's worth the trip; plain buys only (hold and new-recipe buys are small by design)
+  minTotal: 100000,  // 10g
   // A flood isn't a dip (10 Dec: Essence of Earth fell from 2g60 to 1g74 as Hyjal opened and its
   // listings went from ~480 to 1,245; the user: "dropping a lot, so strange"). Tested on 35 days
   // of 65 watched items (74 buys at 85%): with listings under 1.2x their week's usual, 96% were
@@ -113,7 +116,7 @@ export function findDeals(listings, history, items, rules = RULES) {
     const t = totals(cheap);
     const profit = Math.round(t.units * usual * (1 - rules.cut) - t.cost);
     if (profit < rules.minProfit) continue;
-    if (t.maxPrice < rules.minPrice || profit / t.units < rules.minEach) continue;
+    if (profit / t.units < rules.minEach) continue;
     // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.
     // Data comes hourly and the user isn't always on: a listing that just appeared is often
     // bought within minutes (scripts/risk.mjs)

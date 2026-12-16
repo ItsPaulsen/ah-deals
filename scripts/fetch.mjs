@@ -216,7 +216,7 @@ flips.sort((a, b) => b.profit - a.profit);
 const daysCache = await readJson('data/watch-days.json', { items: {} });
 // How many to buy: no more than 2 days of what's bought here (scripts/sales.mjs capToPace)
 flips.splice(0, flips.length, ...flips.map((f) => capToPace(f, listings[String(f.id)], tradeOf(history, String(f.id))?.boughtPerDay, RULES.cut))
-  .filter((f) => f.units >= 1 && f.profit >= RULES.minProfit));
+  .filter((f) => f.units >= 1 && f.profit >= (f.hold ? RULES.minProfit : RULES.minTotal)));
 // Days to sell (scripts/sales.mjs): each buy at its sell price, from how fast things are bought here
 for (const f of flips) {
   f.days = daysToSell(listings[String(f.id)], f.usual, f.units, tradeOf(history, String(f.id))?.boughtPerDay, true);

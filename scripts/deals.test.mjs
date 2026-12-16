@@ -712,3 +712,14 @@ test('paper: bought as the page says, sold at the sell-at or on day 3, after the
     'cheap here': { trades: 1, won: 0, profit: -29000, spent: 200000 },
   });
 });
+
+test('cheap items flip on the profit each, with no price floor (16 Dec: herbs at 0g40)', () => {
+  let h = { hours: [], items: {} };
+  for (let i = 0; i < 75; i++) h = addHour(h, 1000000 + i * 3600, { 1: [[7000, 900]] });
+  // 0g40 against a usual 0g70: 0g26 each after the cut, over the 20s each
+  const [mojo] = findDeals({ 1: [[4000, 500]] }, h, items).flips;
+  assert.equal(mojo.name, 'Powerful Mojo');
+  assert.equal(mojo.profit, 500 * (7000 * 0.95 - 4000));
+  // 0g56: 0g10 each, under it
+  assert.equal(findDeals({ 1: [[5600, 500]] }, h, items).flips.length, 0);
+});
