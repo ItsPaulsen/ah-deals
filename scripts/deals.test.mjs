@@ -723,3 +723,44 @@ test('cheap items flip on the profit each, with no price floor (16 Dec: herbs at
   // 0g56: 0g10 each, under it
   assert.equal(findDeals({ 1: [[5600, 500]] }, h, items).flips.length, 0);
 });
+
+test('patch notes: entries, the items they name, and paper trades on a drop after one', async () => {
+  const { parseFeed, itemsNamed, patchOpens, patchWatch, PATCH } = await import('./patches.mjs');
+  const xml = `<rss><channel>
+    <item><title>Hotfix, December 17, 2026</title><link>https://x/#17</link><guid isPermaLink="false">h-17</guid>
+      <pubDate>Thu, 17 Dec 2026 12:00:00 GMT</pubDate><description>They double the herbs per node, make mana potions drop more and cut Arthas’ Tears &amp; Swiftstrike Steak.</description></item>
+    <item><title>PTR: Build 2</title><guid>p-2</guid><pubDate>Wed, 16 Dec 2026 12:00:00 GMT</pubDate><description>Herbs.</description></item>
+  </channel></rss>`;
+  const entries = parseFeed(xml);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].guid, 'h-17');
+  assert.match(entries[0].text, /Tears & Swiftstrike/);
+  const names = { 13463: 'Dreamfoil', 8836: "Arthas' Tears", 13444: 'Major Mana Potion', 250072: 'Swiftstrike Steak', 12404: 'Dense Sharpening Stone', 99: "Craftsman's Writ: Major Mana Potion" };
+  // Herbs and mana potions by group, the steak by name, the writ and the stone not
+  assert.deepEqual(itemsNamed(entries[0], names), [8836, 13444, 13463, 250072]);
+
+  const at = entries[0].at;
+  const log = { patches: [{ guid: 'h-17', at, ids: [8836, 13463] }] };
+  const before = (id, day) => (day === '2026-12-16' ? { 8836: 5000, 13463: 9000 }[id] : 0);
+  const name = (id) => names[id];
+  // Arthas' Tears 30% under the day before: a paper buy to sell at 90% of it; Dreamfoil only 10% under
+  const opens = patchOpens(log, (id) => ({ 8836: 3500, 13463: 8100 }[id]), before, name, at + 3600);
+  assert.deepEqual(opens, [{ id: 8836, name: "Arthas' Tears", why: 'patch', price: 3500, target: 4500 }]);
+  assert.deepEqual(patchOpens(log, () => 3500, before, name, at + (PATCH.days + 1) * 86400), []); // a week on: no more
+
+  const { default: fs } = await import('node:fs/promises');
+  const { default: os } = await import('node:os');
+  const { default: path } = await import('node:path');
+  const file = path.join(os.tmpdir(), `patches-${process.pid}.json`);
+  await fs.rm(file, { force: true });
+  let asked = 0;
+  const get = async () => { asked++; return xml; };
+  const first = await patchWatch(file, at + 3600, names, get);
+  assert.deepEqual(first.patches.map((p) => p.guid), ['h-17']); // PTR left out
+  await patchWatch(file, at + 7200, names, get);
+  assert.equal(asked, 1); // not again within 3 hours
+  const down = await patchWatch(file, at + 5 * 3600, names, async () => { throw new Error('down'); });
+  assert.deepEqual(down.patches.map((p) => p.guid), ['h-17']); // down: the log as it was
+  assert.ok(JSON.parse(await fs.readFile(file, 'utf8')).patches.length); // and still written
+  await fs.rm(file, { force: true });
+});

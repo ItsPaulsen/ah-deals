@@ -13,7 +13,8 @@
 import fs from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
-import { findDeals, addHour, RULES } from './deals.mjs';
+import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
+import { patchWatch, patchOpens, PATCH } from './patches.mjs';
 import { encrypt } from './box.mjs';
 import { paperHour } from './paper.mjs';
 import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
@@ -231,6 +232,22 @@ flips.splice(0, flips.length, ...flips.filter(offered));
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
 // sold by the rules, so the log says whether listening to the page makes gold
 if (fresh) {
+  // Hotfixes (scripts/patches.mjs): each new one with the items it names, from those the auction
+  // house has in the classes that flip; each named item's drop after it is paper traded ("patch")
+  const names = {};
+  for (const key of Object.keys(listings)) {
+    const id = key.split(':')[0];
+    if (FLIP_CLASSES.has(items[id]?.cls)) names[id] = items[id].name;
+  }
+  const patchLog = await patchWatch(file('log/patches.json'), now, names);
+  // An item's middle price on a UTC day, from the long record (log/daily): the days before this
+  // week's patches
+  const daily = {};
+  for (const p of patchLog.patches) {
+    const day = new Date((p.at - 86400) * 1000).toISOString().slice(0, 10);
+    if (now - p.at <= PATCH.days * 86400 && !(day in daily)) daily[day] = (await readJson(`log/daily/${day}.json`, null))?.items || {};
+  }
+  const before = (id, day) => daily[day]?.[id]?.[0] || 0;
   const ledger = await readJson('log/paper.json', { open: [], done: [] });
   const lowest = (id) => listings[String(id)]?.[0]?.[0] || 0;
   const watchNow = new Map(fresh.map((r) => [r.id, r.now]));
@@ -241,6 +258,7 @@ if (fresh) {
     ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
     ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
+    ...patchOpens(patchLog, priceOf, before, (id) => items[id]?.name || `Item ${id}`, now),
   ];
   const next = paperHour(ledger, opens, priceOf, now, RULES.cut);
   await fs.writeFile(file('log/paper.json'), `${JSON.stringify(next)}\n`);

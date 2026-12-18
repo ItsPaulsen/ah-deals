@@ -1,0 +1,417 @@
+{
+ "at": 1797600148,
+ "seen": [
+  "foreverchanges-1.60.1.71542",
+  "foreverchanges-hotfix-2026-12-17",
+  "foreverchanges-hotfix-2026-12-16-2",
+  "foreverchanges-hotfix-2026-12-16",
+  "foreverchanges-hotfix-2026-12-15-4",
+  "foreverchanges-hotfix-2026-12-15-3",
+  "foreverchanges-hotfix-2026-12-15-2",
+  "foreverchanges-hotfix-2026-12-15",
+  "foreverchanges-ptr-1.60.2.71347",
+  "foreverchanges-hotfix-2026-12-14",
+  "foreverchanges-1.60.1.71427",
+  "foreverchanges-hotfix-2026-12-11",
+  "foreverchanges-hotfix-2026-12-10",
+  "foreverchanges-hotfix-2026-12-09",
+  "foreverchanges-1.60.1.71346",
+  "foreverchanges-hotfix-2026-12-08",
+  "foreverchanges-hotfix-2026-12-07",
+  "foreverchanges-1.60.1.71309",
+  "foreverchanges-hotfix-2026-12-04",
+  "foreverchanges-hotfix-2026-12-03",
+  "foreverchanges-hotfix-2026-12-01",
+  "foreverchanges-1.60.1.71139",
+  "foreverchanges-hotfix-2026-11-25",
+  "foreverchanges-hotfix-2026-11-24",
+  "foreverchanges-1.60.1.71091",
+  "foreverchanges-hotfix-2026-11-23",
+  "foreverchanges-hotfix-2026-11-22",
+  "foreverchanges-hotfix-2026-11-21",
+  "foreverchanges-hotfix-2026-11-20",
+  "foreverchanges-1.60.1.71037",
+  "foreverchanges-hotfix-2026-11-19",
+  "foreverchanges-hotfix-2026-11-18",
+  "foreverchanges-hotfix-2026-11-17",
+  "foreverchanges-1.60.1.70959"
+ ],
+ "patches": [
+  {
+   "guid": "foreverchanges-hotfix-2026-11-19",
+   "at": 1795089600,
+   "title": "Hotfix, November 19, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/3#hotfix-2026-11-19",
+   "ids": [
+    279947
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-11-20",
+   "at": 1795176000,
+   "title": "Hotfix, November 20, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/3#hotfix-2026-11-20",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71037",
+   "at": 1795176000,
+   "title": "Build 1.60.1.71037, November 20, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/3#1.60.1.71037",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-11-21",
+   "at": 1795262400,
+   "title": "Hotfix, November 21, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/3#hotfix-2026-11-21",
+   "ids": [
+    252027
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-11-22",
+   "at": 1795348800,
+   "title": "Hotfix, November 22, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/3#hotfix-2026-11-22",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-11-23",
+   "at": 1795435200,
+   "title": "Hotfix, November 23, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-11-23",
+   "ids": [
+    1468,
+    3663
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-11-24",
+   "at": 1795521600,
+   "title": "Hotfix, November 24, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-11-24",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71091",
+   "at": 1795521600,
+   "title": "Build 1.60.1.71091, November 24, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#1.60.1.71091",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71139",
+   "at": 1795608000,
+   "title": "Build 1.60.1.71139, November 25, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#1.60.1.71139",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-11-25",
+   "at": 1795608000,
+   "title": "Hotfix, November 25, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-11-25",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-01",
+   "at": 1796126400,
+   "title": "Hotfix, December 1, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-12-01",
+   "ids": [
+    118,
+    858,
+    1710,
+    3928,
+    4596,
+    13446,
+    241650,
+    247239,
+    247240,
+    247241,
+    247242
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-03",
+   "at": 1796299200,
+   "title": "Hotfix, December 3, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-12-03",
+   "ids": [
+    4388
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-04",
+   "at": 1796385600,
+   "title": "Hotfix, December 4, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-12-04",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71309",
+   "at": 1796472000,
+   "title": "Build 1.60.1.71309, December 5, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#1.60.1.71309",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-07",
+   "at": 1796644800,
+   "title": "Hotfix, December 7, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-12-07",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-08",
+   "at": 1796731200,
+   "title": "Hotfix, December 8, 2026",
+   "link": "https://foreverchanges.pro/patch-notes/page/2#hotfix-2026-12-08",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-09",
+   "at": 1796817600,
+   "title": "Hotfix, December 9, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-09",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71346",
+   "at": 1796817600,
+   "title": "Build 1.60.1.71346, December 9, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#1.60.1.71346",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-10",
+   "at": 1796904000,
+   "title": "Hotfix, December 10, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-10",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-11",
+   "at": 1796990400,
+   "title": "Hotfix, December 11, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-11",
+   "ids": [
+    765,
+    785,
+    814,
+    2447,
+    2449,
+    2450,
+    2453,
+    2454,
+    2457,
+    2458,
+    2593,
+    3355,
+    3356,
+    3357,
+    3358,
+    3369,
+    3382,
+    3383,
+    3388,
+    3389,
+    3390,
+    3391,
+    3818,
+    3819,
+    3820,
+    3821,
+    3825,
+    3826,
+    4625,
+    5997,
+    6373,
+    6662,
+    8151,
+    8152,
+    8831,
+    8836,
+    8838,
+    8839,
+    8845,
+    8846,
+    8925,
+    8949,
+    8951,
+    9155,
+    9179,
+    9187,
+    9206,
+    9264,
+    13445,
+    13447,
+    13452,
+    13453,
+    13454,
+    13463,
+    13464,
+    13465,
+    13466,
+    13467,
+    13468,
+    13506,
+    13510,
+    13511,
+    13512,
+    13513,
+    17708,
+    18256,
+    21546,
+    247754,
+    247755,
+    248821,
+    248822,
+    248823,
+    250328,
+    250329,
+    250330,
+    250331,
+    250332,
+    250333,
+    250334,
+    250335,
+    250336,
+    250337,
+    250338,
+    250339,
+    250340,
+    250341,
+    250342,
+    250343,
+    250344,
+    250345,
+    250346,
+    250347,
+    250348,
+    250349,
+    250350,
+    250351,
+    250353,
+    250354,
+    274030,
+    274273,
+    274274,
+    274275,
+    274276
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-14",
+   "at": 1797249600,
+   "title": "Hotfix, December 14, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-14",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71427",
+   "at": 1797249600,
+   "title": "Build 1.60.1.71427, December 14, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#1.60.1.71427",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-15",
+   "at": 1797336000,
+   "title": "Hotfix, December 15, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-15",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-15-2",
+   "at": 1797349920,
+   "title": "Hotfix, December 15, 2026, update 2",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-15",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-15-3",
+   "at": 1797371400,
+   "title": "Hotfix, December 15, 2026, update 3",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-15",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-15-4",
+   "at": 1797406200,
+   "title": "Hotfix, December 15, 2026, update 4",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-15",
+   "ids": []
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-16",
+   "at": 1797422400,
+   "title": "Hotfix, December 16, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-16",
+   "ids": [
+    249796
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-16-2",
+   "at": 1797471900,
+   "title": "Hotfix, December 16, 2026, update 2",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-16",
+   "ids": [
+    249796
+   ]
+  },
+  {
+   "guid": "foreverchanges-hotfix-2026-12-17",
+   "at": 1797508800,
+   "title": "Hotfix, December 17, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#hotfix-2026-12-17",
+   "ids": [
+    765,
+    785,
+    2447,
+    2449,
+    2450,
+    2453,
+    2455,
+    3355,
+    3356,
+    3357,
+    3358,
+    3369,
+    3385,
+    3818,
+    3819,
+    3820,
+    3821,
+    4625,
+    6149,
+    8831,
+    8836,
+    8838,
+    8839,
+    8845,
+    8846,
+    13443,
+    13444,
+    13463,
+    13464,
+    13465,
+    13466,
+    13467,
+    13468,
+    248821,
+    248822,
+    248823
+   ]
+  },
+  {
+   "guid": "foreverchanges-1.60.1.71542",
+   "at": 1797595200,
+   "title": "Build 1.60.1.71542, December 18, 2026",
+   "link": "https://foreverchanges.pro/patch-notes#1.60.1.71542",
+   "ids": []
+  }
+ ]
+}
