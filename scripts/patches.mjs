@@ -16,8 +16,9 @@ const FEED = 'https://foreverchanges.pro/patch-notes/feed.xml';
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 // Asked every 3 hours; patches kept a month; a drop counts for a week after the patch, at 20% under
-// the day before, sold at 90% of that day's price
-export const PATCH = { every: 3 * HOUR, keep: 30 * DAY, days: 7, drop: 0.8, back: 0.9 };
+// the day before, sold at 90% of that day's price ("patch") or 20% over what it was bought at
+// ("patch bounce")
+export const PATCH = { every: 3 * HOUR, keep: 30 * DAY, days: 7, drop: 0.8, back: 0.9, bounce: 1.2 };
 
 // The herbs by name (the item data kept has no subclass): Classic's, and Forever's own
 const HERBS = ['Peacebloom', 'Silverleaf', 'Earthroot', 'Mageroyal', 'Briarthorn', 'Stranglekelp', 'Bruiseweed',
@@ -103,8 +104,13 @@ export function patchOpens(log, priceOf, before, nameOf, now) {
       const was = before(id, day);
       const price = priceOf(id);
       if (!was || !price || price > was * PATCH.drop) continue;
-      out.set(id, { id, name: nameOf(id), why: 'patch', price, target: Math.round(was * PATCH.back) });
+      out.set(id, [
+        { id, name: nameOf(id), why: 'patch', price, target: Math.round(was * PATCH.back) },
+        // The other bet (19 Dec): after a supply change the old price doesn't come back, but a
+        // panic drop overshoots the new level and bounces. Both scored side by side
+        { id, name: nameOf(id), why: 'patch bounce', price, target: Math.round(price * PATCH.bounce) },
+      ]);
     }
   }
-  return [...out.values()];
+  return [...out.values()].flat();
 }

@@ -745,7 +745,10 @@ test('patch notes: entries, the items they name, and paper trades on a drop afte
   const name = (id) => names[id];
   // Arthas' Tears 30% under the day before: a paper buy to sell at 90% of it; Dreamfoil only 10% under
   const opens = patchOpens(log, (id) => ({ 8836: 3500, 13463: 8100 }[id]), before, name, at + 3600);
-  assert.deepEqual(opens, [{ id: 8836, name: "Arthas' Tears", why: 'patch', price: 3500, target: 4500 }]);
+  assert.deepEqual(opens, [
+    { id: 8836, name: "Arthas' Tears", why: 'patch', price: 3500, target: 4500 },
+    { id: 8836, name: "Arthas' Tears", why: 'patch bounce', price: 3500, target: 4200 },
+  ]);
   assert.deepEqual(patchOpens(log, () => 3500, before, name, at + (PATCH.days + 1) * 86400), []); // a week on: no more
 
   const { default: fs } = await import('node:fs/promises');
