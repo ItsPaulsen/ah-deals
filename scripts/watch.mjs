@@ -459,7 +459,37 @@ export const notHeld = (flips, holdings) => flips.filter((f) => !f.hold || !hold
 // is known, the mats bought now (cost 0 when one of them isn't listed). Vials come from a
 // vendor, at the user's price there (2026-12-03, sold 5 at a time: 22s 50c and 2g 70s for 5)
 const VENDOR = { 8925: ['Crystal Vial', 450], 18256: ['Imbued Vial', 5400], 3372: ['Leaded Vial', 40], 2692: ['Hot Spices', 40], 3713: ['Soothing Spices', 160] }; // Leaded: 2s for 5; spices: Blizzard's vendor prices
-export function kitRows(rows) {
+// What a kit item's mats cost, from a price for each (vendor mats at the vendor's), or 0 when one
+// isn't listed
+export function matsCost(mats, priceOf) {
+  let cost = 0;
+  for (const [mid, n] of mats || []) {
+    const price = VENDOR[mid] ? VENDOR[mid][1] : priceOf(mid);
+    if (!price) return 0;
+    cost += n * price;
+  }
+  return cost;
+}
+
+// Crafted things trade at a steady multiple of what their mats cost (log/daily, 10–18 Dec: flasks,
+// elixirs, Frenzy and Mana at 1.07–1.12x here; a US house's charts show the same, 19 Dec). When
+// the mats fall (a hotfix: more herbs, fewer in the recipe) the price follows within a day or two:
+// Frenzy 1.51x to 1.07x after 11 Dec's recipe cut, the new flasks 3.25x to 1.12x in three days.
+// So while one is 5% or more over its usual multiple (the week's middle) of today's mats, it's
+// still falling: wait, and it says to about what. Only where the multiple held all week (within
+// 25%, the day of a drop included): the protection potions swing 0.75–1.2x and say nothing
+export const FALL = { over: 1.05, steady: 1.25, minDays: 4 };
+// The usual multiple from the days before today ([{ id: price }], oldest first), or 0
+export function matsRatio(mats, days) {
+  const seen = days.map((d) => {
+    const cost = matsCost(mats, (mid) => d[mid] || 0);
+    return cost && d.price ? d.price / cost : 0;
+  }).filter(Boolean);
+  if (seen.length < FALL.minDays || Math.max(...seen) / Math.min(...seen) > FALL.steady) return 0;
+  return median(seen);
+}
+
+export function kitRows(rows, ratios = {}) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const all = KIT.map(({ id, mats, kits, group, or, power, for: boss }) => {
     const r = byId.get(id);
@@ -468,9 +498,12 @@ export function kitRows(rows) {
       ? { n, name: `${VENDOR[mid][0]} (vendor)`, price: VENDOR[mid][1] }
       : { n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
+    let call = kitCall(r.now, r.line);
+    const fair = cost && ratios[id] ? Math.round(cost * ratios[id]) : 0;
+    if (call.call === 'buy' && fair && r.now >= fair * FALL.over) call = { call: 'falling', fair };
     return {
       ...r,
-      ...kitCall(r.now, r.line),
+      ...call,
       kits,
       group,
       ...(or && { or, power: power || 1 }),

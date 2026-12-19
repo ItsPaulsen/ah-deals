@@ -26,6 +26,8 @@ export function callsNow(watch, kit) {
     ids.add(r.id);
     out.push({ id: r.id, call: 'rising', price: r.now });
   }
+  // Kit items over their usual multiple of today's mats (scripts/watch.mjs FALL): does it fall?
+  for (const k of (kit || []).filter((x) => x.call === 'falling' && x.now)) out.push({ id: k.id, call: 'falling', price: k.now });
   return out;
 }
 

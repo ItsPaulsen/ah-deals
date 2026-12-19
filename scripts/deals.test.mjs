@@ -764,3 +764,22 @@ test('patch notes: entries, the items they name, and paper trades on a drop afte
   assert.ok(JSON.parse(await fs.readFile(file, 'utf8')).patches.length); // and still written
   await fs.rm(file, { force: true });
 });
+
+test('raid kit: falling while over its usual price for what its mats cost now', async () => {
+  const { matsRatio, kitRows: rowsOf } = await import('./watch.mjs');
+  const mats = [[13465, 2], [13466, 2], [8925, 1]]; // Mongoose: Silversage, Plaguebloom, a vendor vial (450)
+  const day = (price, sage, plague) => ({ price, 13465: sage, 13466: plague });
+  // A week at 1.10x its mats (2 x 100 + 2 x 50 + 450 = 750)
+  const week = Array(6).fill(day(825, 100, 50));
+  assert.equal(matsRatio(mats, week), 1.1);
+  assert.equal(matsRatio(mats, week.slice(0, 3)), 0); // too few days
+  assert.equal(matsRatio(mats, [...week.slice(0, 3), day(1200, 100, 50), day(600, 100, 50)]), 0); // swings: says nothing
+
+  // The herbs halve: mats 600, so about 660; at 825 it's still falling to it
+  const rows = (now) => [{ id: 13452, name: 'Mongoose', now, week: [] }, { id: 13465, name: 'Sage', now: 50, week: [] }, { id: 13466, name: 'Plague', now: 25, week: [] }];
+  const mongoose = (now) => rowsOf(rows(now), { 13452: 1.1 }).find((r) => r.id === 13452);
+  assert.equal(mongoose(825).call, 'falling');
+  assert.equal(mongoose(825).fair, 660);
+  assert.equal(mongoose(680).call, 'buy'); // there already
+  assert.equal(rowsOf(rows(825)).find((r) => r.id === 13452).call, 'buy'); // no usual multiple: no call
+});

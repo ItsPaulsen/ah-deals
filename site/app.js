@@ -257,6 +257,9 @@ const CALL = {
   buy: () => '',
   // Up 30% or more on a day ago: it almost always falls back the next day (scripts/watch.mjs kitCall)
   jumped: () => 'Wait a day, it jumped',
+  // Over its usual price for what its mats cost now (a hotfix cut them): it follows them down
+  // within a day or two (scripts/watch.mjs FALL)
+  falling: () => 'Wait, falling to',
   // From data older than 7 Dec, for the hour until the next run
   wait: (d) => (d.good ? `Wait for ${silver(d.good)}` : ''),
 };
@@ -277,7 +280,9 @@ function kitRow(d) {
   // A call only when it isn't "buy now" (a call this page doesn't know, from other code: buy),
   // in the text colour as the odd row needing attention
   const call = (CALL[d.call] || CALL.buy)(d);
-  const sub = [call && `<span class="row__do">${esc(call)}</span>`, craft].filter(Boolean).join(' · ');
+  // The price it's falling to, in coins as the craft's, after the words
+  const to = d.call === 'falling' && d.fair ? ` ${silver(d.fair)}` : '';
+  const sub = [call && `<span class="row__do">${esc(call)}${to}</span>`, craft].filter(Boolean).join(' · ');
   const info = d.for ? `<span class="row__info" tabindex="0" role="button" aria-label="Where ${esc(d.name)} is used" data-item="${esc(d.id)}">${INFO_ICON}</span>` : '';
   return `<li><div class="row row--watch">
     ${iconHtml(d)}

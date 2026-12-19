@@ -19,7 +19,7 @@ import { encrypt } from './box.mjs';
 import { paperHour } from './paper.mjs';
 import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
 import { fallsElsewhere, fallingEverywhere, cheapEverywhere, panelWeeks } from './houses.mjs';
-import { fetchWatch, kitRows, holdFlips, weekTiming, RAID_IDS } from './watch.mjs';
+import { fetchWatch, kitRows, holdFlips, weekTiming, RAID_IDS, KIT, matsRatio } from './watch.mjs';
 import { fetchTsm, salesFor } from './tsm.mjs';
 import { addToRecord, updateTiming } from './weekparts.mjs';
 import { snapshot, boughtSince, tradeOf, daysToSell, slideOf, capToPace, freshDip } from './sales.mjs';
@@ -190,7 +190,14 @@ for (const r of cheapNow) {
 }
 if (falls) console.log(`Other houses: ${cheapNow.filter((r) => r.everywhere).length} of ${cheapNow.length} cheap falling everywhere`);
 // The raid kit, from the watch rows (icons and all)
-const kit = watch && kitRows(watch);
+// Each crafted kit item's usual price against its mats, from the last week of the long record
+// (log/daily): while it's well over that on today's mats, it's still falling (scripts/watch.mjs FALL)
+const dailyFiles = (await fs.readdir(file('log/daily/')).catch(() => [])).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().slice(-7);
+const week = await Promise.all(dailyFiles.map((f) => readJson(`log/daily/${f}`, null).then((d) => d?.items || {})));
+const ratios = Object.fromEntries(KIT.filter((k) => k.mats).map((k) => [k.id, matsRatio(k.mats, week.map((d) => ({
+  price: d[k.id]?.[0] || 0, ...Object.fromEntries(k.mats.map(([m]) => [m, d[m]?.[0] || 0])),
+})))]));
+const kit = watch && kitRows(watch, ratios);
 if (fresh) await fs.writeFile(file('data/watch-last.json'), JSON.stringify({ at: now, rows: fresh }));
 
 // Calls (scripts/calls.mjs): each noted once a day, checked 3 and 7 days on
