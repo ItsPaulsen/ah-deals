@@ -792,11 +792,11 @@ test('raid kit: when crafting, the mats still falling are waited on', async () =
   const line = (from, to) => [...Array(24).fill(from), ...Array(24).fill(to)];
   assert.equal(fellToday({ now: 80, line: line(100, 80) }).toFixed(2), "-0.20");
   assert.equal(fellToday({ now: 80, line: [100] }), 0); // under a day of hours: nothing said
-  // Mongoose: Silversage down 20% since yesterday, Plaguebloom flat
+  // Mongoose: Silversage down 25% since yesterday, Plaguebloom flat
   const rows = [{ id: 13452, name: 'Mongoose', now: 5000, week: [] },
-    { id: 13465, name: 'Mountain Silversage', now: 80, line: line(100, 80), week: [] },
+    { id: 13465, name: 'Mountain Silversage', now: 75, line: line(100, 75), week: [] },
     { id: 13466, name: 'Plaguebloom', now: 50, line: line(50, 50), week: [] }];
   assert.deepEqual(rowsOf(rows).find((r) => r.id === 13452).mats.wait, ['Mountain Silversage']);
-  rows[1].line = line(85, 80); // down 6%: buy it now
+  rows[1].line = line(90, 75); // down 17%: not a crash, buy it now
   assert.equal(rowsOf(rows).find((r) => r.id === 13452).mats.wait, undefined);
 });
