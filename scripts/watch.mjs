@@ -489,6 +489,16 @@ export function matsRatio(mats, days) {
   return median(seen);
 }
 
+// A mat that fell 10% or more in a day is lower again the next day two times in three, by ~9% on
+// average (log/daily, herbs and elementals 5–19 Dec: 67% against 51% for the rest). So when the
+// kit says to craft, it says which mats to wait a day on; the rest are bought now
+export const MAT_WAIT = 0.10;
+// The change since this time yesterday, from the row's hourly line (sales.mjs lineOf), or 0
+export function fellToday(r) {
+  const then = r?.line?.length >= 25 ? r.line.at(-25) : 0;
+  return r?.now && then ? r.now / then - 1 : 0;
+}
+
 export function kitRows(rows, ratios = {}) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const all = KIT.map(({ id, mats, kits, group, or, power, for: boss }) => {
@@ -496,8 +506,10 @@ export function kitRows(rows, ratios = {}) {
     if (!r) return null;
     const parts = mats?.map(([mid, n]) => (VENDOR[mid]
       ? { n, name: `${VENDOR[mid][0]} (vendor)`, price: VENDOR[mid][1] }
-      : { n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0 }));
+      : { n, name: byId.get(mid)?.name || `Item ${mid}`, price: byId.get(mid)?.now || 0, fell: fellToday(byId.get(mid)) }));
     const cost = parts && parts.every((m) => m.price) ? parts.reduce((t, m) => t + m.n * m.price, 0) : 0;
+    // The mats to wait a day on: down 10% or more since this time yesterday (MAT_WAIT)
+    const wait = (parts || []).filter((m) => m.fell <= -MAT_WAIT).map((m) => m.name);
     let call = kitCall(r.now, r.line);
     const fair = cost && ratios[id] ? Math.round(cost * ratios[id]) : 0;
     if (call.call === 'buy' && fair && r.now >= fair * FALL.over) call = { call: 'falling', fair };
@@ -508,7 +520,7 @@ export function kitRows(rows, ratios = {}) {
       group,
       ...(or && { or, power: power || 1 }),
       ...(boss && { for: boss }),
-      mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]) } : null,
+      mats: parts ? { cost, parts: parts.map(({ name, n }) => [name, n]), ...(wait.length && { wait }) } : null,
     };
   }).filter(Boolean); // in KIT's order, by group (the user, 11 Dec): a jump says so on its row
   // Of the things that do the same (or), in each kit only the best for the gold: the cheapest to

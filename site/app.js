@@ -274,12 +274,18 @@ function kitRow(d) {
   // Craftable: whether to (the user, 11 Dec: "Dont craft" when it costs more, not nothing; and
   // crafting takes time, so only when it saves 20s or more each); not listed, what the mats
   // cost; no recipe, nothing
+  const crafting = d.mats?.cost && (!d.now || d.now - d.mats.cost >= CRAFT_SAVES);
+  // Crafting means buying its mats: which to wait a day on, as they're still falling (scripts/
+  // watch.mjs MAT_WAIT; the user, 19 Dec). Nothing said: buy them all now
+  const waitOn = crafting && d.mats.wait?.length
+    ? ` · <span class="row__do">wait on ${esc(d.mats.wait.join(d.mats.wait.length === 2 ? ' and ' : ', '))}</span>` : '';
   const craft = !d.mats?.cost ? ''
-    : !d.now ? `Mats cost ${silver(d.mats.cost)}`
-    : d.now - d.mats.cost >= CRAFT_SAVES ? `Craft for ${silver(d.mats.cost)}` : 'Don’t craft';
+    : !d.now ? `Mats cost ${silver(d.mats.cost)}${waitOn}`
+    : crafting ? `Craft for ${silver(d.mats.cost)}${waitOn}` : 'Don’t craft';
   // A call only when it isn't "buy now" (a call this page doesn't know, from other code: buy),
-  // in the text colour as the odd row needing attention
-  const call = (CALL[d.call] || CALL.buy)(d);
+  // in the text colour as the odd row needing attention. Not "falling" when crafting: that's
+  // about buying it made
+  const call = crafting && d.call === 'falling' ? '' : (CALL[d.call] || CALL.buy)(d);
   // The price it's falling to, in coins as the craft's, after the words
   const to = d.call === 'falling' && d.fair ? ` ${silver(d.fair)}` : '';
   const sub = [call && `<span class="row__do">${esc(call)}${to}</span>`, craft].filter(Boolean).join(' · ');
