@@ -1,5 +1,5 @@
 {
- "at": 1797672334,
+ "at": 1797683139,
  "seen": [
   "foreverchanges-1.60.1.71542",
   "foreverchanges-hotfix-2026-12-17",
@@ -40,15 +40,6 @@
   "foreverchanges-hotfix-2026-12-18-2"
  ],
  "patches": [
-  {
-   "guid": "foreverchanges-hotfix-2026-11-19",
-   "at": 1795089600,
-   "title": "Hotfix, November 19, 2026",
-   "link": "https://foreverchanges.pro/patch-notes/page/3#hotfix-2026-11-19",
-   "ids": [
-    279947
-   ]
-  },
   {
    "guid": "foreverchanges-hotfix-2026-11-20",
    "at": 1795176000,
