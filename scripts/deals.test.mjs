@@ -540,21 +540,14 @@ test('daily record: whole UTC days only, mats and consumables, sold when every h
   assert.equal(dayRecord(h, day, items).items[1][4], -1);
 });
 
-test('raid kit: protection potions say which boss they are for', () => {
-  const rows = [{ id: 13459, name: 'Greater Shadow Protection Potion', now: 16100 }, { id: 12404, name: 'Dense Sharpening Stone', now: 1200 }];
-  const kit = kitRows(rows);
-  assert.equal(kit.find((r) => r.id === 13459).for, 'Hyjal Summit: Kathris');
-  assert.ok(!('for' in kit.find((r) => r.id === 12404)));
-});
-
 test('raid kit: two hunter kits, melee and ranged', () => {
-  const ids = [12404, 20747, 12820, 13459, 13452, 13444, 250341, 9206, 12217, 274275];
+  const ids = [12404, 20747, 12820, 13452, 13444, 250341, 9206, 12217, 274275];
   const kit = kitRows(ids.map((id) => ({ id, name: String(id), now: 100 })));
   const inKit = (k) => kit.filter((r) => r.kits.includes(k)).map((r) => r.id).sort();
-  assert.deepEqual(inKit('melee'), [12404, 12820, 13452, 13459, 9206, 12217, 274275].sort()); // stone, Firewater, Mongoose, shadow, Strength, chili, Natural Precision: no mana (Resourcefulness)
-  assert.deepEqual(inKit('ranged'), [13444, 13452, 13459, 20747, 250341].sort()); // Lesser Mana Oil, Major Mana, Mageblood; no Strength or chili
-  // In groups, in the kit's order: elixirs, potions, the weapon, the rest, protection potions last
-  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Flask', 'Elixirs', 'Potions', 'Food', 'Stones', 'Oils', 'Other', 'Protection potions']);
+  assert.deepEqual(inKit('melee'), [12404, 12820, 13452, 9206, 12217, 274275].sort()); // stone, Firewater, Mongoose, Strength, chili, Natural Precision: no mana (Resourcefulness)
+  assert.deepEqual(inKit('ranged'), [13444, 13452, 20747, 250341].sort()); // Lesser Mana Oil, Major Mana, Mageblood; no Strength or chili
+  // In groups, in the kit's order: elixirs, potions, the weapon, the rest
+  assert.deepEqual([...new Set(kit.map((r) => r.group))], ['Flask', 'Elixirs', 'Potions', 'Food', 'Stones', 'Oils', 'Other']);
 });
 
 test('raid kit: of two firewaters, only the cheaper shows, crafting counted', () => {

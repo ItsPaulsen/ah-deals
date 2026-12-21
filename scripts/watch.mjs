@@ -105,16 +105,12 @@ export const WATCH = [
   { id: 15417, note: 'Your skins', name: 'Devilsaur Leather' },
   { id: 15416, note: 'Your skins', name: 'Black Dragonscale' },
   { id: 15409, note: 'Your salt', name: 'Refined Deeprock Salt' },
-  // The hunter's kit beyond the above (WoWSims Forever hunter presets, defaults.siml, 11 Dec 2026)
-  // and protection potions for the bosses that hit with one school (KIT, below). Not Juju Might,
+  // The hunter's kit beyond the above (WoWSims Forever hunter presets, defaults.siml, 11 Dec 2026).
+  // No protection potions (the user dropped them, 21 Dec). Not Juju Might,
   // Ground Scorpok Assay or Demonic Rune: Forever binds them on pickup, never on the auction house
   { id: 9206, note: 'Hunter elixir', name: 'Elixir of Greater Strength' },
   { id: 12404, note: 'Weave weapon stone', name: 'Dense Sharpening Stone' },
   { id: 20745, note: 'Turret weapon oil', name: 'Minor Mana Oil' },
-  { id: 13459, note: 'Protection', name: 'Greater Shadow Protection Potion' },
-  { id: 13458, note: 'Protection', name: 'Greater Nature Protection Potion' },
-  { id: 13456, note: 'Protection', name: 'Greater Frost Protection Potion' },
-  { id: 13461, note: 'Protection', name: 'Greater Arcane Protection Potion' },
   { id: 12820, note: 'Cheap melee hunter', name: 'Winterfall Firewater' },
   { id: 246948, note: 'Cheap melee hunter', name: 'Distilled Firewater' },
   { id: 3819, note: 'Firewater mat', name: 'Wintersbite', hidden: true },
@@ -124,7 +120,6 @@ export const WATCH = [
   { id: 12202, note: 'Steak mat', name: 'Tiger Meat', hidden: true },
   { id: 12037, note: 'Chili mat', name: 'Mystery Meat', hidden: true },
   { id: 4402, note: 'Chili mat', name: 'Small Flame Sac', hidden: true },
-  { id: 3824, note: 'Protection mat', name: 'Shadow Oil', hidden: true },
   // Priced for the raid kit's mats only, not shown on the Watch tab
   { id: 14344, note: 'Oil mat', name: 'Large Brilliant Shard', hidden: true },
   { id: 11176, note: 'Oil mat', name: 'Dream Dust', hidden: true },
@@ -221,18 +216,6 @@ export const KIT = [
   // never farms it (11 Dec)
   { id: 12820, group: 'Other', kits: MELEE, or: 'firewater' }, // Winterfall Firewater
   { id: 246948, group: 'Other', kits: MELEE, or: 'firewater', mats: [[3819, 4], [8846, 1], [3372, 1]] }, // Distilled Firewater (1 Gromsblood from 11 Dec)
-  // Protection potions, last (the user, 11 Dec), each beside the bosses it's for: those whose damage is mostly that school,
-  // from Warcraft Logs of full raid nights on 10 Dec (Buffy's docs/RAID-DAMAGE.md: Kathris 92%
-  // Shadow; Nythus and The Wild King 82–83% magic, mostly Nature; Chillhowl and Well of Sorrow
-  // mostly Frost; Anara Chillwind and Amethrax mostly Arcane). The greater ones. All potions share
-  // one cooldown.
-  // Each says the raid in full, then its bosses, one raid a line (the user, 11 Dec): in the info
-  // icon's tooltip on the page. Recipes from Wowhead's Forever tooltips (11 Dec)
-  { id: 13459, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Kathris', mats: [[3824, 1], [13463, 1], [8925, 1]] }, // Shadow Oil, Dreamfoil, Crystal Vial
-  { id: 13458, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Nythus, The Wild King', mats: [[7067, 1], [13463, 1], [8925, 1]] }, // Elemental Earth, Dreamfoil, Crystal Vial
-  { id: 13456, group: 'Protection potions', kits: KITS, for: 'Barrow Deeps: Chillhowl, Well of Sorrow', mats: [[7070, 1], [13463, 1], [8925, 1]] }, // Elemental Water, Dreamfoil, Crystal Vial
-  { id: 13461, group: 'Protection potions', kits: KITS, for: 'Hyjal Summit: Anara Chillwind · Barrow Deeps: Amethrax', mats: [[11176, 1], [13463, 1], [8925, 1]] }, // Dream Dust, Dreamfoil, Crystal Vial
-  { id: 13457, group: 'Protection potions', kits: KITS, for: "Onyxia's Lair", mats: [[7068, 1], [13463, 1], [8925, 1]] }, // Elemental Fire, Dreamfoil, Crystal Vial
 ];
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
