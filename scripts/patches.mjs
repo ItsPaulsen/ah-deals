@@ -21,7 +21,7 @@ const DAY = 24 * HOUR;
 export const PATCH = { every: 3 * HOUR, keep: 30 * DAY, days: 7, drop: 0.8, back: 0.9, bounce: 1.2 };
 
 // The herbs by name (the item data kept has no subclass): Classic's, and Forever's own
-const HERBS = ['Peacebloom', 'Silverleaf', 'Earthroot', 'Mageroyal', 'Briarthorn', 'Stranglekelp', 'Bruiseweed',
+export const HERBS = ['Peacebloom', 'Silverleaf', 'Earthroot', 'Mageroyal', 'Briarthorn', 'Stranglekelp', 'Bruiseweed',
   'Wild Steelbloom', 'Grave Moss', 'Kingsblood', 'Liferoot', 'Fadeleaf', 'Goldthorn', "Khadgar's Whisker",
   'Wintersbite', 'Firebloom', 'Purple Lotus', "Arthas' Tears", 'Sungrass', 'Blindweed', 'Ghost Mushroom',
   'Gromsblood', 'Golden Sansam', 'Dreamfoil', 'Mountain Silversage', 'Plaguebloom', 'Icecap', 'Black Lotus',

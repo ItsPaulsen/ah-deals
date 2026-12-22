@@ -1,3 +1,4 @@
+import { HERBS } from './patches.mjs';
 // What's smart to buy, from the current listings and the price history.
 //
 // Flip: every unit priced at or under BELOW x its usual price, resold at the usual price less
@@ -116,7 +117,12 @@ export function findDeals(listings, history, items, rules = RULES) {
     const t = totals(cheap);
     const profit = Math.round(t.units * usual * (1 - rules.cut) - t.cost);
     if (profit < rules.minProfit) continue;
-    if (profit / t.units < rules.minEach) continue;
+    // Not for herbs (the user, 22 Dec: "a herb that is 0.5g and drops to 0.4g ... is worth buying";
+    // the dip that pays depends on the price). Tested on 17 days of herbs (121 dips to 85% of
+    // usual, no flood): back 15%+ over the buy after the 5% cut within 3 days 68% of the time
+    // in every price band, copper to 2g; money lost 11–21%. Their gold comes from volume, which
+    // minTotal (10g in all, on what sells in 2 days) judges
+    if (profit / t.units < rules.minEach && !HERBS.includes(info.name)) continue;
     // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.
     // Data comes hourly and the user isn't always on: a listing that just appeared is often
     // bought within minutes (scripts/risk.mjs)

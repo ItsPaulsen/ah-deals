@@ -715,6 +715,11 @@ test('cheap items flip on the profit each, with no price floor (16 Dec: herbs at
   assert.equal(mojo.profit, 500 * (7000 * 0.95 - 4000));
   // 0g56: 0g10 each, under it
   assert.equal(findDeals({ 1: [[5600, 500]] }, h, items).flips.length, 0);
+  // A herb at 0g56 is a buy all the same (22 Dec): 0g10 each, judged on the total
+  const herbs = { ...items, 1: { ...items[1], name: 'Dreamfoil' } };
+  const [foil] = findDeals({ 1: [[5600, 500]] }, h, herbs).flips;
+  assert.equal(foil.name, 'Dreamfoil');
+  assert.equal(foil.profit, 500 * (7000 * 0.95 - 5600));
 });
 
 test('patch notes: entries, the items they name, and paper trades on a drop after one', async () => {
