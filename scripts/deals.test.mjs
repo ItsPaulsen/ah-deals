@@ -700,6 +700,18 @@ test('paper: bought as the page says, sold at the sell-at or on day 3, after the
   prices.set(2, 18000); l = step(l, 8);
   prices.delete(2); l = step(l, 72);
   assert.equal(l.done[1].profit, -29000);
+  // A one-hour spike isn't a sale (22 Dec): C jumps 30x for an hour, then back; two hours in a row
+  // sell at the lower of the two
+  l = step(l, 73, [{ id: 3, name: 'C', why: 'cheap here', price: 300, target: 400 }]);
+  prices.set(3, 9000); l = step(l, 74);
+  prices.set(3, 350); l = step(l, 75);
+  assert.equal(l.done.length, 2);
+  assert.equal(l.open.find((t) => t.id === 3).seen, undefined);
+  prices.set(3, 500); l = step(l, 76);
+  prices.set(3, 450); l = step(l, 77);
+  const c = l.open.find((t) => t.id === 3);
+  assert.deepEqual([c.sellFrom / H, c.sell], [76, 450]);
+  l = { open: l.open.filter((t) => t.id !== 3), done: l.done };
   assert.deepEqual(paperSummary(l), {
     buy: { trades: 1, won: 1, profit: 23500, spent: 100000 },
     'cheap here': { trades: 1, won: 0, profit: -29000, spent: 200000 },

@@ -1,7 +1,7 @@
 // Paper trading: would listening to this page have made gold? (the user, 14 Dec: "if i listened to
 // you i would win or lose"). For Claude to vet its own calls, not shown on the page: asked, it lists
 // what was missed (`npm run learn`). Every hour each buy the page shows is "bought" here at its price,
-// and sold the first hour the price is at its sell-at, or after 3 days at whatever it is then, less
+// and sold once the price is at its sell-at two hours in a row, or after 3 days at whatever it is then, less
 // the auction cut. Alongside, the ones the page skipped or doesn't show (a watched item cheap here,
 // or cheap everywhere, a buy dropped for that) are bought the same way with 20g each, so the log
 // also says whether the skipping is right.
@@ -41,8 +41,19 @@ export function paperHour(ledger, opens, priceOf, now, cut) {
       continue;
     }
     if (p && p <= t.buy * PAPER.slack && next(t.buyUntil, now)) t.buyUntil = now;
-    if (p && p >= t.target) open.push({ ...t, sellFrom: now, sellUntil: now, sell: p });
-    else if (now - t.at >= PAPER.days * DAY) close(t, t.last);
+    // At the sell-at two hours in a row before it counts as sold, at the lower of the two (the user,
+    // 22 Dec, from Goonberg Terminal's rule that a rise shows in two scans): one odd listing or an
+    // hour's buyout isn't a price anyone sells hundreds at (Mystery Meat, Pristine Leather and Hyjal
+    // Berries "sold" at one-hour spikes of 10-30x, +450-530g each on paper)
+    if (p && p >= t.target) {
+      if (t.seen && next(t.seen.at, now)) {
+        const { seen, ...rest } = t;
+        open.push({ ...rest, sellFrom: seen.at, sellUntil: now, sell: Math.min(seen.price, p) });
+      } else open.push({ ...t, seen: { at: now, price: p } });
+      continue;
+    }
+    delete t.seen;
+    if (now - t.at >= PAPER.days * DAY) close(t, t.last);
     else open.push(t);
   }
   for (const o of opens) {
