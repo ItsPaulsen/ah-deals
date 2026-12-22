@@ -21,7 +21,10 @@ import { sliding, lineOf, steady } from './sales.mjs';
 
 const API = 'https://forever-ah.com';
 const HOUSE = 21; // Forever AH's key for EU house 113, PvP Horde
-const DAYS_REFRESH = 20 * 3600; // re-pull the week once it's this old (seconds)
+// Re-pull the fortnight once it's this old (seconds). Weekly, not daily (22 Dec): the full pull is
+// 12 minutes of the run (one item every 2 seconds, gently), and a private repo's Actions minutes
+// ran out (2,000 a month). Each hour's price is added from the market call in between
+const DAYS_REFRESH = 7 * 24 * 3600;
 const DAYS_VERSION = 4; // the cache's shape: [hour ('2026-12-03T20'), price to buy a few, units listed]
 
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };

@@ -1,9 +1,10 @@
 name: Fetch auctions
 
+# Started every hour at 25 past by cron-job.org (Blizzard's snapshot for our house lands at about
+# :17). No schedule here as well (22 Dec): GitHub's ran beside it, late, a sixth more runs, and a
+# private repo's Actions minutes are 2,000 a month
 on:
-  schedule:
-    - cron: '25 * * * *'   # every hour at 25 past: Blizzard's snapshot for our house lands at about :17
-  workflow_dispatch:        # run it by hand from the Actions tab
+  workflow_dispatch:        # cron-job.org, or by hand from the Actions tab
 
 permissions:
   contents: write
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 15  # the weekly full pull takes ~12
     steps:
       - uses: actions/checkout@v7
 
