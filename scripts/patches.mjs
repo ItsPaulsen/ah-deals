@@ -91,6 +91,17 @@ export async function patchWatch(file, now, names, get = fetchFeed) {
   return log;
 }
 
+// When each item's usual price starts over: the end of the UTC day of the newest hotfix naming it
+// (deals.mjs findDeals counts only the hours after it). { id: time }
+export function patchResets(log) {
+  const out = {};
+  for (const p of log?.patches || []) {
+    const end = (Math.floor(p.at / DAY) + 1) * DAY;
+    for (const id of p.ids) out[id] = Math.max(out[id] || 0, end);
+  }
+  return out;
+}
+
 // Paper trades for this hour: each item a patch of the last week names, 20% or more under its price
 // the UTC day before the patch (before(id, day)), to sell back at 90% of that. One per item: the
 // newest patch naming it

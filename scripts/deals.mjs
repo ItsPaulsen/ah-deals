@@ -98,7 +98,13 @@ export function flooded(units, prices, over) {
 // history:  { hours: [ts...], items: { itemId: [lowest price per hour, 0 = not listed] } },
 //           the current hour not included
 // items:    { itemId: { name, quality } }
-export function findDeals(listings, history, items, rules = RULES) {
+// resets:   { itemId: time } a hotfix named it (patches.mjs patchResets): what it cost before then
+//           says nothing about now. Its usual is the lower of all hours and those since, and it's
+//           no buy until minHistory hours since are known. 23 Dec: Blindweed sat at 0g25-0g30
+//           from 18 Dec but its usual still read 0g48 from before the herb hotfix, so 0g41 was a
+//           buy; Sungrass and Firebloom too. Tested on the 17 buys shown: those three go, the 12
+//           that reached their price stay. A plain 3-day cap on every item dropped 10 of the 12
+export function findDeals(listings, history, items, rules = RULES, resets = {}) {
   const flips = [];
 
   for (const [key, prices] of Object.entries(listings)) {
@@ -110,7 +116,14 @@ export function findDeals(listings, history, items, rules = RULES) {
     const past = (history.items[key] || []).filter((p) => p > 0);
     if (past.length < rules.minHistory) continue;
     // Never over what a vendor sells it for (the goblin black market's lotus): nobody pays more here
-    const usual = Math.min(recentUsual(history.items[key] || []) || median(past), VENDOR_CAP[id] || Infinity);
+    let since = Infinity;
+    if (resets[id]) {
+      const after = history.items[key].filter((_, i) => history.hours[i] >= resets[id]);
+      const listed = after.filter((p) => p > 0);
+      if (listed.length < rules.minHistory) continue;
+      since = recentUsual(after) || median(listed);
+    }
+    const usual = Math.min(recentUsual(history.items[key] || []) || median(past), since, VENDOR_CAP[id] || Infinity);
     const cheap = prices.filter(([p]) => p <= usual * rules.below);
     if (!cheap.length) continue;
     if (flooded(history.units?.[key], prices, rules.flood)) continue;
@@ -118,10 +131,10 @@ export function findDeals(listings, history, items, rules = RULES) {
     const profit = Math.round(t.units * usual * (1 - rules.cut) - t.cost);
     if (profit < rules.minProfit) continue;
     // Not for herbs (the user, 22 Dec: "a herb that is 0.5g and drops to 0.4g ... is worth buying";
-    // the dip that pays depends on the price). Tested on 17 days of herbs (121 dips to 85% of
-    // usual, no flood): back 15%+ over the buy after the 5% cut within 3 days 68% of the time
-    // in every price band, copper to 2g; money lost 11–21%. Their gold comes from volume, which
-    // minTotal (10g in all, on what sells in 2 days) judges
+    // the dip that pays depends on the price). Not proven: the 22 Dec test (68% back) sold at
+    // the best of the next 3 days. Selling only at the usual, else on day 3 (23 Dec, 18 days): 3 of
+    // 34 got there and 22 lost; with resets 5 trades, 4 lost. Watch these in the paper log. Their
+    // gold comes from volume, which minTotal (10g in all, on what sells in 2 days) judges
     if (profit / t.units < rules.minEach && !HERBS.includes(info.name)) continue;
     // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.
     // Data comes hourly and the user isn't always on: a listing that just appeared is often

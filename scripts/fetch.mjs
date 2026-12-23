@@ -14,7 +14,7 @@ import fs from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
-import { patchWatch, patchOpens, PATCH } from './patches.mjs';
+import { patchWatch, patchOpens, patchResets, PATCH } from './patches.mjs';
 import { encrypt } from './box.mjs';
 import { paperHour } from './paper.mjs';
 import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
@@ -117,7 +117,7 @@ const saved = await readJson('data/history.json.gz', { hours: [], items: {} }, t
 const fingerprint = `${auctions.length}:${auctions.reduce((max, a) => Math.max(max, a.id), 0)}`;
 const repeat = saved.fingerprint === fingerprint && saved.hours.length > 0;
 const history = repeat ? dropLastHour(saved) : saved;
-const { flips } = findDeals(listings, history, items);
+const { flips } = findDeals(listings, history, items, RULES, patchResets(await readJson('log/patches.json', null)));
 await fs.mkdir(file('data/'), { recursive: true });
 // What the user bought (holdings.json, by hand: [{ id, name, units, paid (each, copper), bought
 // (day), keep (raid kit stock) }]): priced with the watch list, shown on the Bought tab

@@ -810,3 +810,22 @@ test('raid kit: when crafting, the mats still falling are waited on', async () =
   rows[1].line = line(90, 75); // down 17%: not a crash, buy it now
   assert.equal(rowsOf(rows).find((r) => r.id === 13452).mats.wait, undefined);
 });
+
+test('a hotfix starts the usual price over: the old level is no reason to buy (23 Dec, Blindweed)', async () => {
+  const { patchResets } = await import('./patches.mjs');
+  const DAY = 86400;
+  const at = 20000 * DAY; // a UTC midnight
+  assert.deepEqual(patchResets({ patches: [{ at: at - 5 * DAY, ids: [1, 2] }, { at: at - DAY / 2, ids: [1] }] }), { 1: at, 2: at - 4 * DAY });
+  assert.deepEqual(patchResets(null), {});
+  // 10 days at 6g, then `n` hours at 3g since the hotfix
+  const run = (n, price, resets) => {
+    let h = { hours: [], items: {} };
+    for (let i = -240; i < n; i++) h = addHour(h, at + i * 3600, { 1: [[i < 0 ? 60000 : 30000, 900]] });
+    return findDeals({ 1: [[price, 100]] }, h, items, RULES, resets).flips;
+  };
+  assert.equal(run(100, 41000, {})[0].usual, 60000); // the fault: 4g1 against the old 6g
+  assert.equal(run(100, 41000, { 1: at }).length, 0);
+  assert.equal(run(100, 20000, { 1: at })[0].usual, 30000); // a real dip under the new level
+  assert.equal(run(60, 20000, { 1: at }).length, 0); // under 3 days since: can't tell yet
+  assert.equal(run(100, 41000, { 2: at })[0].usual, 60000); // another item's hotfix
+});
