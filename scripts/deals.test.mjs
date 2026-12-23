@@ -713,8 +713,13 @@ test('paper: bought as the page says, sold at the sell-at or on day 3, after the
   assert.deepEqual([c.sellFrom / H, c.sell], [76, 450]);
   l = { open: l.open.filter((t) => t.id !== 3), done: l.done };
   assert.deepEqual(paperSummary(l), {
-    buy: { trades: 1, won: 1, profit: 23500, spent: 100000 },
-    'cheap here': { trades: 1, won: 0, profit: -29000, spent: 200000 },
+    buy: { trades: 1, won: 1, profit: 23500, spent: 100000, spikes: 0, open: 0, openNow: 0 },
+    'cheap here': { trades: 1, won: 0, profit: -29000, spent: 200000, spikes: 0, open: 0, openNow: 0 },
+  });
+  // An old one-hour spike is only counted; an open trade at what it'd make sold now
+  const spike = { why: 'buy', units: 10, buy: 100, sell: 9000, sellFrom: 5, sellUntil: 5, profit: 84500 };
+  assert.deepEqual(paperSummary({ done: [spike], open: [{ why: 'buy', units: 10, buy: 1000, last: 800 }] }), {
+    buy: { trades: 0, won: 0, profit: 0, spent: 0, spikes: 1, open: 1, openNow: -2400 },
   });
 });
 
@@ -731,6 +736,8 @@ test('cheap items flip on the profit each, with no price floor (16 Dec: herbs at
   const herbs = { ...items, 1: { ...items[1], name: 'Dreamfoil' } };
   const [foil] = findDeals({ 1: [[5600, 500]] }, h, herbs).flips;
   assert.equal(foil.name, 'Dreamfoil');
+  assert.equal(foil.small, true); // paper traded, not shown (23 Dec)
+  assert.equal('small' in mojo, false);
   assert.equal(foil.profit, 500 * (7000 * 0.95 - 5600));
 });
 

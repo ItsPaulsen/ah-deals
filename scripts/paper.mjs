@@ -64,15 +64,26 @@ export function paperHour(ledger, opens, priceOf, now, cut) {
   return { open, done };
 }
 
-// Per why: trades closed, how many made gold, the gold made or lost, and on what was spent
-export function paperSummary(ledger) {
+// Per why: trades closed, how many made gold, the gold made or lost, and on what was spent. Those
+// sold on a one-hour spike, from before two hours were needed (22 Dec), are only counted (spikes):
+// they made a third of the paper gold. A win closes in hours and a loss on day 3, so the closed
+// ones alone look too good (23 Dec: 12 of 12 buys won, while all 5 open were under water): the open
+// ones are counted too, at what they'd make or lose sold now (openNow)
+const NONE = { trades: 0, won: 0, profit: 0, spent: 0, spikes: 0, open: 0, openNow: 0 };
+export function paperSummary(ledger, cut = 0.05) {
   const out = {};
   for (const t of ledger?.done || []) {
-    const s = (out[t.why] ||= { trades: 0, won: 0, profit: 0, spent: 0 });
+    const s = (out[t.why] ||= { ...NONE });
+    if (t.sellFrom && t.sellUntil === t.sellFrom) { s.spikes += 1; continue; }
     s.trades += 1;
     if (t.profit > 0) s.won += 1;
     s.profit += t.profit;
     s.spent += t.units * t.buy;
+  }
+  for (const t of ledger?.open || []) {
+    const s = (out[t.why] ||= { ...NONE });
+    s.open += 1;
+    s.openNow += Math.round(t.units * ((t.sell || t.last) * (1 - cut) - t.buy));
   }
   return out;
 }

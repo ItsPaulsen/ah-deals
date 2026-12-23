@@ -133,15 +133,17 @@ export function findDeals(listings, history, items, rules = RULES, resets = {}) 
     // Not for herbs (the user, 22 Dec: "a herb that is 0.5g and drops to 0.4g ... is worth buying";
     // the dip that pays depends on the price). Not proven: the 22 Dec test (68% back) sold at
     // the best of the next 3 days. Selling only at the usual, else on day 3 (23 Dec, 18 days): 3 of
-    // 34 got there and 22 lost; with resets 5 trades, 4 lost. Watch these in the paper log. Their
+    // 34 got there and 22 lost; with resets 5 trades, 4 lost. Their
     // gold comes from volume, which minTotal (10g in all, on what sells in 2 days) judges
-    if (profit / t.units < rules.minEach && !HERBS.includes(info.name)) continue;
+    // 23 Dec: so marked `small`, and paper traded only (fetch.mjs, "small herb"), until that pays
+    const small = profit / t.units < rules.minEach;
+    if (small && !HERBS.includes(info.name)) continue;
     // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.
     // Data comes hourly and the user isn't always on: a listing that just appeared is often
     // bought within minutes (scripts/risk.mjs)
     const last = (history.items[key] || []).at(-1);
     const lasted = last > 0 && last <= usual * rules.below;
-    flips.push({ ...base, ...t, usual: Math.round(usual), profit, lasted });
+    flips.push({ ...base, ...t, usual: Math.round(usual), profit, lasted, ...(small && { small }) });
   }
 
   return { flips: flips.sort((a, b) => b.profit - a.profit).slice(0, rules.top) };

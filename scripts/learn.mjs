@@ -32,7 +32,8 @@ for (const call of Object.keys(WORDS)) if (daysLine(call)) console.log(`  ${call
 const paper = await read('paper.json', { open: [], done: [] });
 console.log(`Paper: ${paper.open.length} open`);
 for (const [why, x] of Object.entries(paperSummary(paper))) {
-  console.log(`  ${why}: ${x.trades} closed, ${Math.round((x.won / x.trades) * 100)}% made gold, ${x.profit >= 0 ? '+' : '−'}${(Math.abs(x.profit) / 10000).toFixed(2)}g on ${(x.spent / 10000).toFixed(0)}g spent`);
+const gold = (c) => `${c >= 0 ? '+' : '−'}${(Math.abs(c) / 10000).toFixed(0)}g`;
+  console.log(`  ${why}: ${x.trades} closed${x.trades ? `, ${Math.round((x.won / x.trades) * 100)}% made gold, ${gold(x.profit)} on ${(x.spent / 10000).toFixed(0)}g spent` : ''}; ${x.open} open, ${gold(x.openNow)} if sold now${x.spikes ? `; ${x.spikes} one-hour spikes left out` : ''}`);
 }
 // The last 20 closed, with their windows in the user's time (UTC+1): when the buy price lasted,
 // and when it could be sold at the sell-at

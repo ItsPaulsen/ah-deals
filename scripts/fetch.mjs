@@ -235,6 +235,9 @@ flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.s
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
+// Herbs under 20s each (deals.mjs `small`): not on the page, paper traded as if they were
+const smallHerbs = flips.filter((f) => f.small);
+flips.splice(0, flips.length, ...flips.filter((f) => !f.small));
 
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
 // sold by the rules, so the log says whether listening to the page makes gold
@@ -262,6 +265,7 @@ if (fresh) {
   const why = (f) => (f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
     ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual })),
+    ...smallHerbs.map((f) => ({ id: f.id, name: f.name, why: 'small herb', price: f.maxPrice, units: f.units, target: f.usual })),
     ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
     ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
