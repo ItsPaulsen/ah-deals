@@ -135,7 +135,7 @@ export function findDeals(listings, history, items, rules = RULES, resets = {}) 
     // the best of the next 3 days. Selling only at the usual, else on day 3 (23 Dec, 18 days): 3 of
     // 34 got there and 22 lost; with resets 5 trades, 4 lost. Their
     // gold comes from volume, which minTotal (10g in all, on what sells in 2 days) judges
-    // 23 Dec: so marked `small`, and paper traded only (fetch.mjs, "small herb"), until that pays
+    // 23 Dec: so marked `small`; all herbs are paper traded only (fetch.mjs)
     const small = profit / t.units < rules.minEach;
     if (small && !HERBS.includes(info.name)) continue;
     // Already this cheap an hour ago: it lasted, so it's likely still there when looked at.

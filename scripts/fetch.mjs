@@ -14,7 +14,7 @@ import fs from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
-import { patchWatch, patchOpens, patchResets, PATCH } from './patches.mjs';
+import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
 import { paperHour } from './paper.mjs';
 import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
@@ -235,9 +235,14 @@ flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.s
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
 if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
-// Herbs under 20s each (deals.mjs `small`): not on the page, paper traded as if they were
-const smallHerbs = flips.filter((f) => f.small);
-flips.splice(0, flips.length, ...flips.filter((f) => !f.small));
+// Herbs aren't on the page, but paper traded as if they were: "herb", or "small herb" under 20s
+// each (deals.mjs `small`). 25 Dec: of 112 herb paper trades 20% won, median -24%, and all four
+// shown lost, as herb prices keep finding new lows after the 17 Dec hotfix. No crash check saves
+// them: falling on yesterday, sliding 2-3 days, or most herbs falling, those kept lost as often.
+// On other items the same checks change nothing and drop buys that won (Torbernite, Righteous
+// Orb), so there's none. Back on the page once "herb" pays
+const herbs = flips.filter((f) => HERBS.includes(f.name));
+flips.splice(0, flips.length, ...flips.filter((f) => !herbs.includes(f)));
 
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
 // sold by the rules, so the log says whether listening to the page makes gold
@@ -265,7 +270,7 @@ if (fresh) {
   const why = (f) => (f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
     ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual })),
-    ...smallHerbs.map((f) => ({ id: f.id, name: f.name, why: 'small herb', price: f.maxPrice, units: f.units, target: f.usual })),
+    ...herbs.map((f) => ({ id: f.id, name: f.name, why: f.small ? 'small herb' : 'herb', price: f.maxPrice, units: f.units, target: f.usual })),
     ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
     ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
