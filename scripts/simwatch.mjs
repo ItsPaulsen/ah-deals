@@ -72,10 +72,15 @@ export function simChanges(before, after, names, now) {
   return out;
 }
 
-async function get(url, json) {
+// A 5xx is asked again, twice at most: one bad file would lose the whole read (26 Dec, the first run)
+async function get(url, json, tries = 3) {
   const token = json && process.env.GITHUB_TOKEN;
   const res = await fetch(url, { headers: { 'User-Agent': 'ah-deals (a personal price tool)', ...(token && { Authorization: `Bearer ${token}` }) }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`${res.status}`);
+  if (res.status >= 500 && tries > 1) {
+    await new Promise((r) => setTimeout(r, 3000));
+    return get(url, json, tries - 1);
+  }
+  if (!res.ok) throw new Error(`${res.status} ${new URL(url).host}`);
   return json ? res.json() : res.text();
 }
 
