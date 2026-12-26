@@ -50,13 +50,13 @@ export function updateCalls(log, calls, prices, now) {
   return { open, done };
 }
 
-const right = (c, after) => (c.call === 'high' ? after < c.price : after > c.price);
+const right = (c, after) => (c.call === 'high' || c.call === 'sim dropped' ? after < c.price : after > c.price);
 
 // Per call: how many have been checked, how often they were right after 3 and 7 days, and the
 // middle price change after 7 (as a fraction)
 export function summary(log) {
   const out = {};
-  for (const call of ['cheap', 'clearing', 'high', 'rising', 'everywhere', 'recipe']) {
+  for (const call of ['cheap', 'clearing', 'high', 'rising', 'everywhere', 'recipe', 'sim added', 'sim dropped']) {
     const all = [...log.done, ...log.open].filter((c) => c.call === call);
     const at3 = all.filter((c) => c.after3 !== undefined);
     const at7 = log.done.filter((c) => c.call === call);

@@ -836,3 +836,46 @@ test('a hotfix starts the usual price over: the old level is no reason to buy (2
   assert.equal(run(60, 20000, { 1: at }).length, 0); // under 3 days since: can't tell yet
   assert.equal(run(100, 41000, { 2: at })[0].usual, 60000); // another item's hotfix
 });
+
+test('wowsims: the consumables each spec uses, what changed, and only changed files read', async () => {
+  const { consumablesIn, simChanges, simWatch, SIM } = await import('./simwatch.mjs');
+  const { summary, updateCalls } = await import('./calls.mjs');
+  const ts = 'flaskId: Consumables.FlaskOfTheTitans.id,\n  // foodId: Consumables.SagesTea.id,\nelixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.GiftOfArthas.id]';
+  assert.deepEqual(consumablesIn('rogue/dps/presets.ts', ts), ['elixirofthemongoose', 'flaskofthetitans', 'giftofarthas']);
+  const siml = 'gear:\n  neck choker\n\nconsumables:\n  flask flask_of_the_titans\n  potions full_moonshine,\n      minor_mana_potion\n  elixir gift_of_arthas,\n      elixir_of_the_mongoose\n\nsim: iterations 1';
+  assert.deepEqual(consumablesIn('hunter/dps/defaults.siml', siml), ['elixirofthemongoose', 'flaskofthetitans', 'giftofarthas']);
+
+  const names = { 13510: 'Flask of the Titans', 274275: 'Flask of Natural Precision', 9088: 'Gift of Arthas' };
+  const f = (keys) => ({ sha: keys.join(), keys });
+  const before = { 'rogue/dps/presets.ts': f(['flaskofthetitans', 'giftofarthas']) };
+  // Moved to another file of the same spec: no change; a spec new to the sim: a setup
+  const after = { 'rogue/dps/defaults.siml': f(['flaskofnaturalprecision', 'giftofarthas']), 'mage/dps/presets.ts': f(['giftofarthas']) };
+  assert.deepEqual(simChanges(before, after, names, 5).map((c) => [c.spec, c.dir, c.id]), [['rogue/dps', 'added', 274275], ['rogue/dps', 'dropped', 13510]]);
+
+  const [fs, os, path] = await Promise.all([import('node:fs/promises'), import('node:os'), import('node:path')]);
+  const file = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'sim-')), 'w.json');
+  let asked = [];
+  let sha = 'a';
+  let text = ts;
+  const read = async (url, json) => {
+    asked.push(json ? 'tree' : 'file');
+    return json ? { tree: [{ type: 'blob', path: 'rogue/dps/presets.ts', sha }, { type: 'blob', path: 'rogue/dps/spec.ts', sha }] } : text;
+  };
+  const t0 = 1000000;
+  assert.deepEqual(await simWatch(file, t0, names, read), []); // the first run only learns
+  assert.deepEqual(await simWatch(file, t0 + 3600, names, read), []); // not due
+  assert.deepEqual(asked, ['tree', 'file']);
+  asked = [];
+  await simWatch(file, t0 + SIM.every, names, read);
+  assert.deepEqual(asked, ['tree']); // nothing changed: no file read
+  sha = 'b'; text = ts.replace('FlaskOfTheTitans', 'FlaskOfNaturalPrecision');
+  assert.deepEqual(await simWatch(file, t0 + 2 * SIM.every, names, async () => { throw new Error('403'); }), []); // down
+  const news = await simWatch(file, t0 + 2 * SIM.every, names, read);
+  assert.deepEqual(news.map((c) => `${c.dir} ${c.id}`), ['added 274275', 'dropped 13510']);
+
+  // The calls: added is right when the price went up, dropped when it went down
+  const D = 86400;
+  let log = updateCalls({ open: [], done: [] }, [{ id: 1, call: 'sim added', price: 100 }, { id: 2, call: 'sim dropped', price: 100 }], {}, 10 * D);
+  log = updateCalls(log, [], { 1: 120, 2: 80 }, 13 * D);
+  assert.deepEqual([summary(log)['sim added'].right3, summary(log)['sim dropped'].right3], [1, 1]);
+});

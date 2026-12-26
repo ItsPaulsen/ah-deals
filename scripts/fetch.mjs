@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
+import { simWatch, SIM } from './simwatch.mjs';
 import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
 import { paperHour } from './paper.mjs';
@@ -200,14 +201,26 @@ const ratios = Object.fromEntries(KIT.filter((k) => k.mats).map((k) => [k.id, ma
 const kit = watch && kitRows(watch, ratios);
 if (fresh) await fs.writeFile(file('data/watch-last.json'), JSON.stringify({ at: now, rows: fresh }));
 
+// What the auction house has in the classes that flip, by name: for the hotfixes and WoWSims
+const names = {};
+for (const key of Object.keys(listings)) {
+  const id = key.split(':')[0];
+  if (FLIP_CLASSES.has(items[id]?.cls)) names[id] = items[id].name;
+}
+// Consumables a spec took up or dropped in WoWSims since the last look (scripts/simwatch.mjs)
+const simNews = fresh ? await simWatch(file('log/wowsims.json'), now, names) : [];
+
 // Calls (scripts/calls.mjs): each noted once a day, checked 3 and 7 days on
 let calls = { open: [], done: [] };
 if (fresh) {
   try { calls = JSON.parse(await fs.readFile(file('log/calls.json'), 'utf8')); } catch { /* none yet */ }
   const prices = Object.fromEntries(watch.filter((r) => r.now).map((r) => [r.id, r.now]));
+  // WoWSims' items aren't all watched: those at the lowest listed
+  for (const { id } of [...simNews, ...calls.open.filter((c) => /^sim /.test(c.call))]) prices[id] ||= listings[String(id)]?.[0]?.[0];
+  const simCalls = simNews.filter((c) => prices[c.id]).map((c) => ({ id: c.id, call: `sim ${c.dir}`, price: prices[c.id], spec: c.spec }));
   // Each new recipe's material, from the day it's flagged: did it rise? (scripts/recipes.mjs)
   const recipeCalls = watch.filter((r) => flagged[r.id] && r.now).map((r) => ({ id: r.id, call: 'recipe', price: r.now }));
-  calls = updateCalls(calls, [...callsNow(watch, kit), ...recipeCalls], prices, now);
+  calls = updateCalls(calls, [...callsNow(watch, kit), ...recipeCalls, ...simCalls], prices, now);
   await fs.writeFile(file('log/calls.json'), `${JSON.stringify(calls)}\n`);
 }
 // Hold flips go with the flips, the best first: cheap now, sold once it's back (scripts/watch.mjs)
@@ -247,13 +260,7 @@ flips.splice(0, flips.length, ...flips.filter((f) => !herbs.includes(f)));
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
 // sold by the rules, so the log says whether listening to the page makes gold
 if (fresh) {
-  // Hotfixes (scripts/patches.mjs): each new one with the items it names, from those the auction
-  // house has in the classes that flip; each named item's drop after it is paper traded ("patch")
-  const names = {};
-  for (const key of Object.keys(listings)) {
-    const id = key.split(':')[0];
-    if (FLIP_CLASSES.has(items[id]?.cls)) names[id] = items[id].name;
-  }
+  // Hotfixes (scripts/patches.mjs): each new one with the items it names; each named item's drop after it is paper traded ("patch")
   const patchLog = await patchWatch(file('log/patches.json'), now, names);
   // An item's middle price on a UTC day, from the long record (log/daily): the days before this
   // week's patches
@@ -274,6 +281,7 @@ if (fresh) {
     ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
     ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
+    ...simNews.filter((c) => c.dir === 'added').map((c) => ({ id: c.id, name: c.name, why: 'sim added', price: priceOf(c.id), target: Math.round(priceOf(c.id) * SIM.target) })),
     ...patchOpens(patchLog, priceOf, before, (id) => items[id]?.name || `Item ${id}`, now),
   ];
   const next = paperHour(ledger, opens, priceOf, now, RULES.cut);

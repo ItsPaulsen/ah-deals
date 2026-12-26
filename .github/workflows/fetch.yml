@@ -45,6 +45,7 @@ jobs:
           AH_NAMESPACE: ${{ vars.AH_NAMESPACE }}
           AH_RULESET: ${{ vars.AH_RULESET }}
           AH_HOUSE: ${{ vars.AH_HOUSE }}
+          GITHUB_TOKEN: ${{ github.token }} # to read WoWSims' public files (scripts/simwatch.mjs)
 
       - name: Save history
         uses: actions/cache/save@v4
@@ -74,7 +75,7 @@ jobs:
         run: |
           git config user.name "ah-deals-bot"
           git config user.email "ah-deals-bot@users.noreply.github.com"
-          git add log/floods.json log/calls.json log/timing.json log/daily log/paper.json log/patches.json
+          git add log/floods.json log/calls.json log/timing.json log/daily log/paper.json log/patches.json log/wowsims.json
           [ "${{ steps.gist.outcome }}" = "success" ] || git add site/data/deals.enc.json
           git diff --staged --quiet && exit 0
           git commit -m "Update deals"
