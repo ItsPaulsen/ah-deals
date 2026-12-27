@@ -281,12 +281,12 @@ if (fresh) {
   const priceOf = (id) => watchNow.get(id) || lowest(id);
   const why = (f) => (f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
-    ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual })),
+    ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual, until: f.until })),
     ...herbs.map((f) => ({ id: f.id, name: f.name, why: f.small ? 'small herb' : 'herb', price: f.maxPrice, units: f.units, target: f.usual })),
     ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
     ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
-    ...raidBuys(fresh, RAID_PAPER, listings, now, RULES.cut).map((f) => ({ id: f.id, name: f.name, why: 'raid weekend, not shown', price: f.maxPrice, target: f.usual })),
+    ...raidBuys(fresh, RAID_PAPER, listings, now, RULES.cut).map((f) => ({ id: f.id, name: f.name, why: 'raid weekend, not shown', price: f.maxPrice, target: f.usual, until: f.until })),
     ...simNews.filter((c) => c.dir === 'added').map((c) => ({ id: c.id, name: c.name, why: 'sim added', price: priceOf(c.id), target: Math.round(priceOf(c.id) * SIM.target) })),
     ...patchOpens(patchLog, priceOf, before, (id) => items[id]?.name || `Item ${id}`, now),
   ];

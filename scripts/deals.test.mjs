@@ -881,13 +881,13 @@ test('wowsims: the consumables each spec uses, what changed, and only changed fi
 });
 
 test('raid weekend: Marefoil and Demonsage bought Friday or Saturday unless dear, sold 20% up', async () => {
-  const { raidWeekend, raidBuys, SCARCE } = await import('./raidweekend.mjs');
+  const { raidCut, raidBuys, SCARCE } = await import('./raidweekend.mjs');
   const at = (s) => Date.parse(s) / 1000;
-  assert.equal(raidWeekend(at('2027-01-01T06:59:00Z')), false); // Friday 07:59 in Oslo
-  assert.equal(raidWeekend(at('2027-01-01T07:25:00Z')), true);
-  assert.equal(raidWeekend(at('2027-01-02T20:25:00Z')), true); // Saturday 21:25
-  assert.equal(raidWeekend(at('2027-01-02T21:25:00Z')), false);
-  assert.equal(raidWeekend(at('2027-01-03T12:00:00Z')), false); // Sunday: too late
+  assert.equal(raidCut(at('2027-01-01T06:59:00Z')), 0); // Friday 07:59 in Oslo
+  assert.equal(raidCut(at('2027-01-01T07:25:00Z')), 1.05);
+  assert.equal(raidCut(at('2027-01-02T20:25:00Z')), 1.05); // Saturday 21:25
+  assert.equal(raidCut(at('2027-01-02T21:25:00Z')), 0);
+  assert.equal(raidCut(at('2027-01-03T12:00:00Z')), 0); // Sunday: too late
   const row = (now, id = 248823) => ({ id, name: 'Marefoil', now, line: Array(168).fill(18000) });
   const listings = { 248823: [[17000, 100], [17800, 50], [18500, 900]] };
   const fri = at('2027-01-01T09:25:00Z');
@@ -897,4 +897,26 @@ test('raid weekend: Marefoil and Demonsage bought Friday or Saturday unless dear
   assert.equal(raidBuys([row(28000)], SCARCE, listings, fri, 0.05).length, 0); // jumped already
   assert.equal(raidBuys([row(17000, 8839)], SCARCE, listings, fri, 0.05).length, 0); // not one of them
   assert.equal(raidBuys([row(17000)], SCARCE, listings, at('2026-12-30T09:25:00Z'), 0.05).length, 0); // Wednesday
+});
+
+test('raid herbs midweek: only 10% under their week, held on paper to Sunday 22:00', async () => {
+  const { raidCut, raidSunday, raidBuys, SCARCE } = await import('./raidweekend.mjs');
+  const { paperHour } = await import('./paper.mjs');
+  const at = (s) => Date.parse(s) / 1000;
+  const mon = at('2026-12-28T09:25:00Z');
+  const sunday = at('2027-01-03T21:00:00Z'); // 22:00 in Oslo
+  assert.equal(raidCut(mon), 0.9);
+  assert.equal(raidSunday(mon), sunday);
+  assert.equal(raidSunday(at('2027-01-02T20:25:00Z')), sunday);
+  const row = (now) => ({ id: 248823, name: 'Marefoil', now, line: Array(168).fill(20000) });
+  const buys = (now) => raidBuys([row(now)], SCARCE, { 248823: [[now, 100]] }, mon, 0.05);
+  assert.equal(buys(18500).length, 0);
+  const [f] = buys(17900);
+  assert.equal(f.until, sunday);
+  const open = { id: f.id, name: f.name, why: 'raid weekend', price: f.maxPrice, units: f.units, target: f.usual, until: f.until };
+  let l = paperHour(null, [open], () => 17900, mon, 0.05);
+  l = paperHour(l, [], () => 17900, mon + 5 * 86400, 0.05); // past day 3: still held
+  assert.equal(l.open.length, 1);
+  l = paperHour(l, [], () => 19000, sunday + 1500, 0.05);
+  assert.deepEqual([l.open.length, l.done[0].sell], [0, 19000]);
 });

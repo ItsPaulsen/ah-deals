@@ -15,10 +15,10 @@ const HOUR = 3600;
 export const PAPER = { stake: 200000, days: 3, follow: DAY, slack: 1.02 }; // 20g for the ones not shown; sold by day 3
 
 // The trade opened for a buy or a candidate: shown buys at their units, others at the stake
-export function paperOpen({ id, name, why, price, units, target }, now) {
+export function paperOpen({ id, name, why, price, units, target, until }, now) {
   const n = units || Math.floor(PAPER.stake / price);
   if (!price || !target || n < 1) return null;
-  return { id, name, why, at: now, buy: price, units: n, target, last: price, buyUntil: now };
+  return { id, name, why, at: now, buy: price, units: n, target, last: price, buyUntil: now, ...(until && { until }) };
 }
 
 // Back-to-back hours (a run can be late, or two in one hour)
@@ -26,7 +26,7 @@ const next = (then, now) => now - then <= 1.5 * HOUR;
 
 // The ledger after this hour. opens: this hour's buys and candidates; priceOf(id): the lowest price
 // listed now, or 0. One open trade per item and why. Sold at the first price at its sell-at, after
-// the cut; or on day 3 at the last price seen
+// the cut; or on day 3 at the last price seen (until: a time of its own, as raid herbs' Sunday)
 export function paperHour(ledger, opens, priceOf, now, cut) {
   const open = [];
   const done = [...(ledger?.done || [])];
@@ -53,7 +53,7 @@ export function paperHour(ledger, opens, priceOf, now, cut) {
       continue;
     }
     delete t.seen;
-    if (now - t.at >= PAPER.days * DAY) close(t, t.last);
+    if (t.until ? now >= t.until : now - t.at >= PAPER.days * DAY) close(t, t.last);
     else open.push(t);
   }
   for (const o of opens) {
