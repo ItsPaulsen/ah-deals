@@ -879,3 +879,22 @@ test('wowsims: the consumables each spec uses, what changed, and only changed fi
   log = updateCalls(log, [], { 1: 120, 2: 80 }, 13 * D);
   assert.deepEqual([summary(log)['sim added'].right3, summary(log)['sim dropped'].right3], [1, 1]);
 });
+
+test('raid weekend: Marefoil and Demonsage bought Friday or Saturday unless dear, sold 20% up', async () => {
+  const { raidWeekend, raidBuys, SCARCE } = await import('./raidweekend.mjs');
+  const at = (s) => Date.parse(s) / 1000;
+  assert.equal(raidWeekend(at('2027-01-01T06:59:00Z')), false); // Friday 07:59 in Oslo
+  assert.equal(raidWeekend(at('2027-01-01T07:25:00Z')), true);
+  assert.equal(raidWeekend(at('2027-01-02T20:25:00Z')), true); // Saturday 21:25
+  assert.equal(raidWeekend(at('2027-01-02T21:25:00Z')), false);
+  assert.equal(raidWeekend(at('2027-01-03T12:00:00Z')), false); // Sunday: too late
+  const row = (now, id = 248823) => ({ id, name: 'Marefoil', now, line: Array(168).fill(18000) });
+  const listings = { 248823: [[17000, 100], [17800, 50], [18500, 900]] };
+  const fri = at('2027-01-01T09:25:00Z');
+  const [f] = raidBuys([row(17000)], SCARCE, listings, fri, 0.05);
+  assert.deepEqual([f.units, f.maxPrice, f.usual, f.raid], [150, 17800, 20400, true]);
+  assert.equal(f.profit, 150 * 20400 * 0.95 - (100 * 17000 + 50 * 17800));
+  assert.equal(raidBuys([row(28000)], SCARCE, listings, fri, 0.05).length, 0); // jumped already
+  assert.equal(raidBuys([row(17000, 8839)], SCARCE, listings, fri, 0.05).length, 0); // not one of them
+  assert.equal(raidBuys([row(17000)], SCARCE, listings, at('2026-12-30T09:25:00Z'), 0.05).length, 0); // Wednesday
+});

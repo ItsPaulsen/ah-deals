@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
+import { raidBuys, SCARCE, RAID_PAPER } from './raidweekend.mjs';
 import { simWatch, SIM } from './simwatch.mjs';
 import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
@@ -230,6 +231,8 @@ if (watch && holdsEarned(calls)) flips.push(...holdFlips(watch, RULES));
 // New recipes: shown before they're proven (the user, 14 Dec: by the time it's news it's too late),
 // small and marked a guess; the call log keeps the score
 if (fresh) flips.push(...recipeFlips(fresh, flagged, RULES, learnedRise(calls)).filter((f) => !flips.some((o) => o.id === f.id)));
+// Raid weekends (scripts/raidweekend.mjs): Marefoil and Demonsage before Sunday's raids
+if (fresh) flips.push(...raidBuys(fresh, SCARCE, listings, now, RULES.cut).filter((f) => !flips.some((o) => o.id === f.id)));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
@@ -246,15 +249,17 @@ for (const f of flips) {
 flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item; only low risk is offered
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
-if (tsm) for (const f of flips) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
+if (tsm) for (const f of flips.filter((x) => !x.raid)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
-// Herbs aren't on the page, but paper traded as if they were: "herb", or "small herb" under 20s
+// Most herbs aren't on the page, but paper traded as if they were: "herb", or "small herb" under 20s
 // each (deals.mjs `small`). 25 Dec: of 112 herb paper trades 20% won, median -24%, and all four
 // shown lost, as herb prices keep finding new lows after the 17 Dec hotfix. No crash check saves
 // them: falling on yesterday, sliding 2-3 days, or most herbs falling, those kept lost as often.
 // On other items the same checks change nothing and drop buys that won (Torbernite, Righteous
 // Orb), so there's none. Back on the page once "herb" pays
-const herbs = flips.filter((f) => HERBS.includes(f.name));
+// Marefoil and Demonsage are (27 Dec): few spawns and flasks to fill, their dips came back 9 of 10
+// times over six weeks
+const herbs = flips.filter((f) => HERBS.includes(f.name) && (f.small || !SCARCE.includes(f.id)));
 flips.splice(0, flips.length, ...flips.filter((f) => !herbs.includes(f)));
 
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
@@ -274,13 +279,14 @@ if (fresh) {
   const lowest = (id) => listings[String(id)]?.[0]?.[0] || 0;
   const watchNow = new Map(fresh.map((r) => [r.id, r.now]));
   const priceOf = (id) => watchNow.get(id) || lowest(id);
-  const why = (f) => (f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
+  const why = (f) => (f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
     ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual })),
     ...herbs.map((f) => ({ id: f.id, name: f.name, why: f.small ? 'small herb' : 'herb', price: f.maxPrice, units: f.units, target: f.usual })),
     ...beforeHouses.filter((f) => fallingOrCheap(f.id)).map((f) => ({ id: f.id, name: f.name, why: 'skipped buy, everywhere', price: f.maxPrice, target: f.usual })),
     ...fresh.filter((r) => r.now && r.usual && !flips.some((f) => f.id === r.id) && (r.label === 'cheap' || r.everywhere))
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
+    ...raidBuys(fresh, RAID_PAPER, listings, now, RULES.cut).map((f) => ({ id: f.id, name: f.name, why: 'raid weekend, not shown', price: f.maxPrice, target: f.usual })),
     ...simNews.filter((c) => c.dir === 'added').map((c) => ({ id: c.id, name: c.name, why: 'sim added', price: priceOf(c.id), target: Math.round(priceOf(c.id) * SIM.target) })),
     ...patchOpens(patchLog, priceOf, before, (id) => items[id]?.name || `Item ${id}`, now),
   ];
