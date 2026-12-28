@@ -15,6 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
 import { raidBuys, SCARCE, RAID_PAPER } from './raidweekend.mjs';
+import { firewaterBuys, FIRE } from './firewater.mjs';
 import { simWatch, SIM } from './simwatch.mjs';
 import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
@@ -233,11 +234,13 @@ if (watch && holdsEarned(calls)) flips.push(...holdFlips(watch, RULES));
 if (fresh) flips.push(...recipeFlips(fresh, flagged, RULES, learnedRise(calls)).filter((f) => !flips.some((o) => o.id === f.id)));
 // Raid weekends (scripts/raidweekend.mjs): Marefoil and Demonsage before Sunday's raids
 if (fresh) flips.push(...raidBuys(fresh, SCARCE, listings, now, RULES.cut).filter((f) => !flips.some((o) => o.id === f.id)));
+// The hourly fortnight of prices (data/watch-days.json), for the raid kit's timing and firewater's stock
+const daysCache = await readJson('data/watch-days.json', { items: {} });
+// Winterfall Firewater running out: Wintersbite for Distilled (scripts/firewater.mjs)
+if (fresh) flips.push(...firewaterBuys(fresh, daysCache.items?.[FIRE.winterfall], listings, now, RULES.cut));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
-// The hourly fortnight of prices (data/watch-days.json), for the raid kit's timing
-const daysCache = await readJson('data/watch-days.json', { items: {} });
 // How many to buy: no more than 2 days of what's bought here (scripts/sales.mjs capToPace)
 flips.splice(0, flips.length, ...flips.map((f) => capToPace(f, listings[String(f.id)], tradeOf(history, String(f.id))?.boughtPerDay, RULES.cut))
   .filter((f) => f.units >= 1 && f.profit >= (f.hold ? RULES.minProfit : RULES.minTotal)));
@@ -249,7 +252,7 @@ for (const f of flips) {
 flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item; only low risk is offered
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
-if (tsm) for (const f of flips.filter((x) => !x.raid)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
+if (tsm) for (const f of flips.filter((x) => !x.raid && !x.firewater)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
 // Most herbs aren't on the page, but paper traded as if they were: "herb", or "small herb" under 20s
 // each (deals.mjs `small`). 25 Dec: of 112 herb paper trades 20% won, median -24%, and all four
@@ -259,7 +262,7 @@ flips.splice(0, flips.length, ...flips.filter(offered));
 // Orb), so there's none. Back on the page once "herb" pays
 // Marefoil and Demonsage are (27 Dec): few spawns and flasks to fill, their dips came back 9 of 10
 // times over six weeks
-const herbs = flips.filter((f) => HERBS.includes(f.name) && (f.small || !SCARCE.includes(f.id)));
+const herbs = flips.filter((f) => HERBS.includes(f.name) && !f.firewater && (f.small || !SCARCE.includes(f.id)));
 flips.splice(0, flips.length, ...flips.filter((f) => !herbs.includes(f)));
 
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
@@ -279,7 +282,7 @@ if (fresh) {
   const lowest = (id) => listings[String(id)]?.[0]?.[0] || 0;
   const watchNow = new Map(fresh.map((r) => [r.id, r.now]));
   const priceOf = (id) => watchNow.get(id) || lowest(id);
-  const why = (f) => (f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
+  const why = (f) => (f.firewater ? 'firewater' : f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
     ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual, until: f.until })),
     ...herbs.map((f) => ({ id: f.id, name: f.name, why: f.small ? 'small herb' : 'herb', price: f.maxPrice, units: f.units, target: f.usual })),

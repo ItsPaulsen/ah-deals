@@ -235,7 +235,7 @@ function rowHtml(d) {
     ${iconHtml(d)}
     <div class="row__text">
       <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${d.hold && d.why?.length ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.raid ? 'sell Sunday evening at' : d.hold ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${d.raid ? '' : sellsIn(d)}</div>
+      <div class="row__sub"${(d.hold || d.firewater) && d.why?.length ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.raid ? 'sell Sunday evening at' : d.hold || d.firewater ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${d.raid || d.firewater ? '' : sellsIn(d)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(Math.round(d.profit / d.units))}</div>

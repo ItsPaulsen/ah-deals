@@ -920,3 +920,24 @@ test('raid herbs midweek: only 10% under their week, held on paper to Sunday 22:
   l = paperHour(l, [], () => 19000, sunday + 1500, 0.05);
   assert.deepEqual([l.open.length, l.done[0].sell], [0, 19000]);
 });
+
+test('firewater: Wintersbite is a buy only once Winterfall stays scarce, and never when dear', async () => {
+  const { firewaterBuys } = await import('./firewater.mjs');
+  const now = Date.parse('2026-12-29T11:25:00Z') / 1000;
+  const stock = (...units) => units.map((u, i) => [new Date((now - (units.length - 1 - i) * 3600) * 1000).toISOString().slice(0, 13), 14000, u]);
+  const rows = (w, distilled = 14000) => [
+    { id: 3819, name: 'Wintersbite', now: w, line: Array(168).fill(2200) },
+    { id: 246948, now: distilled }, { id: 8846, now: 3900 },
+  ];
+  const listings = { 3819: [[2200, 700], [2250, 900], [2900, 5000]] };
+  const buy = (s, r) => firewaterBuys(r, s, listings, now, 0.05);
+  const low = stock(800, 700, 900, 750, 600, 700);
+  const [f] = buy(low, rows(2200));
+  assert.deepEqual([f.units, f.maxPrice, f.usual, f.firewater], [1000, 2250, 2860, true]);
+  assert.equal(f.profit, Math.round(1000 * 2860 * 0.95 - (700 * 2200 + 300 * 2250)));
+  assert.equal(buy(stock(3000, 2800, 2600, 2400, 1500, 700), rows(2200)).length, 0); // one evening's low
+  assert.equal(buy(stock(700, 700), rows(2200)).length, 0); // too few hours to say
+  assert.equal(buy(low, rows(2800)).length, 0); // jumped already
+  assert.equal(buy(low, rows(2200, 12000)).length, 0); // more than Distilled can carry
+  assert.equal(buy(low, []).length, 0);
+});
