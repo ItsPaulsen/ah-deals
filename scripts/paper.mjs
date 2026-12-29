@@ -16,7 +16,8 @@ export const PAPER = { stake: 200000, days: 3, follow: DAY, slack: 1.02 }; // 20
 
 // The trade opened for a buy or a candidate: shown buys at their units, others at the stake
 export function paperOpen({ id, name, why, price, units, target, until }, now) {
-  const n = units || Math.floor(PAPER.stake / price);
+  // At least one: a Natural flask costs more than the stake, so none was ever traded (found 29 Dec)
+  const n = units || Math.max(1, Math.floor(PAPER.stake / price));
   if (!price || !target || n < 1) return null;
   return { id, name, why, at: now, buy: price, units: n, target, last: price, buyUntil: now, ...(until && { until }) };
 }

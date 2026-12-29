@@ -16,6 +16,7 @@ import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
 import { raidBuys, SCARCE, RAID_PAPER } from './raidweekend.mjs';
 import { firewaterBuys, EARLY, FIRE } from './firewater.mjs';
+import { swingBuys } from './swing.mjs';
 import { simWatch, SIM } from './simwatch.mjs';
 import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
@@ -291,6 +292,7 @@ if (fresh) {
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
     ...raidBuys(fresh, RAID_PAPER, listings, now, RULES.cut).map((f) => ({ id: f.id, name: f.name, why: 'raid weekend, not shown', price: f.maxPrice, target: f.usual, until: f.until })),
     ...firewaterBuys(fresh, daysCache.items?.[FIRE.winterfall], listings, now, RULES.cut, EARLY).map((f) => ({ id: f.id, name: f.name, why: 'firewater early, not shown', price: f.maxPrice, target: f.usual, until: f.until })),
+    ...swingBuys(fresh, now).map((f) => ({ ...f, why: 'swing, not shown' })),
     ...simNews.filter((c) => c.dir === 'added').map((c) => ({ id: c.id, name: c.name, why: 'sim added', price: priceOf(c.id), target: Math.round(priceOf(c.id) * SIM.target) })),
     ...patchOpens(patchLog, priceOf, before, (id) => items[id]?.name || `Item ${id}`, now),
   ];

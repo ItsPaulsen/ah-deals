@@ -24,6 +24,9 @@ export const RAID = { over: 1.05, midweek: 0.9, target: 1.2 };
 
 const partsOf = (now) => Object.fromEntries(local.formatToParts(new Date(now * 1000)).map(({ type, value }) => [type, value]));
 
+// 08:00 to 22:00 the user's time
+export const awake = (now) => { const { hour } = partsOf(now); return +hour >= 8 && +hour < 22; };
+
 // The most to pay now, against the week's middle: 08:00 to 22:00 the user's time, Monday to
 // Saturday; 0 when it's no time to buy (nights, and Sunday itself)
 export function raidCut(now) {

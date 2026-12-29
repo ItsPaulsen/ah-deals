@@ -957,3 +957,18 @@ test('firewater early: one scarce hour is enough, but never when dear', async ()
   assert.equal(buy([['2026-12-29T10', 14000, 1400]]).length, 0); // nothing for this hour
   assert.equal(buy(dip, 2800).length, 0); // jumped already
 });
+
+test('swing: a flask 10% under its three days is paper traded, one at least', async () => {
+  const { swingBuys } = await import('./swing.mjs');
+  const { paperHour } = await import('./paper.mjs');
+  const noon = Date.parse('2026-12-29T11:25:00Z') / 1000;
+  const row = (now, line = Array(168).fill(400000)) => [{ id: 274274, name: 'Flask of Natural Aggression', now, line }];
+  const [f] = swingBuys(row(350000), noon);
+  assert.deepEqual([f.price, f.target], [350000, 402500]);
+  const l = paperHour(null, [{ ...f, why: 'swing, not shown' }], () => 350000, noon, 0.05);
+  assert.equal(l.open[0].units, 1); // dearer than the 20g stake
+  assert.equal(swingBuys(row(370000), noon).length, 0); // not cheap enough
+  assert.equal(swingBuys(row(350000, Array(20).fill(400000)), noon).length, 0); // too little known
+  assert.equal(swingBuys(row(350000), noon + 12 * 3600).length, 0); // the middle of the night
+  assert.equal(swingBuys([{ ...row(350000)[0], id: 13510 }], noon).length, 0); // not one of these
+});
