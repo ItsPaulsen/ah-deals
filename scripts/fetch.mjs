@@ -16,11 +16,11 @@ import { env, get, dynamicNs, staticNs, pool } from './blizzard.mjs';
 import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
 import { raidBuys, SCARCE, RAID_PAPER } from './raidweekend.mjs';
 import { firewaterBuys, EARLY, FIRE } from './firewater.mjs';
-import { swingBuys } from './swing.mjs';
+import { swingBuys, swingFlips } from './swing.mjs';
 import { simWatch, SIM } from './simwatch.mjs';
 import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
-import { paperHour } from './paper.mjs';
+import { paperHour, sellsNow } from './paper.mjs';
 import { recipeWatch, recipeFlips, learnedRise } from './recipes.mjs';
 import { fallsElsewhere, fallingEverywhere, cheapEverywhere, panelWeeks } from './houses.mjs';
 import { fetchWatch, kitRows, holdFlips, weekTiming, RAID_IDS, KIT, matsRatio } from './watch.mjs';
@@ -239,6 +239,8 @@ if (fresh) flips.push(...raidBuys(fresh, SCARCE, listings, now, RULES.cut).filte
 const daysCache = await readJson('data/watch-days.json', { items: {} });
 // Winterfall Firewater running out: Wintersbite for Distilled (scripts/firewater.mjs)
 if (fresh) flips.push(...firewaterBuys(fresh, daysCache.items?.[FIRE.winterfall], listings, now, RULES.cut));
+// Swings of the Natural flasks, Marefoil and Demonsage (scripts/swing.mjs)
+if (fresh) flips.push(...swingFlips(fresh, listings, now, RULES.cut).filter((f) => !flips.some((o) => o.id === f.id)));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
@@ -250,10 +252,10 @@ for (const f of flips) {
   f.days = daysToSell(listings[String(f.id)], f.usual, f.units, tradeOf(history, String(f.id))?.boughtPerDay, true);
 }
 // Hold flips that would take over a week to sell aren't worth the wait (scripts/risk.mjs)
-flips.splice(0, flips.length, ...flips.filter((f) => !(f.hold && f.days > RISK.slowDays)));
+flips.splice(0, flips.length, ...flips.filter((f) => !((f.hold || f.swing) && f.days > RISK.slowDays)));
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item; only low risk is offered
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
-if (tsm) for (const f of flips.filter((x) => !x.raid && !x.firewater)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
+if (tsm) for (const f of flips.filter((x) => !x.raid && !x.firewater && !x.swing)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
 // Most herbs aren't on the page, but paper traded as if they were: "herb", or "small herb" under 20s
 // each (deals.mjs `small`). 25 Dec: of 112 herb paper trades 20% won, median -24%, and all four
@@ -268,6 +270,7 @@ flips.splice(0, flips.length, ...flips.filter((f) => !herbs.includes(f)));
 
 // Paper trading (scripts/paper.mjs): the buys shown, and those skipped or not shown, "bought" and
 // sold by the rules, so the log says whether listening to the page makes gold
+let sells = []; // shown buys now at their price to sell at
 if (fresh) {
   // Hotfixes (scripts/patches.mjs): each new one with the items it names; each named item's drop after it is paper traded ("patch")
   const patchLog = await patchWatch(file('log/patches.json'), now, names);
@@ -283,7 +286,7 @@ if (fresh) {
   const lowest = (id) => listings[String(id)]?.[0]?.[0] || 0;
   const watchNow = new Map(fresh.map((r) => [r.id, r.now]));
   const priceOf = (id) => watchNow.get(id) || lowest(id);
-  const why = (f) => (f.firewater ? 'firewater' : f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
+  const why = (f) => (f.firewater ? 'firewater' : f.swing ? 'swing' : f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
     ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual, until: f.until })),
     ...herbs.map((f) => ({ id: f.id, name: f.name, why: f.small ? 'small herb' : 'herb', price: f.maxPrice, units: f.units, target: f.usual })),
@@ -292,11 +295,15 @@ if (fresh) {
       .map((r) => ({ id: r.id, name: r.name, why: r.everywhere ? 'cheap here, everywhere' : 'cheap here', price: r.now, target: r.usual })),
     ...raidBuys(fresh, RAID_PAPER, listings, now, RULES.cut).map((f) => ({ id: f.id, name: f.name, why: 'raid weekend, not shown', price: f.maxPrice, target: f.usual, until: f.until })),
     ...firewaterBuys(fresh, daysCache.items?.[FIRE.winterfall], listings, now, RULES.cut, EARLY).map((f) => ({ id: f.id, name: f.name, why: 'firewater early, not shown', price: f.maxPrice, target: f.usual, until: f.until })),
-    ...swingBuys(fresh, now).map((f) => ({ ...f, why: 'swing, not shown' })),
+    ...swingBuys(fresh, now).filter((f) => !flips.some((o) => o.swing && o.id === f.id)).map((f) => ({ ...f, why: 'swing, not shown' })),
     ...simNews.filter((c) => c.dir === 'added').map((c) => ({ id: c.id, name: c.name, why: 'sim added', price: priceOf(c.id), target: Math.round(priceOf(c.id) * SIM.target) })),
     ...patchOpens(patchLog, priceOf, before, (id) => items[id]?.name || `Item ${id}`, now),
   ];
   const next = paperHour(ledger, opens, priceOf, now, RULES.cut);
+  sells = sellsNow(next, priceOf).map((s) => {
+    const r = fresh.find((x) => x.id === s.id) || items[s.id] || {};
+    return { ...s, quality: r.quality || 'common', icon: r.icon };
+  });
   await fs.writeFile(file('log/paper.json'), `${JSON.stringify(next)}\n`);
   console.log(`Paper: ${next.open.length} open, ${next.done.length - (ledger.done?.length || 0)} closed this hour`);
 }
@@ -306,6 +313,7 @@ const page = {
   hours: history.hours.length,
   rules: RULES,
   flips,
+  sells,
   watch,
   kit,
   watchFrom, // set when the watch rows are an earlier hour's (Forever AH down)

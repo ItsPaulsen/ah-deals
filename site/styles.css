@@ -428,6 +428,8 @@ h1, p { margin: 0; }
 .top__info { vertical-align: -3px; margin-left: 2px; }
 .top__info:not([aria-describedby]):not(:hover) { color: inherit; }
 .row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* On a phone the line wraps: cut off, it lost the price to sell at */
+@media (max-width: 639px) { .row__sub { white-space: normal; } }
 .row__money { text-align: right; font-variant-numeric: tabular-nums; }
 .row__profit { color: var(--good); font-weight: 500; }
 .row__profit--loss { color: var(--warn); }

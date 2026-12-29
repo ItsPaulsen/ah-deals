@@ -234,14 +234,38 @@ function rowHtml(d) {
   return `<li><div class="row">
     ${iconHtml(d)}
     <div class="row__text">
-      <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}</div>
-      <div class="row__sub"${(d.hold || d.firewater) && d.why?.length ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.raid ? 'sell Sunday evening at' : d.hold || d.firewater ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${d.raid || d.firewater ? '' : sellsIn(d)}</div>
+      <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span>${riskHtml(d.risk)}${d.swing ? '<span class="row__risk">A guess</span>' : ''}</div>
+      <div class="row__sub"${(d.hold || d.firewater || d.swing) && d.why?.length ? ` title="Why: ${esc(d.why.join(', '))}"` : ''}>Buy under ${money(d.maxPrice)} · ${d.raid ? 'sell Sunday evening at' : d.hold || d.firewater ? 'hold, then sell at' : 'sell at'} ${money(d.usual)}${d.swing ? ', or after 3 days' : d.raid || d.firewater ? '' : sellsIn(d)}</div>
     </div>
     <div class="row__money">
       <div class="row__profit">+${money(Math.round(d.profit / d.units))}</div>
       <div class="row__cost">each${d.cost ? ` · +${Math.round((d.profit / d.cost) * 100)}%` : ''}</div>
     </div>
   </div></li>`;
+}
+
+// What was on Buy and is now at its price to sell at (the user, 29 Dec), over the buys: the price now,
+// and what's made on one bought at the price shown then, after the cut
+function sellHtml(d) {
+  const each = Math.round(d.price * (1 - data.rules.cut) - d.buy);
+  return `<li><div class="row">
+    ${iconHtml(d)}
+    <div class="row__text">
+      <div class="row__title"><span class="row__name q-${esc(d.quality)}">${esc(d.name)}</span></div>
+      <div class="row__sub">Sell at ${money(d.price)} · was a buy at ${money(d.buy)}</div>
+    </div>
+    <div class="row__money">
+      <div class="row__profit">+${money(each)}</div>
+      <div class="row__cost">each · +${Math.round((each / d.buy) * 100)}%</div>
+    </div>
+  </div></li>`;
+}
+const groupHtml = (name) => `<li class="group"><h2 class="group__title">${name}</h2></li>`;
+// Headers only when there's something to sell
+function flipsHtml(rows) {
+  const buys = rows.length ? rows.map(rowHtml).join('') : `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`;
+  if (!data.sells?.length) return buys;
+  return groupHtml('Sell now, if you bought it') + data.sells.map(sellHtml).join('') + groupHtml('Buy') + buys;
 }
 
 // The raid kit: what to do about each thing brought to raids, short enough for one line. The
@@ -344,9 +368,9 @@ function render() {
   const note = NOTES[tab](data.rules);
   $('note').innerHTML = note;
   $('note').hidden = !note;
-  $('list').innerHTML = !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
-    : tab === 'kit' ? kitHtml(rows)
-    : rows.map(rowHtml).join('');
+  $('list').innerHTML = tab === 'flips' ? flipsHtml(rows)
+    : !rows.length ? `<li class="empty-row"><p class="empty">${emptyText()}</p></li>`
+    : kitHtml(rows);
   for (const t of document.querySelectorAll('.tab')) {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
   }

@@ -65,6 +65,19 @@ export function paperHour(ledger, opens, priceOf, now, cut) {
   return { open, done };
 }
 
+// What the page said to buy and is now at its sell-at: the page says to sell it (the user, 29 Dec).
+// One row an item, from the cheapest it was shown at
+export const SHOWN = ['buy', 'hold', 'recipe', 'raid weekend', 'firewater', 'swing'];
+export function sellsNow(ledger, priceOf) {
+  const out = new Map();
+  for (const t of ledger?.open || []) {
+    const price = priceOf(t.id) || 0;
+    if (!SHOWN.includes(t.why) || !price || price < t.target) continue;
+    if (!out.has(t.id) || t.buy < out.get(t.id).buy) out.set(t.id, { id: t.id, name: t.name, price, buy: t.buy });
+  }
+  return [...out.values()];
+}
+
 // Per why: trades closed, how many made gold, the gold made or lost, and on what was spent. Those
 // sold on a one-hour spike, from before two hours were needed (22 Dec), are only counted (spikes):
 // they made a third of the paper gold. A win closes in hours and a loss on day 3, so the closed

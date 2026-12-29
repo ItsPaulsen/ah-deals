@@ -972,3 +972,21 @@ test('swing: a flask 10% under its three days is paper traded, one at least', as
   assert.equal(swingBuys(row(350000), noon + 12 * 3600).length, 0); // the middle of the night
   assert.equal(swingBuys([{ ...row(350000)[0], id: 13510 }], noon).length, 0); // not one of these
 });
+
+test('swing on the page: the ones that did well, then a sell once at the price', async () => {
+  const { swingFlips } = await import('./swing.mjs');
+  const { paperHour, sellsNow } = await import('./paper.mjs');
+  const noon = Date.parse('2026-12-29T11:25:00Z') / 1000;
+  const r = (id, now) => ({ id, name: String(id), quality: 'common', now, line: Array(168).fill(20000) });
+  const listings = { 248823: [[16800, 5], [17000, 10], [17500, 99]], 248822: [[15000, 9]] };
+  const got = swingFlips([r(248823, 17000), r(248822, 15000), r(248821, 15000)], listings, noon, 0.05);
+  assert.deepEqual(got.map((f) => f.id), [248823]); // not Death Lotus; Demonsage has none listed
+  const [f] = got;
+  assert.deepEqual([f.units, f.maxPrice, f.usual, f.swing], [15, 17000, 19550, true]);
+  assert.equal(f.profit, Math.round(15 * 19550 * 0.95 - (5 * 16800 + 10 * 17000)));
+  const open = (why) => ({ id: f.id, name: f.name, why, price: f.maxPrice, units: f.units, target: f.usual });
+  const l = paperHour(null, [open('swing'), open('swing, not shown')], () => 17000, noon, 0.05);
+  assert.equal(sellsNow(l, () => 19000).length, 0); // not there yet
+  assert.deepEqual(sellsNow(l, () => 20000), [{ id: 248823, name: '248823', price: 20000, buy: 17000 }]);
+  assert.equal(sellsNow(paperHour(null, [open('swing, not shown')], () => 17000, noon, 0.05), () => 20000).length, 0); // never told to buy it
+});
