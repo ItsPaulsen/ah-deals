@@ -1,7 +1,7 @@
 // Item tooltips on the row icons, as on Selskap (its item-tips.mjs, trimmed): Wowhead's
 // tooltip service for WoW Forever, cleaned and drawn in the site's own panel. Pointing at an
-// icon (or tabbing to it) shows the panel beside it; a touch screen shows it on a tap. No
-// link to Wowhead: the page stands on its own.
+// icon (or tabbing to it) shows the panel beside it; a touch screen shows it on a tap, unless
+// the icon is a link (the items' go to Undermine Exchange).
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -157,10 +157,11 @@ export function itemTips({ root, pop, target, content, side }) {
   root.addEventListener('focusout', (e) => {
     if (target(e)) hide();
   });
-  // Touch screens have no hover: a tap shows it (a tap anywhere else sends it away, below)
+  // Touch screens have no hover: a tap shows it (a tap anywhere else sends it away, below), but
+  // not on a link: the tap opens that
   root.addEventListener('click', (e) => {
     const icon = touchOnly.matches && target(e);
-    if (icon) show(icon);
+    if (icon && !icon.href) show(icon);
   });
   addEventListener('scroll', () => current && hide(), { capture: true, passive: true });
   addEventListener('pointerdown', (e) => current && !current.contains(e.target) && hide(), true);

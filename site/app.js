@@ -96,8 +96,10 @@ const plain = (copper) => money(copper).match(/aria-label="([^"]*)"/)[1];
 const iconUrl = (icon) => (/^\d+$/.test(icon)
   ? `https://render.worldofwarcraft.com/eu/icons/56/${icon}.jpg`
   : `https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`);
-// Focusable, so the keyboard reaches its tooltip too; named for screen readers
-const iconHtml = (d) => `<span class="item-icon qb-${esc(d.quality)}" tabindex="0" role="img" aria-label="${esc(d.name)}" data-item="${esc(d.id)}" data-quality="${esc(d.quality)}"${d.icon ? ` style="background-image:url('${iconUrl(esc(d.icon))}')"` : ''}></span>`;
+// A link to the item's prices on Undermine Exchange, our house (the user, 29 Dec), in a new tab. As a
+// link the keyboard reaches its tooltip too; named for screen readers
+const UNDERMINE = 'https://undermine.exchange/#euf-pvp-horde/';
+const iconHtml = (d) => `<a href="${UNDERMINE}${encodeURIComponent(d.id)}" target="_blank" rel="noopener noreferrer" class="item-icon qb-${esc(d.quality)}" aria-label="${esc(d.name)}" data-item="${esc(d.id)}" data-quality="${esc(d.quality)}"${d.icon ? ` style="background-image:url('${iconUrl(esc(d.icon))}')"` : ''}></a>`;
 
 // New data without reloading: every few minutes while the page is in view, and on coming back to
 // it, the file is fetched; when it's new (another iv) it's opened and drawn in place. The
