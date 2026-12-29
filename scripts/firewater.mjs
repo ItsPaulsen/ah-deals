@@ -13,21 +13,26 @@ const median = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.le
 
 export const FIRE = {
   winterfall: 12820, distilled: 246948, wintersbite: 3819, gromsblood: 8846, vial: 300,
-  low: 1000, hours: 6, over: 1.1, target: 1.3, units: 1000, days: 7,
+  low: 1000, hours: 6, least: 4, over: 1.1, target: 1.3, units: 1000, days: 7,
 };
+
+// An earlier sign, paper traded only ("firewater early, not shown"; the user, 29 Dec): Winterfall
+// under 1,500 this hour, not the middle of six. On 29 Dec Wintersbite went 24s to 29s while the
+// middle was still 1,154. One hour's low is often just raiders buying, so it has to earn its place
+export const EARLY = { low: 1500, hours: 1, least: 1 };
 
 // The most a crafter can pay for a Wintersbite and still come out even selling Distilled
 export const worthOf = (distilled, gromsblood, cut) => (distilled * (1 - cut) - gromsblood - FIRE.vial) / 4;
 
 // The buy, or none. rows: the watch rows; stock: Winterfall's hours [[hour, price, units]…], oldest
-// first; listings: { id: [[price, units]…] }, cheapest first
-export function firewaterBuys(rows, stock, listings, now, cut) {
+// first; listings: { id: [[price, units]…] }, cheapest first; sign: how scarce Winterfall has to be
+export function firewaterBuys(rows, stock, listings, now, cut, sign = FIRE) {
   const row = (id) => (rows || []).find((r) => r.id === id);
   const w = row(FIRE.wintersbite);
   const [distilled, gromsblood] = [row(FIRE.distilled)?.now, row(FIRE.gromsblood)?.now];
-  const from = new Date((now - FIRE.hours * 3600) * 1000).toISOString().slice(0, 13);
+  const from = new Date((now - sign.hours * 3600) * 1000).toISOString().slice(0, 13);
   const recent = (stock || []).filter(([ts, price]) => ts > from && price).map(([, , units]) => units);
-  if (recent.length < 4 || median(recent) >= FIRE.low) return [];
+  if (recent.length < sign.least || median(recent) >= sign.low) return [];
   const week = (w?.line || []).slice(-168).filter((p) => p > 0);
   if (!w?.now || !distilled || !gromsblood || week.length < 72) return [];
   // Not once it has jumped, nor dearer than Distilled can carry

@@ -941,3 +941,19 @@ test('firewater: Wintersbite is a buy only once Winterfall stays scarce, and nev
   assert.equal(buy(low, rows(2200, 12000)).length, 0); // more than Distilled can carry
   assert.equal(buy(low, []).length, 0);
 });
+
+test('firewater early: one scarce hour is enough, but never when dear', async () => {
+  const { firewaterBuys, EARLY, FIRE } = await import('./firewater.mjs');
+  const now = Date.parse('2026-12-29T11:25:00Z') / 1000;
+  const rows = (w) => [
+    { id: 3819, name: 'Wintersbite', now: w, line: Array(168).fill(2200) },
+    { id: 246948, now: 14000 }, { id: 8846, now: 3900 },
+  ];
+  const buy = (stock, w = 2200, sign = EARLY) => firewaterBuys(rows(w), stock, { 3819: [[2200, 700]] }, now, 0.05, sign);
+  const dip = [['2026-12-29T10', 14000, 3000], ['2026-12-29T11', 14000, 1400]];
+  assert.equal(buy(dip).length, 1);
+  assert.equal(buy(dip, 2200, FIRE).length, 0); // the page's own rule still waits
+  assert.equal(buy([['2026-12-29T10', 14000, 1400], ['2026-12-29T11', 14000, 1500]]).length, 0); // back already
+  assert.equal(buy([['2026-12-29T10', 14000, 1400]]).length, 0); // nothing for this hour
+  assert.equal(buy(dip, 2800).length, 0); // jumped already
+});
