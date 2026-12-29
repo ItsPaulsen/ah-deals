@@ -67,7 +67,7 @@ export function paperHour(ledger, opens, priceOf, now, cut) {
 
 // What the page said to buy and is now at its sell-at: the page says to sell it (the user, 29 Dec).
 // One row an item, from the cheapest it was shown at
-export const SHOWN = ['buy', 'hold', 'recipe', 'raid weekend', 'firewater', 'swing'];
+export const SHOWN = ['buy', 'hold', 'recipe', 'raid weekend', 'firewater', 'swing', 'dip'];
 export function sellsNow(ledger, priceOf) {
   const out = new Map();
   for (const t of ledger?.open || []) {

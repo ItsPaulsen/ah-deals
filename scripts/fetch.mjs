@@ -17,6 +17,7 @@ import { findDeals, addHour, RULES, FLIP_CLASSES } from './deals.mjs';
 import { raidBuys, SCARCE, RAID_PAPER } from './raidweekend.mjs';
 import { firewaterBuys, EARLY, FIRE } from './firewater.mjs';
 import { swingBuys, swingFlips } from './swing.mjs';
+import { dipFlips } from './dips.mjs';
 import { simWatch, SIM } from './simwatch.mjs';
 import { patchWatch, patchOpens, patchResets, PATCH, HERBS } from './patches.mjs';
 import { encrypt } from './box.mjs';
@@ -241,6 +242,8 @@ const daysCache = await readJson('data/watch-days.json', { items: {} });
 if (fresh) flips.push(...firewaterBuys(fresh, daysCache.items?.[FIRE.winterfall], listings, now, RULES.cut));
 // Swings of the Natural flasks, Marefoil and Demonsage (scripts/swing.mjs)
 if (fresh) flips.push(...swingFlips(fresh, listings, now, RULES.cut).filter((f) => !flips.some((o) => o.id === f.id)));
+// Dips sold back in a day or two (scripts/dips.mjs)
+if (fresh) flips.push(...dipFlips(fresh, listings, RULES.cut).filter((f) => !flips.some((o) => o.id === f.id)));
 flips.sort((a, b) => b.profit - a.profit);
 // What the user bought is on its own tab (Bought), not on Flip: held items flip like anything
 // else, as a new deal on them is worth seeing (the user, 4 Dec 2026)
@@ -252,10 +255,10 @@ for (const f of flips) {
   f.days = daysToSell(listings[String(f.id)], f.usual, f.units, tradeOf(history, String(f.id))?.boughtPerDay, true);
 }
 // Hold flips that would take over a week to sell aren't worth the wait (scripts/risk.mjs)
-flips.splice(0, flips.length, ...flips.filter((f) => !((f.hold || f.swing) && f.days > RISK.slowDays)));
+flips.splice(0, flips.length, ...flips.filter((f) => !((f.hold || f.swing || f.dip) && f.days > RISK.slowDays)));
 // Risk on every buy (scripts/risk.mjs), from TSM's sales for that item; only low risk is offered
 // (none when TSM couldn't be reached: "no sales data" on everything would mislead)
-if (tsm) for (const f of flips.filter((x) => !x.raid && !x.firewater && !x.swing)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
+if (tsm) for (const f of flips.filter((x) => !x.raid && !x.firewater && !x.swing && !x.dip)) f.risk = riskOf({ ...f, trade: f.trade || tradeOf(history, String(f.id)) }, salesFor(tsm, f.id));
 flips.splice(0, flips.length, ...flips.filter(offered));
 // Most herbs aren't on the page, but paper traded as if they were: "herb", or "small herb" under 20s
 // each (deals.mjs `small`). 25 Dec: of 112 herb paper trades 20% won, median -24%, and all four
@@ -286,7 +289,7 @@ if (fresh) {
   const lowest = (id) => listings[String(id)]?.[0]?.[0] || 0;
   const watchNow = new Map(fresh.map((r) => [r.id, r.now]));
   const priceOf = (id) => watchNow.get(id) || lowest(id);
-  const why = (f) => (f.firewater ? 'firewater' : f.swing ? 'swing' : f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
+  const why = (f) => (f.firewater ? 'firewater' : f.swing ? 'swing' : f.dip ? 'dip' : f.raid ? 'raid weekend' : f.recipe ? 'recipe' : f.hold ? 'hold' : 'buy');
   const opens = [
     ...flips.map((f) => ({ id: f.id, name: f.name, why: why(f), price: f.maxPrice, units: f.units, target: f.usual, until: f.until })),
     ...herbs.map((f) => ({ id: f.id, name: f.name, why: f.small ? 'small herb' : 'herb', price: f.maxPrice, units: f.units, target: f.usual })),

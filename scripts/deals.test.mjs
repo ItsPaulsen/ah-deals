@@ -990,3 +990,18 @@ test('swing on the page: the ones that did well, then a sell once at the price',
   assert.deepEqual(sellsNow(l, () => 20000), [{ id: 248823, name: '248823', price: 20000, buy: 17000 }]);
   assert.equal(sellsNow(paperHour(null, [open('swing, not shown')], () => 17000, noon, 0.05), () => 20000).length, 0); // never told to buy it
 });
+
+test('dips: cheap here, worth 10% after the cut, no herbs, not cheap everywhere', async () => {
+  const { dipFlips } = await import('./dips.mjs');
+  const r = (o) => ({ id: 7070, name: 'Elemental Water', quality: 'common', label: 'cheap', now: 10000, usual: 13000, ...o });
+  const got = (o, l = { 7070: [[9900, 5], [10100, 10], [11000, 50]], 13468: [[400000, 3]] }) => dipFlips([r(o)], l, 0.05);
+  const [f] = got();
+  assert.deepEqual([f.units, f.maxPrice, f.usual, f.dip], [15, 10100, 13000, true]);
+  assert.equal(f.profit, Math.round(15 * 13000 * 0.95 - (5 * 9900 + 10 * 10100)));
+  assert.equal(got({ label: 'normal' }).length, 0);
+  assert.equal(got({ everywhere: true }).length, 0);
+  assert.equal(got({ usual: 11000 }).length, 0); // too little to gain
+  assert.equal(got({ name: 'Sungrass' }).length, 0); // a herb
+  assert.equal(got({ id: 13468, name: 'Lotus', now: 400000, usual: 600000 }).length, 0); // a vendor sells it for 45g
+  assert.equal(got({}, {}).length, 0);
+});

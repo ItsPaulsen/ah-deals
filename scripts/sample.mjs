@@ -18,6 +18,7 @@ const flips = [
   row(15138, 'Heavy Silithid Carapace', 'common', 100, 3000, 300000, 6000, 270000),
   row(13446, 'Major Healing Potion', 'common', 160, 1450, 224000, 2400, 140800),
   { ...row(248823, 'Marefoil', 'common', 300, 16400, 4900000, 18860, 475000), swing: true, why: ['10% or more under its last three days', 'a guess: few trades behind it yet'] },
+  { ...row(7070, 'Elemental Water', 'common', 400, 700, 280000, 880, 54400), dip: true },
   { ...row(274274, 'Flask of Natural Aggression', 'uncommon', 6, 360000, 2160000, 414000, 199800), swing: true, why: ['a guess'] },
 ].sort((a, b) => b.profit - a.profit);
 const sells = [{ id: 248821, name: 'Demonsage', quality: 'common', price: 23400, buy: 18500 }];
